@@ -105,6 +105,49 @@ public class MemberSelfServiceTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Contains("Your account is not linked to a library membership with an active subscription", after);
     }
 
+    [Theory]
+    [InlineData("en", "Your account is not linked to a library membership with an active subscription")]
+    [InlineData("ar", "حسابك غير مرتبط بعضوية مكتبة باشتراك سارٍ")]
+    public async Task RequestBook_ForGoogleCreatedUnlinkedUser_ShowsLocalizedError(
+        string culture,
+        string expectedMessage)
+    {
+        // The book is seeded under a different, unlinked account; the Google user
+        // itself has no Subscriber link, which is the real-world sign-in path.
+        var seed = await SeedMemberAsync(linked: false);
+        var client = CreateClient();
+
+        var challenge = await client.GetAsync($"/Admin/Accounts/ExternalLogin?culture={culture}");
+        Assert.Equal(HttpStatusCode.Redirect, challenge.StatusCode);
+
+        var callback = await client.GetAsync(challenge.Headers.Location!.OriginalString);
+        Assert.Equal(HttpStatusCode.Redirect, callback.StatusCode);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var context = scope.ServiceProvider.GetRequiredService<Infrastructure.Data.FreeBookDbContext>();
+            var googleUser = await userManager.FindByEmailAsync(FakeGoogleAuthHandler.Email);
+
+            Assert.NotNull(googleUser);
+            Assert.True(await userManager.IsInRoleAsync(googleUser!, "User"));
+            Assert.False(await context.Subscribers.AnyAsync(x => x.ApplicationUserId == googleUser!.Id));
+        }
+
+        var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/Member/Orders?culture={culture}"));
+        var response = await client.PostAsync($"/Member/RequestBook?culture={culture}", BuildForm(new[]
+        {
+            ("BookId", seed.BookId.ToString())
+        }, ExtractToken(page)));
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+
+        var after = WebUtility.HtmlDecode(
+            await client.GetStringAsync(response.Headers.Location!.OriginalString));
+        Assert.Contains(expectedMessage, after);
+        Assert.DoesNotContain("Failed to complete the request", after);
+        Assert.DoesNotContain("تعذر إكمال الطلب", after);
+    }
+
     [Fact]
     public async Task MyRentals_ShowsApprovedRentalWithReturnAndExtendControls()
     {
