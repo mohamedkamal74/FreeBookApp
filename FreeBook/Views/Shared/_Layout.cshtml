@@ -96,19 +96,19 @@
                     <li class="main-nav-item"><a href="/health">@Localizer["lbHealth"]</a></li>
                 </ul>
             </nav>
-        </div>
 
-        <div class="header-side">
-            @await Html.PartialAsync("_LanguageSwitcher")
-            <div class="header-contact">
-                <img src="~/web/images/phone-call.svg" alt="" width="20" height="20">
-                <span>+43 4566 7788 2457</span>
+            <div class="header-side">
+                @await Html.PartialAsync("_LanguageSwitcher")
+                <div class="header-contact">
+                    <img src="~/web/images/phone-call.svg" alt="" width="20" height="20">
+                    <span>+43 4566 7788 2457</span>
+                </div>
+
+                <!-- Hamburger -->
+                <button class="hamburger" type="button" aria-label="@Localizer["lbToggleMenu"]" aria-expanded="false" aria-controls="main-nav">
+                    <i class="fas fa-bars"></i>
+                </button>
             </div>
-
-            <!-- Hamburger -->
-            <button class="hamburger" type="button" aria-label="@Localizer["lbToggleMenu"]" aria-expanded="false" aria-controls="main-nav">
-                <i class="fas fa-bars"></i>
-            </button>
         </div>
     </header>
 
