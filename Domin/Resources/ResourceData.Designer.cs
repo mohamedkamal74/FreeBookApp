@@ -133,6 +133,24 @@ namespace Domin.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to يجب الايقل هدا الحقل عن خمسة حروف.
+        /// </summary>
+        public static string SubscriberNameMinLength {
+            get {
+                return ResourceManager.GetString("SubscriberNameMinLength", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to يجب ادخال رقم الموبايل مكون من 8 أرقام.
+        /// </summary>
+        public static string MobileNumberInvalid {
+            get {
+                return ResourceManager.GetString("MobileNumberInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to يجب ادخال الرقم السري.
         /// </summary>
         public static string Password {

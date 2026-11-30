@@ -24,12 +24,12 @@ namespace Infrastructure.ViewModel
 
         [Required(ErrorMessageResourceType = typeof(ResourceData), ErrorMessageResourceName = "FirstName")]
         [MaxLength(100, ErrorMessageResourceType = typeof(ResourceData), ErrorMessageResourceName = "MaxLength")]
-        [MinLength(2, ErrorMessageResourceType = typeof(ResourceData), ErrorMessageResourceName = "MinLength")]
+        [MinLength(5, ErrorMessageResourceType = typeof(ResourceData), ErrorMessageResourceName = "SubscriberNameMinLength")]
         public string FirstName { get; set; } = string.Empty;
 
         [Required(ErrorMessageResourceType = typeof(ResourceData), ErrorMessageResourceName = "LastName")]
         [MaxLength(100, ErrorMessageResourceType = typeof(ResourceData), ErrorMessageResourceName = "MaxLength")]
-        [MinLength(2, ErrorMessageResourceType = typeof(ResourceData), ErrorMessageResourceName = "MinLength")]
+        [MinLength(5, ErrorMessageResourceType = typeof(ResourceData), ErrorMessageResourceName = "SubscriberNameMinLength")]
         public string LastName { get; set; } = string.Empty;
 
         [Required(ErrorMessageResourceType = typeof(ResourceData), ErrorMessageResourceName = "NationalId")]
@@ -39,7 +39,8 @@ namespace Infrastructure.ViewModel
 
         [Required(ErrorMessageResourceType = typeof(ResourceData), ErrorMessageResourceName = "MobileNumber")]
         [MaxLength(20, ErrorMessageResourceType = typeof(ResourceData), ErrorMessageResourceName = "MaxLength")]
-        [MinLength(10, ErrorMessageResourceType = typeof(ResourceData), ErrorMessageResourceName = "MinLength")]
+        [MinLength(8, ErrorMessageResourceType = typeof(ResourceData), ErrorMessageResourceName = "MobileNumberInvalid")]
+        [RegularExpression(@"^[0-9]{8}$", ErrorMessageResourceType = typeof(ResourceData), ErrorMessageResourceName = "MobileNumberInvalid")]
         public string MobileNumber { get; set; } = string.Empty;
 
         public bool HasWhatsApp { get; set; }

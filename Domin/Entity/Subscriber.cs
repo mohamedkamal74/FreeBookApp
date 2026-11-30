@@ -14,12 +14,12 @@ namespace Domin.Entity
 
         [Required(ErrorMessageResourceType = typeof(Resources.ResourceData), ErrorMessageResourceName = "FirstName")]
         [MaxLength(100, ErrorMessageResourceType = typeof(Resources.ResourceData), ErrorMessageResourceName = "MaxLength")]
-        [MinLength(2, ErrorMessageResourceType = typeof(Resources.ResourceData), ErrorMessageResourceName = "MinLength")]
+        [MinLength(5, ErrorMessageResourceType = typeof(Resources.ResourceData), ErrorMessageResourceName = "SubscriberNameMinLength")]
         public string FirstName { get; set; } = null!;
 
         [Required(ErrorMessageResourceType = typeof(Resources.ResourceData), ErrorMessageResourceName = "LastName")]
         [MaxLength(100, ErrorMessageResourceType = typeof(Resources.ResourceData), ErrorMessageResourceName = "MaxLength")]
-        [MinLength(2, ErrorMessageResourceType = typeof(Resources.ResourceData), ErrorMessageResourceName = "MinLength")]
+        [MinLength(5, ErrorMessageResourceType = typeof(Resources.ResourceData), ErrorMessageResourceName = "SubscriberNameMinLength")]
         public string LastName { get; set; } = null!;
 
         public DateTime DateOfBirth { get; set; }
@@ -31,7 +31,8 @@ namespace Domin.Entity
 
         [Required(ErrorMessageResourceType = typeof(Resources.ResourceData), ErrorMessageResourceName = "MobileNumber")]
         [MaxLength(20, ErrorMessageResourceType = typeof(Resources.ResourceData), ErrorMessageResourceName = "MaxLength")]
-        [MinLength(10, ErrorMessageResourceType = typeof(Resources.ResourceData), ErrorMessageResourceName = "MinLength")]
+        [MinLength(8, ErrorMessageResourceType = typeof(Resources.ResourceData), ErrorMessageResourceName = "MobileNumberInvalid")]
+        [RegularExpression(@"^[0-9]{8}$", ErrorMessageResourceType = typeof(Resources.ResourceData), ErrorMessageResourceName = "MobileNumberInvalid")]
         public string MobileNumber { get; set; } = null!;
 
         public bool HasWhatsApp { get; set; }

@@ -45,7 +45,7 @@ public class RentalRequestAdminUiTests : IClassFixture<CustomWebApplicationFacto
             ("NewSubscriber.FirstName", "Linked"),
             ("NewSubscriber.LastName", "Member"),
             ("NewSubscriber.NationalId", nationalId),
-            ("NewSubscriber.MobileNumber", "01012345678"),
+            ("NewSubscriber.MobileNumber", "01012345"),
             ("NewSubscriber.Email", $"linked-{nationalId}@test.local"),
             ("NewSubscriber.DateOfBirth", "1990-01-01"),
             ("NewSubscriber.AreaId", user.AreaId.ToString()),
@@ -54,21 +54,53 @@ public class RentalRequestAdminUiTests : IClassFixture<CustomWebApplicationFacto
         }, ExtractToken(page)));
         Assert.Equal(HttpStatusCode.Redirect, saveResponse.StatusCode);
 
+        Guid subscriberId;
         using (var scope = _factory.Services.CreateScope())
         {
             var context = scope.ServiceProvider.GetRequiredService<Infrastructure.Data.FreeBookDbContext>();
             var subscriber = await context.Subscribers.SingleAsync(x => x.NationalId == nationalId);
             Assert.Equal(user.UserId, subscriber.ApplicationUserId);
+            subscriberId = subscriber.Id;
         }
 
         var afterSave = await client.GetStringAsync("/Admin/Subscribers/Subscribers?culture=en");
+        Assert.Contains($"onclick=\"Edit('{subscriberId}'", afterSave);
+
+        var updateResponse = await client.PostAsync("/Admin/Subscribers/Save?culture=en", BuildForm(new[]
+        {
+            ("NewSubscriber.SubscriberId", subscriberId.ToString()),
+            ("NewSubscriber.FirstName", "Updated"),
+            ("NewSubscriber.LastName", "Member"),
+            ("NewSubscriber.NationalId", nationalId),
+            ("NewSubscriber.MobileNumber", "01099999"),
+            ("NewSubscriber.Email", $"linked-{nationalId}@test.local"),
+            ("NewSubscriber.DateOfBirth", "1990-01-01"),
+            ("NewSubscriber.AreaId", user.AreaId.ToString()),
+            ("NewSubscriber.GovernorateId", user.GovernorateId.ToString()),
+            ("NewSubscriber.ApplicationUserId", user.UserId)
+        }, ExtractToken(afterSave)));
+        Assert.Equal(HttpStatusCode.Redirect, updateResponse.StatusCode);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<Infrastructure.Data.FreeBookDbContext>();
+            var subscriber = await context.Subscribers.SingleAsync(x => x.NationalId == nationalId);
+            Assert.Equal(subscriberId, subscriber.Id);
+            Assert.Equal("Updated", subscriber.FirstName);
+            Assert.Equal("01099999", subscriber.MobileNumber);
+            Assert.Equal(1, await context.Subscribers.CountAsync(x => x.NationalId == nationalId));
+        }
+
+        var afterUpdate = await client.GetStringAsync("/Admin/Subscribers/Subscribers?culture=en");
+        Assert.Contains("Updated successfully", afterUpdate);
+
         var invalidResponse = await client.PostAsync("/Admin/Subscribers/Save?culture=en", BuildForm(new[]
         {
             ("NewSubscriber.SubscriberId", string.Empty),
             ("NewSubscriber.FirstName", "Invalid"),
-            ("NewSubscriber.LastName", "Link"),
+            ("NewSubscriber.LastName", "Member"),
             ("NewSubscriber.NationalId", $"88{Guid.NewGuid().ToString("N")[..9]}"),
-            ("NewSubscriber.MobileNumber", "01087654321"),
+            ("NewSubscriber.MobileNumber", "01087654"),
             ("NewSubscriber.Email", $"invalid-{Guid.NewGuid():N}@test.local"),
             ("NewSubscriber.DateOfBirth", "1990-01-01"),
             ("NewSubscriber.AreaId", user.AreaId.ToString()),
@@ -79,6 +111,52 @@ public class RentalRequestAdminUiTests : IClassFixture<CustomWebApplicationFacto
 
         var afterInvalid = await client.GetStringAsync("/Admin/Subscribers/Subscribers?culture=en");
         Assert.Contains("Select a user with the User role", afterInvalid);
+    }
+
+    [Theory]
+    [InlineData(
+        "en",
+        "This field must be at least 5 characters",
+        "Mobile number must be exactly 8 digits")]
+    [InlineData(
+        "ar",
+        "يجب الايقل هدا الحقل عن خمسة حروف",
+        "يجب ادخال رقم الموبايل مكون من 8 أرقام")]
+    public async Task SubscribersPage_Save_RejectsInvalidNamesAndMobileNumber(
+        string culture,
+        string expectedNameMessage,
+        string expectedMobileMessage)
+    {
+        await EnsureAdminAsync();
+        var user = await SeedRoleUserAsync();
+        var client = await CreateLoggedInClientAsync();
+        var page = await client.GetStringAsync($"/Admin/Subscribers/Subscribers?culture={culture}");
+        var nationalId = $"99{Guid.NewGuid().ToString("N")[..9]}";
+
+        var response = await client.PostAsync($"/Admin/Subscribers/Save?culture={culture}", BuildForm(new[]
+        {
+            ("NewSubscriber.SubscriberId", string.Empty),
+            ("NewSubscriber.FirstName", "Amr"),
+            ("NewSubscriber.LastName", "Hassan"),
+            ("NewSubscriber.NationalId", nationalId),
+            ("NewSubscriber.MobileNumber", "1234567"),
+            ("NewSubscriber.Email", $"invalid-{nationalId}@test.local"),
+            ("NewSubscriber.DateOfBirth", "1990-01-01"),
+            ("NewSubscriber.AreaId", user.AreaId.ToString()),
+            ("NewSubscriber.GovernorateId", user.GovernorateId.ToString()),
+            ("NewSubscriber.ApplicationUserId", user.UserId)
+        }, ExtractToken(page)));
+
+        var body = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+        Assert.True(
+            response.StatusCode == HttpStatusCode.OK,
+            $"Unexpected status {response.StatusCode}: {body}");
+        Assert.Contains(expectedNameMessage, body);
+        Assert.Contains(expectedMobileMessage, body);
+
+        using var scope = _factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<Infrastructure.Data.FreeBookDbContext>();
+        Assert.False(await context.Subscribers.AnyAsync(x => x.NationalId == nationalId));
     }
 
     [Fact]

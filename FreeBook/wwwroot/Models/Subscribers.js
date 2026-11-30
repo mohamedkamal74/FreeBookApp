@@ -2,7 +2,14 @@
 $(document).ready(function () {
     $('#tableSubscribers').DataTable({
         "autoWidth": false,
-        "responsive": true
+        "responsive": true,
+        // Keep the row actions (edit, delete, blacklist) visible on narrow
+        // screens instead of letting Responsive collapse the last column.
+        "columnDefs": [
+            { "targets": 8, "orderable": false, "responsivePriority": 1 },
+            { "targets": [0, 1], "responsivePriority": 2 },
+            { "targets": [2, 3, 4, 5, 6, 7], "responsivePriority": 3 }
+        ]
     });
 });
 

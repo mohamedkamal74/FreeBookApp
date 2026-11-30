@@ -141,6 +141,12 @@
   <data name="MinLength" xml:space="preserve">
     <value>يجب الايقل هدا الحقل عن خمسة حروف</value>
   </data>
+  <data name="SubscriberNameMinLength" xml:space="preserve">
+    <value>يجب الايقل هدا الحقل عن خمسة حروف</value>
+  </data>
+  <data name="MobileNumberInvalid" xml:space="preserve">
+    <value>يجب ادخال رقم الموبايل مكون من 8 أرقام</value>
+  </data>
   <data name="Password" xml:space="preserve">
     <value>يجب ادخال الرقم السري</value>
   </data>

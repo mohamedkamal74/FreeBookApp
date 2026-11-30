@@ -37,22 +37,11 @@ namespace FreeBook.Areas.Admin.Controllers
             Flash = flash;
         }
 
-        public async Task<IActionResult> Subscribers(SubscriberViewModel model, string? filter = null)
+        public async Task<IActionResult> Subscribers(string? filter = null)
         {
-            var subsResult = await _serviceSubscriber.GetFilteredAsync(filter);
-            var areasResult = await _serviceArea.GetAllAsync();
-            var govResult = await _serviceGovernorate.GetAllAsync();
-            var users = await _userManager.GetUsersInRoleAsync("User");
-            return View(new SubscriberViewModel
-            {
-                Subscribers = subsResult.IsSuccess ? subsResult.Value ?? new List<SubscriberDto>() : new List<SubscriberDto>(),
-                Areas = areasResult.IsSuccess ? areasResult.Value ?? new List<AreaDto>() : new List<AreaDto>(),
-                Governorates = govResult.IsSuccess ? govResult.Value ?? new List<GovernorateDto>() : new List<GovernorateDto>(),
-                ApplicationUsers = users.Select(ToUserDto)
-                    .OrderBy(u => u.Name, StringComparer.CurrentCultureIgnoreCase)
-                    .ToList(),
-                NewSubscriber = new NewSubscriber()
-            });
+            var model = new SubscriberViewModel { NewSubscriber = new NewSubscriber() };
+            await PopulateViewModelAsync(model, filter);
+            return View(model);
         }
 
         [HttpPost]
@@ -91,6 +80,12 @@ namespace FreeBook.Areas.Admin.Controllers
             var userId = _userManager.GetUserId(User);
             if (userId is null)
                 return RedirectToAction(nameof(Subscribers));
+
+            if (!ModelState.IsValid)
+            {
+                await PopulateViewModelAsync(model);
+                return View("Subscribers", model);
+            }
 
             var selectedUserId = string.IsNullOrWhiteSpace(model.NewSubscriber.ApplicationUserId)
                 ? null
@@ -186,6 +181,21 @@ namespace FreeBook.Areas.Admin.Controllers
             }
 
             return RedirectToAction(nameof(Subscribers));
+        }
+
+        private async Task PopulateViewModelAsync(SubscriberViewModel model, string? filter = null)
+        {
+            var subsResult = await _serviceSubscriber.GetFilteredAsync(filter);
+            var areasResult = await _serviceArea.GetAllAsync();
+            var govResult = await _serviceGovernorate.GetAllAsync();
+            var users = await _userManager.GetUsersInRoleAsync("User");
+
+            model.Subscribers = subsResult.IsSuccess ? subsResult.Value ?? new List<SubscriberDto>() : new List<SubscriberDto>();
+            model.Areas = areasResult.IsSuccess ? areasResult.Value ?? new List<AreaDto>() : new List<AreaDto>();
+            model.Governorates = govResult.IsSuccess ? govResult.Value ?? new List<GovernorateDto>() : new List<GovernorateDto>();
+            model.ApplicationUsers = users.Select(ToUserDto)
+                .OrderBy(u => u.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ToList();
         }
 
         private static SubscriberCommand ToCommand(SubscriberDto subscriber) => new()

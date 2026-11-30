@@ -36,6 +36,12 @@
   <data name="MinLength" xml:space="preserve">
     <value>This field must be at least 5 characters</value>
   </data>
+  <data name="SubscriberNameMinLength" xml:space="preserve">
+    <value>This field must be at least 5 characters</value>
+  </data>
+  <data name="MobileNumberInvalid" xml:space="preserve">
+    <value>Mobile number must be exactly 8 digits</value>
+  </data>
   <data name="Password" xml:space="preserve">
     <value>Password is required</value>
   </data>
