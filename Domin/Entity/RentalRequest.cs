@@ -34,5 +34,8 @@ namespace Domin.Entity
         public DateTime? ReviewedOn { get; set; }
         public string? ReviewedById { get; set; }
         public string? RejectionReason { get; set; }
+
+        /// <summary>SQL Server concurrency token used when approving or rejecting a request.</summary>
+        public byte[]? RowVersion { get; set; }
     }
 }

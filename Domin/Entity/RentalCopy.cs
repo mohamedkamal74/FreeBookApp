@@ -23,5 +23,8 @@ namespace Domin.Entity
         public DateTime? ReturnDate { get; set; }
 
         public DateTime? ExtendedOn { get; set; }
+
+        /// <summary>SQL Server concurrency token guarding return and extension changes.</summary>
+        public byte[]? RowVersion { get; set; }
     }
 }

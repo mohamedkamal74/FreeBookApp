@@ -100,6 +100,46 @@ public class RentalRequestRepositoryTests
     }
 
     [Fact]
+    public async Task ApproveAsync_RejectsUnlinkedSubscriberWithoutMutatingRequest()
+    {
+        using var context = CreateContext();
+        var seed = await SeedAsync(context);
+        var requests = new ServicesRentalRequest(context, Mock.Of<ILogger<ServicesRentalRequest>>());
+        var requestId = (await requests.CreateForUserAsync(seed.UserId, seed.BookId, seed.CopyId)).Value;
+
+        var subscriber = await context.Subscribers.SingleAsync(x => x.Id == seed.SubscriberId);
+        subscriber.ApplicationUserId = null;
+        await context.SaveChangesAsync();
+
+        var approved = await requests.ApproveAsync(requestId, new[] { seed.CopyId }, null);
+
+        Assert.False(approved.IsSuccess);
+        Assert.Equal("SUBSCRIBER_UNLINKED", approved.Error?.Code);
+        Assert.Empty(await context.Rentals.ToListAsync());
+        Assert.Equal(RentalRequestStatus.Pending, (await context.RentalRequests.SingleAsync()).Status);
+    }
+
+    [Fact]
+    public async Task ApproveAsync_RejectsUnavailableBookWithoutMutatingRequest()
+    {
+        using var context = CreateContext();
+        var seed = await SeedAsync(context);
+        var requests = new ServicesRentalRequest(context, Mock.Of<ILogger<ServicesRentalRequest>>());
+        var requestId = (await requests.CreateForUserAsync(seed.UserId, seed.BookId, seed.CopyId)).Value;
+
+        var book = await context.books.SingleAsync(x => x.Id == seed.BookId);
+        book.IsAvailableForRental = false;
+        await context.SaveChangesAsync();
+
+        var approved = await requests.ApproveAsync(requestId, new[] { seed.CopyId }, null);
+
+        Assert.False(approved.IsSuccess);
+        Assert.Equal("BOOK_UNAVAILABLE", approved.Error?.Code);
+        Assert.Empty(await context.Rentals.ToListAsync());
+        Assert.Equal(RentalRequestStatus.Pending, (await context.RentalRequests.SingleAsync()).Status);
+    }
+
+    [Fact]
     public async Task RejectAndCancel_RespectOwnerAndPendingStatus()
     {
         using var context = CreateContext();

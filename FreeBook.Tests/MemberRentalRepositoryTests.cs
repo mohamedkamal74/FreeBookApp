@@ -77,6 +77,57 @@ public class MemberRentalRepositoryTests
         Assert.Equal("ALREADY_RETURNED", afterReturn.Error?.Code);
     }
 
+    [Fact]
+    public async Task DeleteAsync_BlocksActiveCopies_AndDeletesFullyReturnedRentals()
+    {
+        using var context = CreateContext();
+        var seed = await SeedAsync(context);
+        var repository = CreateRepository(context);
+
+        var blocked = await repository.DeleteAsync(seed.RentalId);
+        Assert.False(blocked.IsSuccess);
+        Assert.Equal("ACTIVE_COPIES", blocked.Error?.Code);
+        Assert.NotNull(await context.Rentals.FindAsync(seed.RentalId));
+
+        Assert.True((await repository.ReturnCopyAsync(
+            seed.RentalId,
+            seed.CopyId,
+            seed.UserId)).IsSuccess);
+
+        var deleted = await repository.DeleteAsync(seed.RentalId);
+        Assert.True(deleted.IsSuccess, deleted.Error?.Message);
+        Assert.Empty(await context.Rentals.ToListAsync());
+    }
+
+    [Fact]
+    public async Task CreateForAdminAsync_CreatesRentalAndMarksCopiesUnavailable()
+    {
+        using var context = CreateContext();
+        var seed = await SeedAsync(context);
+        var repository = CreateRepository(context);
+        var availableCopy = await context.BookCopies.SingleAsync(x => x.Id == seed.CopyId);
+        availableCopy.IsAvailableForRental = true;
+        await context.SaveChangesAsync();
+
+        var result = await repository.CreateForAdminAsync(new RentalCommand
+        {
+            SubscriberId = seed.SubscriberId,
+            RentalCopies = new List<RentalCopyCommand>
+            {
+                new()
+                {
+                    BookCopyId = seed.CopyId,
+                    RentalDate = DateTime.UtcNow,
+                    EndDate = DateTime.UtcNow.AddDays(7)
+                }
+            }
+        });
+
+        Assert.True(result.IsSuccess, result.Error?.Message);
+        Assert.False((await context.BookCopies.SingleAsync(x => x.Id == seed.CopyId)).IsAvailableForRental);
+        Assert.Equal(2, await context.RentalCopies.CountAsync());
+    }
+
     private static ServicesRental CreateRepository(FreeBookDbContext context) =>
         new(context, Mock.Of<ILogger<ServicesRental>>());
 
@@ -134,6 +185,13 @@ public class MemberRentalRepositoryTests
             SerialNumber = 1,
             IsAvailableForRental = false
         };
+        var subscription = new Subscription
+        {
+            Id = Guid.NewGuid(),
+            SubscriberId = subscriber.Id,
+            StartDate = now.AddDays(-1),
+            EndDate = now.AddDays(10)
+        };
         var rental = new Rental
         {
             Id = Guid.NewGuid(),
@@ -150,11 +208,18 @@ public class MemberRentalRepositoryTests
             }
         };
 
-        context.AddRange(governorate, area, user, subscriber, rentalsBook, copy, rental);
+        context.AddRange(governorate, area, user, subscriber, subscription, rentalsBook, copy, rental);
         await context.SaveChangesAsync();
 
-        return new SeedData(userId, rental.Id, copy.Id, rentalDate, rentalsBook.Name);
+        return new SeedData(userId, subscriber.Id, rentalsBook.Id, rental.Id, copy.Id, rentalDate, rentalsBook.Name);
     }
 
-    private sealed record SeedData(string UserId, Guid RentalId, Guid CopyId, DateTime RentalDate, string BookTitle);
+    private sealed record SeedData(
+        string UserId,
+        Guid SubscriberId,
+        Guid BookId,
+        Guid RentalId,
+        Guid CopyId,
+        DateTime RentalDate,
+        string BookTitle);
 }

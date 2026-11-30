@@ -24,5 +24,8 @@ namespace Domin.Entity
         public int SerialNumber { get; set; }
 
         public ICollection<RentalCopy> Rentals { get; set; } = new List<RentalCopy>();
+
+        /// <summary>SQL Server concurrency token guarding availability changes.</summary>
+        public byte[]? RowVersion { get; set; }
     }
 }

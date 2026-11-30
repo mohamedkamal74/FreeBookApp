@@ -1125,6 +1125,24 @@
   <data name="msgRentalMaxDurationReached" xml:space="preserve">
     <value>Rental has reached the maximum extension period</value>
   </data>
+  <data name="msgRentalDeleted" xml:space="preserve">
+    <value>Rental deleted successfully</value>
+  </data>
+  <data name="msgRentalStaleRequest" xml:space="preserve">
+    <value>The request changed while it was being processed. Please review and try again.</value>
+  </data>
+  <data name="msgRentalCopyChanged" xml:space="preserve">
+    <value>A selected copy changed while it was being processed. Please review availability and try again.</value>
+  </data>
+  <data name="msgRentalActiveCopies" xml:space="preserve">
+    <value>Return all copies before deleting this rental.</value>
+  </data>
+  <data name="msgRentalBookUnavailable" xml:space="preserve">
+    <value>The book is no longer available for rental.</value>
+  </data>
+  <data name="msgRentalSubscriberUnlinked" xml:space="preserve">
+    <value>The subscriber is no longer linked to an active user.</value>
+  </data>
   <data name="msgAreaHasSubscribers" xml:space="preserve">
     <value>Cannot delete area with associated subscribers</value>
   </data>

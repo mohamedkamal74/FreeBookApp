@@ -66,6 +66,20 @@ namespace Infrastructure.Data
             builder.Entity<RentalCopy>()
                 .HasKey(rc => new { rc.RentalId, rc.BookCopyId });
 
+            // Concurrency tokens protect state transitions that used to race between
+            // read and write (approval, copy availability, return and extension).
+            builder.Entity<RentalRequest>()
+                .Property(x => x.RowVersion)
+                .IsRowVersion();
+
+            builder.Entity<BookCopy>()
+                .Property(x => x.RowVersion)
+                .IsRowVersion();
+
+            builder.Entity<RentalCopy>()
+                .Property(x => x.RowVersion)
+                .IsRowVersion();
+
             // Relationships
             builder.Entity<Book>()
                 .HasOne(b => b.Author)
@@ -178,6 +192,19 @@ namespace Infrastructure.Data
 
             builder.Entity<RentalRequest>()
                 .HasIndex(r => new { r.SubscriberId, r.BookId, r.Status });
+
+            // A copy may be checked out only once at a time. Returned rows are
+            // excluded so the history of previous rentals remains intact.
+            builder.Entity<RentalCopy>()
+                .HasIndex(rc => rc.BookCopyId)
+                .IsUnique()
+                .HasFilter("[ReturnDate] IS NULL");
+
+            // Members may have only one open request per book.
+            builder.Entity<RentalRequest>()
+                .HasIndex(r => new { r.SubscriberId, r.BookId })
+                .IsUnique()
+                .HasFilter("[Status] = 1");
         }
 
         public DbSet<Category> categories { get; set; }

@@ -172,6 +172,11 @@ namespace Infrastructure.Migrations
                     b.Property<bool>("IsAvailableForRental")
                         .HasColumnType("bit");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<int>("SerialNumber")
                         .HasColumnType("int");
 
@@ -405,9 +410,16 @@ namespace Infrastructure.Migrations
                     b.Property<DateTime?>("ReturnDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.HasKey("RentalId", "BookCopyId");
 
-                    b.HasIndex("BookCopyId");
+                    b.HasIndex("BookCopyId")
+                        .IsUnique()
+                        .HasFilter("[ReturnDate] IS NULL");
 
                     b.ToTable("RentalCopies");
                 });
@@ -437,6 +449,11 @@ namespace Infrastructure.Migrations
                     b.Property<DateTime?>("ReviewedOn")
                         .HasColumnType("datetime2");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -450,6 +467,10 @@ namespace Infrastructure.Migrations
                     b.HasIndex("BookId");
 
                     b.HasIndex("Status", "CreatedOn");
+
+                    b.HasIndex("SubscriberId", "BookId")
+                        .IsUnique()
+                        .HasFilter("[Status] = 1");
 
                     b.HasIndex("SubscriberId", "BookId", "Status");
 

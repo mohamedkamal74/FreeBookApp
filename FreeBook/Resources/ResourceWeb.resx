@@ -1230,6 +1230,24 @@
   <data name="msgRentalMaxDurationReached" xml:space="preserve">
     <value>وصلت الاستعارة إلى الحد الأقصى لفترة التمديد</value>
   </data>
+  <data name="msgRentalDeleted" xml:space="preserve">
+    <value>تم حذف الاستعارة بنجاح</value>
+  </data>
+  <data name="msgRentalStaleRequest" xml:space="preserve">
+    <value>تم تغيير الطلب أثناء معالجته. يرجى المراجعة والمحاولة مرة أخرى.</value>
+  </data>
+  <data name="msgRentalCopyChanged" xml:space="preserve">
+    <value>تم تغيير إحدى النسخ المختارة أثناء المعالجة. يرجى مراجعة التوفر والمحاولة مرة أخرى.</value>
+  </data>
+  <data name="msgRentalActiveCopies" xml:space="preserve">
+    <value>يجب إرجاع جميع النسخ قبل حذف هذه الاستعارة.</value>
+  </data>
+  <data name="msgRentalBookUnavailable" xml:space="preserve">
+    <value>لم يعد هذا الكتاب متاحًا للإعارة.</value>
+  </data>
+  <data name="msgRentalSubscriberUnlinked" xml:space="preserve">
+    <value>لم يعد المشترك مرتبطًا بحساب مستخدم نشط.</value>
+  </data>
   <data name="msgAreaHasSubscribers" xml:space="preserve">
     <value>لا يمكن حذف منطقة مرتبطة بمشتركين</value>
   </data>

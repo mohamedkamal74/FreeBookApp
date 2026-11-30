@@ -198,6 +198,10 @@ namespace FreeBook.Controllers
                 "BOOK_NOT_FOUND" => _localizer["msgOrderBookNotFound"].Value,
                 "COPY_UNAVAILABLE" => _localizer["msgRentalCopyUnavailable"].Value,
                 "DUPLICATE_PENDING" => _localizer["msgRentalRequestDuplicate"].Value,
+                "STALE_REQUEST" => _localizer["msgRentalStaleRequest"].Value,
+                "COPY_CHANGED" => _localizer["msgRentalCopyChanged"].Value,
+                "BOOK_UNAVAILABLE" => _localizer["msgRentalBookUnavailable"].Value,
+                "SUBSCRIBER_UNLINKED" => _localizer["msgRentalSubscriberUnlinked"].Value,
                 "FORBIDDEN" or "NOT_FOUND" or "INVALID_REQUEST" =>
                     _localizer["msgOrderRequestNotFound"].Value,
                 "INVALID_STATUS" => _localizer["msgOrderRequestNotPending"].Value,
@@ -209,7 +213,10 @@ namespace FreeBook.Controllers
         {
             "USER_REQUIRED" => _localizer["msgOrderNotLinked"].Value,
             "NOT_FOUND" or "FORBIDDEN" => _localizer["msgRentalNotFound"].Value,
-            "COPY_NOT_FOUND" or "ALREADY_RETURNED" => _localizer["msgRentalCopyAlreadyReturned"].Value,
+            "INVALID_COPY" or "COPY_NOT_FOUND" => _localizer["msgRentalInvalidCopy"].Value,
+            "ALREADY_RETURNED" => _localizer["msgRentalCopyAlreadyReturned"].Value,
+            "COPY_CHANGED" => _localizer["msgRentalCopyChanged"].Value,
+            "STALE_REQUEST" => _localizer["msgRentalStaleRequest"].Value,
             "MAX_DURATION_REACHED" => _localizer["msgRentalMaxDurationReached"].Value,
             _ => _localizer["msgOrderFailed"].Value
         };
