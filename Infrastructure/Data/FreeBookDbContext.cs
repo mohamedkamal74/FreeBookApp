@@ -205,6 +205,21 @@ namespace Infrastructure.Data
                 .HasIndex(r => new { r.SubscriberId, r.BookId })
                 .IsUnique()
                 .HasFilter("[Status] = 1");
+
+            // One notification per rental copy per channel (Email/Push) to prevent duplicates.
+            builder.Entity<OverdueNotification>()
+                .HasIndex(x => new { x.RentalCopyId, x.Channel })
+                .IsUnique();
+
+            builder.Entity<OverdueNotification>()
+                .Property(x => x.Channel)
+                .HasMaxLength(50)
+                .HasDefaultValue("Email");
+
+            builder.Entity<OverdueNotification>()
+                .Property(x => x.Culture)
+                .HasMaxLength(10)
+                .HasDefaultValue("en");
         }
 
         public DbSet<Category> categories { get; set; }
@@ -225,5 +240,6 @@ namespace Infrastructure.Data
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<RentalRequest> RentalRequests { get; set; }
         public DbSet<VwUser> VwUsers { get; set; }
+        public DbSet<OverdueNotification> OverdueNotifications { get; set; }
     }
 }

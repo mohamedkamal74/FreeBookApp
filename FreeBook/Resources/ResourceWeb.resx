@@ -1260,4 +1260,16 @@
   <data name="msgExternalLoginEmailMissing" xml:space="preserve">
     <value>لم يقدم جوجل عنوان بريد إلكتروني.</value>
   </data>
+  <data name="msgOverdueSubject" xml:space="preserve">
+    <value>تذكير بإرجاع كتاب متأخر - {0}</value>
+  </data>
+  <data name="msgOverdueBody" xml:space="preserve">
+    <value>عزيزي {0،<br/><br/>هذا تذكير بأن الكتاب <strong>{1}</strong> (النسخة رقم {2}) كان مستحق الإرجاع في <strong>{3:yyyy-MM-dd}</strong> وأصبح متأخراً <strong>{4} يوم</strong>.<br/><br/>يرجى إرجاع الكتاب في أقرب وقت لتجنب غرامات إضافية.<br/><br/><a href="{5}">عرض إعاراتك</a><br/><br/>شكراً،<br/>مكتبة Bookify</value>
+  </data>
+  <data name="msgOverdueDays" xml:space="preserve">
+    <value>{0} يوم متأخر</value>
+  </data>
+  <data name="msgOverdueReturnUrl" xml:space="preserve">
+    <value>إرجاع الكتاب</value>
+  </data>
 </root>

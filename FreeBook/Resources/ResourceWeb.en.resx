@@ -1179,4 +1179,16 @@
   <data name="msgExternalLoginEmailMissing" xml:space="preserve">
     <value>Google did not provide an email address.</value>
   </data>
+  <data name="msgOverdueSubject" xml:space="preserve">
+    <value>Overdue Book Return Reminder - {0}</value>
+  </data>
+  <data name="msgOverdueBody" xml:space="preserve">
+    <value>Dear {0},<br/><br/>This is a reminder that the book <strong>{1}</strong> (Copy #{2}) was due for return on <strong>{3:yyyy-MM-dd}</strong> and is now <strong>{4} day(s) overdue</strong>.<br/><br/>Please return the book as soon as possible to avoid additional fines.<br/><br/><a href="{5}">View your rentals</a><br/><br/>Thank you,<br/>Bookify Library</value>
+  </data>
+  <data name="msgOverdueDays" xml:space="preserve">
+    <value>{0} day(s) overdue</value>
+  </data>
+  <data name="msgOverdueReturnUrl" xml:space="preserve">
+    <value>Return Book</value>
+  </data>
 </root>

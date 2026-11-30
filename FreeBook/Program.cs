@@ -19,6 +19,7 @@ using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Serilog;
 
 Log.Logger = new LoggerConfiguration()
@@ -152,6 +153,8 @@ try
     builder.Services.AddScoped<IServiceRepository<GovernorateDto, GovernorateCommand>, ServicesGovernorate>();
     builder.Services.AddScoped<IServiceRepository<AreaDto, AreaCommand>, ServicesArea>();
     builder.Services.AddScoped<INotificationRepository, ServicesNotification>();
+    builder.Services.AddScoped<IOverdueNotificationRepository, ServicesOverdueNotification>();
+    builder.Services.AddScoped<OverdueNotificationService>();
     builder.Services.AddScoped<IAccountQueryService, ServicesAccount>();
     builder.Services.AddScoped<IDashboardRepository, ServicesDashboard>();
     builder.Services.AddScoped<IReportRepository, ServicesReports>();
@@ -175,6 +178,7 @@ try
     builder.Services.Configure<CloudinarySettings>(builder.Configuration.GetSection("Cloudinary"));
     builder.Services.Configure<TwilioSettings>(builder.Configuration.GetSection("Twilio"));
     builder.Services.Configure<FineSettings>(builder.Configuration.GetSection("FineConfig"));
+    builder.Services.Configure<OverdueNotificationSettings>(builder.Configuration.GetSection(OverdueNotificationSettings.SectionName));
 
     // Localization configuration
     var localizationSection = builder.Configuration.GetSection("Localization");
@@ -290,11 +294,12 @@ try
         using (var scope = app.Services.CreateScope())
         {
             var recurringJobManager = scope.ServiceProvider.GetRequiredService<IRecurringJobManager>();
+            var overdueSettings = scope.ServiceProvider.GetRequiredService<IOptions<OverdueNotificationSettings>>().Value;
 
             var options = new RecurringJobOptions { TimeZone = TimeZoneInfo.Local };
             recurringJobManager.AddOrUpdate<FineCalculationJob>("fines", "daily-fines", x => x.CalculateDailyFinesAsync(), Cron.Daily(2, 0), options);
             recurringJobManager.AddOrUpdate<ExpiryCheckJob>("notifications", "expiry-check", x => x.CheckExpiringSubscriptionsAsync(), Cron.Daily(8, 0), options);
-            recurringJobManager.AddOrUpdate<OverdueNotificationJob>("notifications", "overdue-notifications", x => x.SendOverdueNotificationsAsync(), Cron.Daily(9, 0), options);
+            recurringJobManager.AddOrUpdate<OverdueNotificationService>("notifications", "overdue-notifications", x => x.SendOverdueNotificationsAsync(), overdueSettings.CronExpression, options);
             recurringJobManager.AddOrUpdate<CleanupJob>("default", "cleanup-old-jobs", x => x.CleanupAsync(), Cron.Weekly(DayOfWeek.Sunday, 3, 0), options);
         }
     }
