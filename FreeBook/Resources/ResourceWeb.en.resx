@@ -1239,4 +1239,19 @@ Bookify Library</value>
   <data name="lbNoSubscriptions" xml:space="preserve">
     <value>No subscriptions yet.</value>
   </data>
+  <data name="msgExpiryEmailSubject" xml:space="preserve">
+    <value>Your Bookify subscription expires in {0} day(s)</value>
+  </data>
+  <data name="msgExpiryEmailBody" xml:space="preserve">
+    <value>Dear {0},&lt;br/&gt;&lt;br/&gt;Your subscription expires in &lt;strong&gt;{2} day(s)&lt;/strong&gt; on &lt;strong&gt;{1:yyyy-MM-dd}&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;&lt;a href="{3}"&gt;Renew your subscription&lt;/a&gt;&lt;br/&gt;&lt;br/&gt;Thank you,&lt;br/&gt;Bookify Library</value>
+  </data>
+  <data name="msgExpiryEmailText" xml:space="preserve">
+    <value>Dear {0},
+
+Your subscription expires in {2} day(s) on {1:yyyy-MM-dd}.
+Renew your subscription: {3}
+
+Thank you,
+Bookify Library</value>
+  </data>
 </root>

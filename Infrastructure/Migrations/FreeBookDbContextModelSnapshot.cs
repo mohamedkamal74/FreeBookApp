@@ -719,6 +719,48 @@ namespace Infrastructure.Migrations
                     b.ToTable("Subscriptions");
                 });
 
+            modelBuilder.Entity("Domin.Entity.SubscriptionExpiryNotification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasDefaultValue("Email");
+
+                    b.Property<string>("Culture")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
+                        .HasDefaultValue("en");
+
+                    b.Property<DateTime>("NotifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RecipientEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<int>("StageDays")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("SubscriptionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SubscriptionId", "StageDays", "Channel")
+                        .IsUnique();
+
+                    b.ToTable("SubscriptionExpiryNotifications");
+                });
+
             modelBuilder.Entity("Domin.Entity.VwUser", b =>
                 {
                     b.Property<bool>("ActiveUser")
@@ -1186,6 +1228,15 @@ namespace Infrastructure.Migrations
                     b.Navigation("RenewalPaymentIntent");
 
                     b.Navigation("Subscriber");
+                });
+
+            modelBuilder.Entity("Domin.Entity.SubscriptionExpiryNotification", b =>
+                {
+                    b.HasOne("Domin.Entity.Subscription", null)
+                        .WithMany()
+                        .HasForeignKey("SubscriptionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

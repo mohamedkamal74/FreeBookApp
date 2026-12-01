@@ -227,6 +227,28 @@ namespace Infrastructure.Data
                 .HasMaxLength(10)
                 .HasDefaultValue("en");
 
+            // One reminder per subscription stage and channel so daily Hangfire runs
+            // cannot email the same member twice for the same warning window.
+            builder.Entity<SubscriptionExpiryNotification>()
+                .HasIndex(x => new { x.SubscriptionId, x.StageDays, x.Channel })
+                .IsUnique();
+
+            builder.Entity<SubscriptionExpiryNotification>()
+                .Property(x => x.Channel)
+                .HasMaxLength(50)
+                .HasDefaultValue("Email");
+
+            builder.Entity<SubscriptionExpiryNotification>()
+                .Property(x => x.Culture)
+                .HasMaxLength(10)
+                .HasDefaultValue("en");
+
+            builder.Entity<SubscriptionExpiryNotification>()
+                .HasOne<Subscription>()
+                .WithMany()
+                .HasForeignKey(x => x.SubscriptionId)
+                .OnDelete(DeleteBehavior.Cascade);
+
             // PaymentIntent configuration
             builder.Entity<PaymentIntent>()
                 .Property(x => x.Id)
@@ -291,6 +313,7 @@ namespace Infrastructure.Data
         public DbSet<RentalRequest> RentalRequests { get; set; }
         public DbSet<VwUser> VwUsers { get; set; }
         public DbSet<OverdueNotification> OverdueNotifications { get; set; }
+        public DbSet<SubscriptionExpiryNotification> SubscriptionExpiryNotifications { get; set; }
         public DbSet<PaymentIntent> PaymentIntents { get; set; }
     }
 }

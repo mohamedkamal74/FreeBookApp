@@ -1076,5 +1076,32 @@ public static global::System.Resources.ResourceManager ResourceManager {
                 return ResourceManager.GetString("lbNoSubscriptions", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Your Bookify subscription expires in {0} day(s).
+        /// </summary>
+        public static string msgExpiryEmailSubject {
+            get {
+                return ResourceManager.GetString("msgExpiryEmailSubject", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Subscription expiry reminder email body.
+        /// </summary>
+        public static string msgExpiryEmailBody {
+            get {
+                return ResourceManager.GetString("msgExpiryEmailBody", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Subscription expiry reminder email text.
+        /// </summary>
+        public static string msgExpiryEmailText {
+            get {
+                return ResourceManager.GetString("msgExpiryEmailText", resourceCulture);
+            }
+        }
     }
 }

@@ -1239,4 +1239,19 @@
   <data name="lbNoSubscriptions" xml:space="preserve">
     <value>لا توجد اشتراكات بعد.</value>
   </data>
+  <data name="msgExpiryEmailSubject" xml:space="preserve">
+    <value>اشتراكك في Bookify ينتهي خلال {0} يوم</value>
+  </data>
+  <data name="msgExpiryEmailBody" xml:space="preserve">
+    <value>عزيزي {0}،&lt;br/&gt;&lt;br/&gt;ينتهي اشتراكك خلال &lt;strong&gt;{2} يوم&lt;/strong&gt; في &lt;strong&gt;{1:yyyy-MM-dd}&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;&lt;a href="{3}"&gt;جدّد اشتراكك&lt;/a&gt;&lt;br/&gt;&lt;br/&gt;شكراً،&lt;br/&gt;مكتبة Bookify</value>
+  </data>
+  <data name="msgExpiryEmailText" xml:space="preserve">
+    <value>عزيزي {0}،
+
+ينتهي اشتراكك خلال {2} يوم في {1:yyyy-MM-dd}.
+جدّد اشتراكك: {3}
+
+شكراً،
+مكتبة Bookify</value>
+  </data>
 </root>

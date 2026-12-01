@@ -1,5 +1,6 @@
 using Domin.Entity;
 using FreeBook.Jobs;
+using FreeBook.Services;
 using Infrastructure.Common;
 using Infrastructure.Common.Configuration;
 using Infrastructure.Common.Interfaces;
@@ -33,11 +34,32 @@ public class NotificationJobTests
         GovernorateId = Guid.NewGuid()
     };
 
+    private static ExpiryCheckJob CreateExpiryJob(
+        FreeBookDbContext context,
+        ISubscriptionRepository subscriptionRepo,
+        IServiceRepository<SubscriberDto, SubscriberCommand> subscriberRepo,
+        IEmailService? emailService = null)
+    {
+        var notificationRepo = new ServicesNotification(context, Mock.Of<ILogger<ServicesNotification>>());
+        var expiryRepo = new ServicesSubscriptionExpiryNotification(
+            context,
+            Mock.Of<ILogger<ServicesSubscriptionExpiryNotification>>());
+        var service = new SubscriptionExpiryNotificationService(
+            subscriptionRepo,
+            subscriberRepo,
+            notificationRepo,
+            expiryRepo,
+            emailService ?? Mock.Of<IEmailService>(),
+            Mock.Of<ILogger<SubscriptionExpiryNotificationService>>(),
+            Options.Create(new SubscriptionExpirySettings()));
+
+        return new ExpiryCheckJob(service, Mock.Of<ILogger<ExpiryCheckJob>>());
+    }
+
     [Fact]
     public async Task ExpiryCheckJob_WritesOneNotificationPerStage()
     {
         using var context = CreateContext();
-        var notificationRepo = new ServicesNotification(context, Mock.Of<ILogger<ServicesNotification>>());
         var subscriber = NewSubscriber();
         var subscription = new SubscriptionDto
         {
@@ -53,8 +75,7 @@ public class NotificationJobTests
         subscriberRepo.Setup(x => x.FindByIdAsync(subscriber.Id))
             .ReturnsAsync(Result.Success<SubscriberDto?>(subscriber));
 
-        var job = new ExpiryCheckJob(subRepo.Object, subscriberRepo.Object, notificationRepo,
-            Mock.Of<IEmailService>(), Mock.Of<ISmsService>(), Mock.Of<ILogger<ExpiryCheckJob>>());
+        var job = CreateExpiryJob(context, subRepo.Object, subscriberRepo.Object);
 
         await job.CheckExpiringSubscriptionsAsync();
         await job.CheckExpiringSubscriptionsAsync();
@@ -70,7 +91,6 @@ public class NotificationJobTests
     public async Task ExpiryCheckJob_UsesOneDayStageForTomorrow()
     {
         using var context = CreateContext();
-        var notificationRepo = new ServicesNotification(context, Mock.Of<ILogger<ServicesNotification>>());
         var subscriber = NewSubscriber();
         var subscription = new SubscriptionDto
         {
@@ -86,8 +106,7 @@ public class NotificationJobTests
         subscriberRepo.Setup(x => x.FindByIdAsync(subscriber.Id))
             .ReturnsAsync(Result.Success<SubscriberDto?>(subscriber));
 
-        var job = new ExpiryCheckJob(subRepo.Object, subscriberRepo.Object, notificationRepo,
-            Mock.Of<IEmailService>(), Mock.Of<ISmsService>(), Mock.Of<ILogger<ExpiryCheckJob>>());
+        var job = CreateExpiryJob(context, subRepo.Object, subscriberRepo.Object);
 
         await job.CheckExpiringSubscriptionsAsync();
 
