@@ -1218,4 +1218,25 @@
   <data name="lbBtnRenew" xml:space="preserve">
     <value>Renew</value>
   </data>
+  <data name="msgRenewalEmailSubject" xml:space="preserve">
+    <value>Your Bookify subscription has been renewed</value>
+  </data>
+  <data name="msgRenewalEmailBody" xml:space="preserve">
+    <value>Dear {0},<br/><br/>Your subscription has been renewed for <strong>{3} day(s)</strong>.<br/>New period: <strong>{1:yyyy-MM-dd}</strong> to <strong>{2:yyyy-MM-dd}</strong>.<br/><br/>Thank you,<br/>Bookify Library</value>
+  </data>
+  <data name="msgRenewalEmailText" xml:space="preserve">
+    <value>Dear {0},
+
+Your subscription has been renewed for {3} day(s).
+New period: {1:yyyy-MM-dd} to {2:yyyy-MM-dd}.
+
+Thank you,
+Bookify Library</value>
+  </data>
+  <data name="lbMySubscriptionsDesc" xml:space="preserve">
+    <value>Review your subscription history and renew when you are ready.</value>
+  </data>
+  <data name="lbNoSubscriptions" xml:space="preserve">
+    <value>No subscriptions yet.</value>
+  </data>
 </root>

@@ -1,4 +1,4 @@
-﻿@inject IStringLocalizer<ResourceWeb> Localizer
+@inject IStringLocalizer<ResourceWeb> Localizer
 @using Microsoft.AspNetCore.Identity
 @inject SignInManager<ApplicationUser> SignInManager
 @inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostingEnvironment
@@ -67,6 +67,7 @@
                     {
                         <li class="main-nav-item"><a asp-controller="Member" asp-action="Orders">@Localizer["lbOrderBooks"]</a></li>
                         <li class="main-nav-item"><a asp-controller="Member" asp-action="MyRentals">@Localizer["lbMyRentals"]</a></li>
+                        <li class="main-nav-item"><a asp-controller="Member" asp-action="Subscriptions">@Localizer["lbMySubscriptions"]</a></li>
                         <li class="main-nav-item"><a asp-controller="Home" asp-action="Index" asp-fragment="availableBooks">@Localizer["lbBooks"]</a></li>
                         <li class="main-nav-item">
                             <form asp-area="Admin" asp-controller="Accounts" asp-action="LogOut" method="post" class="d-inline">
@@ -149,6 +150,7 @@
                     {
                         <li><a asp-controller="Member" asp-action="Orders">@Localizer["lbOrderBooks"]</a></li>
                         <li><a asp-controller="Member" asp-action="MyRentals">@Localizer["lbMyRentals"]</a></li>
+                        <li><a asp-controller="Member" asp-action="Subscriptions">@Localizer["lbMySubscriptions"]</a></li>
                     }
                     @if (isAdmin)
                     {

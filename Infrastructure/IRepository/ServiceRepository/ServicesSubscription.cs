@@ -227,6 +227,10 @@ namespace Infrastructure.IRepository.ServiceRepository
                 var startDate = latestSubscription?.EndDate > now ? latestSubscription.EndDate : now;
                 var endDate = startDate.AddDays(periodDays);
 
+                // Bump the concurrency marker in the same SaveChanges as the renewal rows.
+                // A second concurrent renewal updates a stale rowversion and fails below.
+                subscriber.LastRenewalOn = now;
+
                 // Create PaymentIntent (stub: Manual/Succeeded)
                 var paymentIntent = new PaymentIntent
                 {
@@ -260,6 +264,11 @@ namespace Infrastructure.IRepository.ServiceRepository
                     subscriberId, newSubscription.Id, paymentIntent.Id);
 
                 return Result.Success(CrudMapping.ToDto(newSubscription));
+            }
+            catch (DbUpdateConcurrencyException ex)
+            {
+                _logger.LogWarning(ex, "Concurrent renewal rejected for subscriber {SubscriberId}", subscriberId);
+                return Result.Failure<SubscriptionDto>("STALE_REQUEST", "Subscription was renewed by another request");
             }
             catch (Exception ex)
             {

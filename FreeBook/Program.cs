@@ -156,6 +156,7 @@ try
     builder.Services.AddScoped<INotificationRepository, ServicesNotification>();
     builder.Services.AddScoped<IOverdueNotificationRepository, ServicesOverdueNotification>();
     builder.Services.AddScoped<OverdueNotificationService>();
+    builder.Services.AddScoped<SubscriptionRenewalService>();
     builder.Services.AddScoped<IAccountQueryService, ServicesAccount>();
     builder.Services.AddScoped<IDashboardRepository, ServicesDashboard>();
     builder.Services.AddScoped<IReportRepository, ServicesReports>();

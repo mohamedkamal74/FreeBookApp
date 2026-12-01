@@ -1218,4 +1218,25 @@
   <data name="lbBtnRenew" xml:space="preserve">
     <value>تجديد</value>
   </data>
+  <data name="msgRenewalEmailSubject" xml:space="preserve">
+    <value>تم تجديد اشتراكك في Bookify</value>
+  </data>
+  <data name="msgRenewalEmailBody" xml:space="preserve">
+    <value>عزيزي {0}،<br/><br/>تم تجديد اشتراكك لمدة <strong>{3} يوم</strong>.<br/>الفترة الجديدة: <strong>{1:yyyy-MM-dd}</strong> إلى <strong>{2:yyyy-MM-dd}</strong>.<br/><br/>شكراً،<br/>مكتبة Bookify</value>
+  </data>
+  <data name="msgRenewalEmailText" xml:space="preserve">
+    <value>عزيزي {0}،
+
+تم تجديد اشتراكك لمدة {3} يوم.
+الفترة الجديدة: {1:yyyy-MM-dd} إلى {2:yyyy-MM-dd}.
+
+شكراً،
+مكتبة Bookify</value>
+  </data>
+  <data name="lbMySubscriptionsDesc" xml:space="preserve">
+    <value>راجع سجل اشتراكاتك وجدّد عند الحاجة.</value>
+  </data>
+  <data name="lbNoSubscriptions" xml:space="preserve">
+    <value>لا توجد اشتراكات بعد.</value>
+  </data>
 </root>

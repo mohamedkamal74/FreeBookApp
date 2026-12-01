@@ -66,6 +66,18 @@ namespace Domin.Entity
         /// </summary>
         public string? ApplicationUserId { get; set; }
 
+        /// <summary>
+        /// Optimistic concurrency token for renewal writes. Two renewals racing for the
+        /// same subscriber conflict here and the loser is reported as STALE_REQUEST.
+        /// </summary>
+        public byte[]? RowVersion { get; set; }
+
+        /// <summary>
+        /// Bumped in the same SaveChanges as a renewal so the rowversion guard has an
+        /// actual update to check, and so the last renewal time is auditable.
+        /// </summary>
+        public DateTime? LastRenewalOn { get; set; }
+
         public ICollection<Subscription> Subscriptions { get; set; } = new List<Subscription>();
 
         public ICollection<Rental> Rentals { get; set; } = new List<Rental>();

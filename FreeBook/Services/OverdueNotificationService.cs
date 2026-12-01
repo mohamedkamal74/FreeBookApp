@@ -12,7 +12,6 @@ using Infrastructure.Data;
 using Infrastructure.IRepository;
 using Infrastructure.ViewModel;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -31,7 +30,6 @@ namespace FreeBook.Services
         private readonly IEmailService _emailService;
         private readonly ILogger<OverdueNotificationService> _logger;
         private readonly OverdueNotificationSettings _settings;
-        private readonly IStringLocalizerFactory _localizerFactory;
 
         public OverdueNotificationService(
             IRentalRepository rentalRepo,
@@ -39,8 +37,7 @@ namespace FreeBook.Services
             IOverdueNotificationRepository overdueNotificationRepo,
             IEmailService emailService,
             ILogger<OverdueNotificationService> logger,
-            IOptions<OverdueNotificationSettings> settings,
-            IStringLocalizerFactory localizerFactory)
+            IOptions<OverdueNotificationSettings> settings)
         {
             _rentalRepo = rentalRepo;
             _subscriberRepo = subscriberRepo;
@@ -48,7 +45,6 @@ namespace FreeBook.Services
             _emailService = emailService;
             _logger = logger;
             _settings = settings.Value;
-            _localizerFactory = localizerFactory;
         }
 
         /// <summary>
@@ -173,11 +169,12 @@ namespace FreeBook.Services
             string culture)
         {
             var cultureInfo = new CultureInfo(culture);
-            var localizer = _localizerFactory.Create("ResourceWeb", cultureInfo.Name);
 
-            var subject = string.Format(localizer["msgOverdueSubject"].Value, bookTitle);
+            var subject = string.Format(
+                ResourceWeb.ResourceManager.GetString("msgOverdueSubject", cultureInfo) ?? "msgOverdueSubject",
+                bookTitle);
             var body = string.Format(
-                localizer["msgOverdueBody"].Value,
+                ResourceWeb.ResourceManager.GetString("msgOverdueBody", cultureInfo) ?? "msgOverdueBody",
                 WebUtility.HtmlEncode(subscriberName),
                 WebUtility.HtmlEncode(bookTitle),
                 copySerial,

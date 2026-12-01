@@ -1,79 +1,80 @@
 @model Infrastructure.ViewModel.MemberSubscriptionsViewModel
 @inject IStringLocalizer<ResourceWeb> Localizer
 
-<div class="content-wrapper">
-    <div class="content-header">
-        <div class="container-fluid">
-            <div class="row mb-2">
-                <div class="col-sm-6">
-                    <h1 class="m-0 text-dark">@Localizer["lbMySubscriptions"]</h1>
-                </div>
-                <div class="col-sm-6">
-                    <ol class="breadcrumb float-sm-right">
-                        <li class="breadcrumb-item"><a href="/"> @Localizer["lbHomePage"]</a></li>
-                        <li class="breadcrumb-item active">@Localizer["lbMySubscriptions"]</li>
-                    </ol>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="card">
-        <div class="card-header d-flex align-items-center justify-content-between">
-            <h3 class="card-title">@Localizer["lbMySubscriptions"]</h3>
-            <span class="badge bg-primary">@Localizer["lbRenewalPeriodDays"]: @Model.RenewalPeriodDays</span>
-        </div>
-        <div class="card-body">
-            @if (Model.Subscriptions.Count == 0)
-            {
-                <div class="alert alert-info text-center">
-                    <i class="fas fa-info-circle mr-2"></i>@Localizer["msgOrderNotLinked"]
-                </div>
-            }
-            else
-            {
-                <table id="tableMemberSubscriptions" class="table table-bordered table-hover table-striped">
-                    <thead>
-                        <tr>
-                            <th scope="col">@Localizer["lbStartDate"]</th>
-                            <th scope="col">@Localizer["lbEndDate"]</th>
-                            <th scope="col">@Localizer["lbStatus"]</th>
-                            <th scope="col">@Localizer["lbEvents"]</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var item in Model.Subscriptions)
-                        {
-                            var isActive = item.StartDate <= DateTime.UtcNow && item.EndDate >= DateTime.UtcNow;
-                            var statusClass = isActive ? "badge bg-success" : (item.EndDate < DateTime.UtcNow ? "badge bg-danger" : "badge bg-warning text-dark");
-                            var statusText = isActive ? Localizer["lbActive"] : (item.EndDate < DateTime.UtcNow ? Localizer["lbExpired"] : Localizer["lbPending"]);
-                            <tr class="@(isActive ? "table-success" : (item.EndDate < DateTime.UtcNow ? "table-danger" : "table-warning"))">
-                                <td>@item.StartDate.ToString("yyyy-MM-dd")</td>
-                                <td>@item.EndDate.ToString("yyyy-MM-dd")</td>
-                                <td><span class="@statusClass">@statusText</span></td>
-                                <td>
-                                    <form method="post" asp-action="RenewSubscription" asp-controller="Member" style="display:inline;" onsubmit="return confirm('@Localizer["msgSubscriptionRenewalConflict"]')">
-                                        @Html.AntiForgeryToken()
-                                        <button type="submit" class="btn btn-info btn-sm" title="@Localizer["lbBtnRenew"]" aria-label="@Localizer["lbBtnRenew"]">
-                                            <i class="fas fa-sync-alt" aria-hidden="true"></i> @Localizer["lbBtnRenew"]
-                                        </button>
-                                    </form>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            }
-        </div>
-    </div>
-</div>
+@await Html.PartialAsync("_FlashMessage")
 
-@section Scripts{
-    <script>
-        $(document).ready(function () {
-            $('#tableMemberSubscriptions').DataTable({
-                "autoWidth": false,
-                "responsive": true
-            });
-        });
-    </script>
-}
+<div class="container-custom py-5">
+    <header class="text-center mb-5">
+        <span class="available-books-eyebrow">
+            <i class="fas fa-id-card" aria-hidden="true"></i>
+            @Localizer["lbMemberArea"]
+        </span>
+        <h1 id="my-subscriptions-title">@Localizer["lbMySubscriptions"]</h1>
+        <p class="lead">@Localizer["lbMySubscriptionsDesc"]</p>
+    </header>
+
+    <section class="mt-5" id="mySubscriptions" aria-labelledby="my-subscriptions-title">
+        <div class="d-flex justify-content-end mb-3">
+            <span class="badge badge-primary">
+                @Localizer["lbRenewalPeriodDays"]: @Model.RenewalPeriodDays
+            </span>
+        </div>
+
+        @if (Model.Subscriptions.Count == 0)
+        {
+            <div class="available-books-empty" role="status">
+                <i class="fas fa-id-card" aria-hidden="true"></i>
+                <p>@Localizer["lbNoSubscriptions"]</p>
+            </div>
+        }
+        else
+        {
+            <table id="tableMemberSubscriptions" class="table table-bordered table-hover table-striped">
+                <thead>
+                    <tr>
+                        <th scope="col">@Localizer["lbStartDate"]</th>
+                        <th scope="col">@Localizer["lbEndDate"]</th>
+                        <th scope="col">@Localizer["lbStatus"]</th>
+                        <th scope="col">@Localizer["lbActions"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Subscriptions.OrderByDescending(s => s.EndDate))
+                    {
+                        var isActive = item.StartDate <= DateTime.UtcNow && item.EndDate >= DateTime.UtcNow;
+                        var isExpired = item.EndDate < DateTime.UtcNow;
+                        <tr>
+                            <td>@item.StartDate.ToString("yyyy-MM-dd")</td>
+                            <td>@item.EndDate.ToString("yyyy-MM-dd")</td>
+                            <td>
+                                @if (isActive)
+                                {
+                                    <span class="badge badge-success">@Localizer["lbActive"]</span>
+                                }
+                                else if (isExpired)
+                                {
+                                    <span class="badge badge-danger">@Localizer["lbExpired"]</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-warning">@Localizer["lbPending"]</span>
+                                }
+                            </td>
+                            <td>
+                                <form asp-action="RenewSubscription" asp-controller="Member" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit"
+                                            class="btn btn-outline-primary btn-sm"
+                                            id="renewSubscription_@item.Id">
+                                        <i class="fas fa-sync-alt" aria-hidden="true"></i>
+                                        @Localizer["lbBtnRenew"]
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+</div>

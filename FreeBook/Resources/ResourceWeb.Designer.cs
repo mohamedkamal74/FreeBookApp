@@ -1031,5 +1031,50 @@ public static global::System.Resources.ResourceManager ResourceManager {
                 return ResourceManager.GetString("lbBtnRenew", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Your Bookify subscription has been renewed.
+        /// </summary>
+        public static string msgRenewalEmailSubject {
+            get {
+                return ResourceManager.GetString("msgRenewalEmailSubject", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Subscription renewal confirmation email body.
+        /// </summary>
+        public static string msgRenewalEmailBody {
+            get {
+                return ResourceManager.GetString("msgRenewalEmailBody", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Subscription renewal confirmation email text.
+        /// </summary>
+        public static string msgRenewalEmailText {
+            get {
+                return ResourceManager.GetString("msgRenewalEmailText", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Review your subscription history and renew when you are ready..
+        /// </summary>
+        public static string lbMySubscriptionsDesc {
+            get {
+                return ResourceManager.GetString("lbMySubscriptionsDesc", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to No subscriptions yet..
+        /// </summary>
+        public static string lbNoSubscriptions {
+            get {
+                return ResourceManager.GetString("lbNoSubscriptions", resourceCulture);
+            }
+        }
     }
 }

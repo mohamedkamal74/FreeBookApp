@@ -80,6 +80,12 @@ namespace Infrastructure.Data
                 .Property(x => x.RowVersion)
                 .IsRowVersion();
 
+            // Renewals bump Subscriber.LastRenewalOn; the rowversion makes a second
+            // concurrent renewal fail instead of creating a duplicate subscription.
+            builder.Entity<Subscriber>()
+                .Property(x => x.RowVersion)
+                .IsRowVersion();
+
             // Relationships
             builder.Entity<Book>()
                 .HasOne(b => b.Author)

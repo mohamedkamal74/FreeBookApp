@@ -1,5 +1,6 @@
 using System.Globalization;
 using FreeBook.Resources;
+using FreeBook.Services;
 using Infrastructure.Common.Configuration;
 using Infrastructure.Common.Interfaces;
 using Infrastructure.IRepository;
@@ -24,6 +25,7 @@ namespace FreeBook.Controllers
         private readonly IRentalRepository _rentals;
         private readonly ISubscriptionRepository _subscriptionRepo;
         private readonly IServiceRepository<SubscriberDto, SubscriberCommand> _subscriberRepo;
+        private readonly SubscriptionRenewalService _renewalService;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IStringLocalizer<ResourceWeb> _localizer;
         private readonly SubscriptionSettings _subscriptionSettings;
@@ -35,6 +37,7 @@ namespace FreeBook.Controllers
             IRentalRepository rentals,
             ISubscriptionRepository subscriptionRepo,
             IServiceRepository<SubscriberDto, SubscriberCommand> subscriberRepo,
+            SubscriptionRenewalService renewalService,
             UserManager<ApplicationUser> userManager,
             IStringLocalizer<ResourceWeb> localizer,
             IOptions<SubscriptionSettings> subscriptionSettings,
@@ -45,6 +48,7 @@ namespace FreeBook.Controllers
             _rentals = rentals;
             _subscriptionRepo = subscriptionRepo;
             _subscriberRepo = subscriberRepo;
+            _renewalService = renewalService;
             _userManager = userManager;
             _localizer = localizer;
             _subscriptionSettings = subscriptionSettings.Value;
@@ -281,27 +285,25 @@ namespace FreeBook.Controllers
                 return RedirectToAction(nameof(Subscriptions));
             }
 
-            var periodDays = _subscriptionSettings.RenewalPeriodDays > 0 ? _subscriptionSettings.RenewalPeriodDays : 30;
-            var amount = _subscriptionSettings.RenewalAmount;
-            var currency = _subscriptionSettings.RenewalCurrency;
+            var result = await _renewalService.RenewAsync(
+                subscriber.Id,
+                userId,
+                CultureInfo.CurrentUICulture.Name);
 
-            var result = await _subscriptionRepo.RenewAsync(subscriber.Id, userId, periodDays, amount, currency, "Manual");
-
-            if (result.IsSuccess)
+            if (result.IsSuccess && result.Value is not null)
             {
-                Flash.Success(Resources.ResourceWeb.lbRenewSubscription, string.Format(_localizer["msgSubscriptionRenewed"].Value, periodDays));
+                var renewedDays = Math.Max(
+                    1,
+                    (int)Math.Round((result.Value.EndDate - result.Value.StartDate).TotalDays));
+                Flash.Success(
+                    Resources.ResourceWeb.lbRenewSubscription,
+                    string.Format(_localizer["msgSubscriptionRenewed"].Value, renewedDays));
             }
             else
             {
-                var errorMsg = result.Error?.Code switch
-                {
-                    "SUBSCRIBER_NOT_FOUND" => _localizer["msgSubscriptionRenewalFailed"].Value,
-                    "INVALID_PERIOD" => _localizer["msgSubscriptionRenewalFailed"].Value,
-                    "INVALID_AMOUNT" => _localizer["msgSubscriptionRenewalFailed"].Value,
-                    "INVALID_CREATED_BY" => _localizer["msgSubscriptionRenewalFailed"].Value,
-                    "RENEWAL_ERROR" => _localizer["msgSubscriptionRenewalFailed"].Value,
-                    _ => _localizer["msgSubscriptionRenewalFailed"].Value
-                };
+                var errorMsg = result.Error?.Code == "STALE_REQUEST"
+                    ? _localizer["msgSubscriptionRenewalConflict"].Value
+                    : _localizer["msgSubscriptionRenewalFailed"].Value;
                 Flash.Error(Resources.ResourceWeb.lbNotSave, errorMsg);
             }
 
