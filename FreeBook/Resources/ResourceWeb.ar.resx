@@ -1191,4 +1191,31 @@
   <data name="msgOverdueReturnUrl" xml:space="preserve">
     <value>إرجاع الكتاب</value>
   </data>
+  <data name="lbMySubscriptions" xml:space="preserve">
+    <value>اشتراكاتي</value>
+  </data>
+  <data name="lbRenewSubscription" xml:space="preserve">
+    <value>تجديد الاشتراك</value>
+  </data>
+  <data name="lbRenewalPeriodDays" xml:space="preserve">
+    <value>فترة التجديد (أيام)</value>
+  </data>
+  <data name="msgSubscriptionRenewed" xml:space="preserve">
+    <value>تم تجديد الاشتراك بنجاح لمدة {0} يوم</value>
+  </data>
+  <data name="msgSubscriptionRenewalFailed" xml:space="preserve">
+    <value>فشل تجديد الاشتراك</value>
+  </data>
+  <data name="msgSubscriptionRenewalConflict" xml:space="preserve">
+    <value>يوجد تجديد قيد المعالجة أو تم مؤخراً. يرجى تحديث الصفحة والمحاولة مرة أخرى.</value>
+  </data>
+  <data name="msgPaymentIntentCreated" xml:space="preserve">
+    <value>تم إنشاء نية دفع لتجديد الاشتراك</value>
+  </data>
+  <data name="msgPaymentPending" xml:space="preserve">
+    <value>الدفع معلق</value>
+  </data>
+  <data name="lbBtnRenew" xml:space="preserve">
+    <value>تجديد</value>
+  </data>
 </root>

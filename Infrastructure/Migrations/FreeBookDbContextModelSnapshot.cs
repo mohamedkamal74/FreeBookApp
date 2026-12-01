@@ -399,6 +399,63 @@ namespace Infrastructure.Migrations
                     b.ToTable("OverdueNotifications");
                 });
 
+            modelBuilder.Entity("Domin.Entity.PaymentIntent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("(newid())");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("CompletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)")
+                        .HasDefaultValue("USD");
+
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasDefaultValue("Manual");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasDefaultValue("Pending");
+
+                    b.Property<Guid>("SubscriberId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("SubscriberId", "CreatedOn");
+
+                    b.ToTable("PaymentIntents");
+                });
+
             modelBuilder.Entity("Domin.Entity.Rental", b =>
                 {
                     b.Property<Guid>("Id")
@@ -636,6 +693,9 @@ namespace Infrastructure.Migrations
                     b.Property<DateTime>("EndDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("RenewalPaymentIntentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("datetime2");
 
@@ -643,6 +703,8 @@ namespace Infrastructure.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("RenewalPaymentIntentId");
 
                     b.HasIndex("SubscriberId");
 
@@ -999,6 +1061,17 @@ namespace Infrastructure.Migrations
                     b.Navigation("SubCategory");
                 });
 
+            modelBuilder.Entity("Domin.Entity.PaymentIntent", b =>
+                {
+                    b.HasOne("Domin.Entity.Subscriber", "Subscriber")
+                        .WithMany()
+                        .HasForeignKey("SubscriberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Subscriber");
+                });
+
             modelBuilder.Entity("Domin.Entity.Rental", b =>
                 {
                     b.HasOne("Domin.Entity.Subscriber", "Subscriber")
@@ -1092,11 +1165,17 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domin.Entity.Subscription", b =>
                 {
+                    b.HasOne("Domin.Entity.PaymentIntent", "RenewalPaymentIntent")
+                        .WithMany()
+                        .HasForeignKey("RenewalPaymentIntentId");
+
                     b.HasOne("Domin.Entity.Subscriber", "Subscriber")
                         .WithMany("Subscriptions")
                         .HasForeignKey("SubscriberId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("RenewalPaymentIntent");
 
                     b.Navigation("Subscriber");
                 });

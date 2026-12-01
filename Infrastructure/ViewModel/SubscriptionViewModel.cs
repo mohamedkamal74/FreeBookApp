@@ -32,4 +32,11 @@ namespace Infrastructure.ViewModel
 
         public string? CreatedById { get; set; }
     }
+
+    public class MemberSubscriptionsViewModel
+    {
+        public List<SubscriptionDto> Subscriptions { get; set; } = new();
+        public SubscriberDto? Subscriber { get; set; }
+        public int RenewalPeriodDays { get; set; } = 30;
+    }
 }

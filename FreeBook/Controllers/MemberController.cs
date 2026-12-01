@@ -1,5 +1,6 @@
 using System.Globalization;
 using FreeBook.Resources;
+using Infrastructure.Common.Configuration;
 using Infrastructure.Common.Interfaces;
 using Infrastructure.IRepository;
 using Infrastructure.ViewModel;
@@ -7,11 +8,12 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 
 namespace FreeBook.Controllers
 {
     /// <summary>
-    /// Self-service ordering and rental management. Every mutation is scoped to
+    /// Self-service ordering, rental management, and subscription renewal. Every mutation is scoped to
     /// the signed-in Identity user; repository methods enforce the membership link.
     /// </summary>
     [Authorize(Roles = "User")]
@@ -20,23 +22,32 @@ namespace FreeBook.Controllers
         private readonly IPublicHomeQueryService _publicHomeQueries;
         private readonly IRentalRequestRepository _rentalRequests;
         private readonly IRentalRepository _rentals;
+        private readonly ISubscriptionRepository _subscriptionRepo;
+        private readonly IServiceRepository<SubscriberDto, SubscriberCommand> _subscriberRepo;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IStringLocalizer<ResourceWeb> _localizer;
+        private readonly SubscriptionSettings _subscriptionSettings;
         private IFlashMessageService Flash { get; }
 
         public MemberController(
             IPublicHomeQueryService publicHomeQueries,
             IRentalRequestRepository rentalRequests,
             IRentalRepository rentals,
+            ISubscriptionRepository subscriptionRepo,
+            IServiceRepository<SubscriberDto, SubscriberCommand> subscriberRepo,
             UserManager<ApplicationUser> userManager,
             IStringLocalizer<ResourceWeb> localizer,
+            IOptions<SubscriptionSettings> subscriptionSettings,
             IFlashMessageService flash)
         {
             _publicHomeQueries = publicHomeQueries;
             _rentalRequests = rentalRequests;
             _rentals = rentals;
+            _subscriptionRepo = subscriptionRepo;
+            _subscriberRepo = subscriberRepo;
             _userManager = userManager;
             _localizer = localizer;
+            _subscriptionSettings = subscriptionSettings.Value;
             Flash = flash;
         }
 
@@ -220,5 +231,81 @@ namespace FreeBook.Controllers
             "MAX_DURATION_REACHED" => _localizer["msgRentalMaxDurationReached"].Value,
             _ => _localizer["msgOrderFailed"].Value
         };
+
+        public async Task<IActionResult> Subscriptions()
+        {
+            var userId = CurrentUserId();
+            if (userId is null)
+                return RedirectToAction("Login", "Accounts", new { area = Domin.Entity.Helper.Admin });
+
+            // Find subscriber linked to this user
+            var subscribersResult = await _subscriberRepo.GetAllAsync();
+            var subscriber = subscribersResult.IsSuccess
+                ? (subscribersResult.Value ?? new List<SubscriberDto>()).FirstOrDefault(s => s.ApplicationUserId == userId)
+                : null;
+
+            if (subscriber is null)
+            {
+                Flash.Error(Resources.ResourceWeb.lbNotSave, _localizer["msgOrderNotLinked"]);
+                return RedirectToAction(nameof(Orders));
+            }
+
+            var subscriptionsResult = await _subscriptionRepo.GetBySubscriberAsync(subscriber.Id);
+            var subscriptions = subscriptionsResult.IsSuccess ? subscriptionsResult.Value ?? new List<SubscriptionDto>() : new List<SubscriptionDto>();
+
+            return View(new MemberSubscriptionsViewModel
+            {
+                Subscriptions = subscriptions,
+                Subscriber = subscriber,
+                RenewalPeriodDays = _subscriptionSettings.RenewalPeriodDays > 0 ? _subscriptionSettings.RenewalPeriodDays : 30
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RenewSubscription()
+        {
+            var userId = CurrentUserId();
+            if (userId is null)
+                return RedirectToAction("Login", "Accounts", new { area = Domin.Entity.Helper.Admin });
+
+            // Find subscriber linked to this user
+            var subscribersResult = await _subscriberRepo.GetAllAsync();
+            var subscriber = subscribersResult.IsSuccess
+                ? (subscribersResult.Value ?? new List<SubscriberDto>()).FirstOrDefault(s => s.ApplicationUserId == userId)
+                : null;
+
+            if (subscriber is null)
+            {
+                Flash.Error(Resources.ResourceWeb.lbNotSave, _localizer["msgOrderNotLinked"]);
+                return RedirectToAction(nameof(Subscriptions));
+            }
+
+            var periodDays = _subscriptionSettings.RenewalPeriodDays > 0 ? _subscriptionSettings.RenewalPeriodDays : 30;
+            var amount = _subscriptionSettings.RenewalAmount;
+            var currency = _subscriptionSettings.RenewalCurrency;
+
+            var result = await _subscriptionRepo.RenewAsync(subscriber.Id, userId, periodDays, amount, currency, "Manual");
+
+            if (result.IsSuccess)
+            {
+                Flash.Success(Resources.ResourceWeb.lbRenewSubscription, string.Format(_localizer["msgSubscriptionRenewed"].Value, periodDays));
+            }
+            else
+            {
+                var errorMsg = result.Error?.Code switch
+                {
+                    "SUBSCRIBER_NOT_FOUND" => _localizer["msgSubscriptionRenewalFailed"].Value,
+                    "INVALID_PERIOD" => _localizer["msgSubscriptionRenewalFailed"].Value,
+                    "INVALID_AMOUNT" => _localizer["msgSubscriptionRenewalFailed"].Value,
+                    "INVALID_CREATED_BY" => _localizer["msgSubscriptionRenewalFailed"].Value,
+                    "RENEWAL_ERROR" => _localizer["msgSubscriptionRenewalFailed"].Value,
+                    _ => _localizer["msgSubscriptionRenewalFailed"].Value
+                };
+                Flash.Error(Resources.ResourceWeb.lbNotSave, errorMsg);
+            }
+
+            return RedirectToAction(nameof(Subscriptions));
+        }
     }
 }

@@ -12,5 +12,12 @@ namespace Infrastructure.IRepository
         Task<Result<List<SubscriptionDto>>> GetBySubscriberAsync(Guid subscriberId);
         Task<Result<List<SubscriptionDto>>> GetActiveSubscriptionsAsync();
         Task<Result<List<SubscriptionDto>>> GetFilteredAsync(string? filter);
+
+        /// <summary>
+        /// Renews the subscriber's latest subscription by creating a new Subscription row
+        /// that extends from the latest EndDate (or UtcNow if none exists) by the given periodDays.
+        /// Also creates a PaymentIntent record for the renewal.
+        /// </summary>
+        Task<Result<SubscriptionDto>> RenewAsync(Guid subscriberId, string createdById, int periodDays, decimal amount, string currency = "USD", string provider = "Manual");
     }
 }

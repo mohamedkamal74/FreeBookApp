@@ -237,5 +237,19 @@ namespace Infrastructure.IRepository.ServiceRepository
             NotificationType.FineApplied => NotificationKindDto.FineApplied,
             _ => NotificationKindDto.SubscriptionExpiring
         };
+
+        internal static PaymentIntentDto ToDto(PaymentIntent entity) => new()
+        {
+            Id = entity.Id,
+            SubscriberId = entity.SubscriberId,
+            Provider = entity.Provider,
+            Status = entity.Status,
+            Amount = entity.Amount,
+            Currency = entity.Currency,
+            ExternalId = entity.ExternalId,
+            CreatedOn = entity.CreatedOn,
+            CompletedOn = entity.CompletedOn,
+            FailureReason = entity.FailureReason
+        };
     }
 }

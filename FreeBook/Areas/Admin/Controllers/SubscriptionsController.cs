@@ -1,10 +1,12 @@
 using Infrastructure.Common;
+using Infrastructure.Common.Configuration;
 using Infrastructure.Common.Interfaces;
 using Infrastructure.IRepository;
 using Infrastructure.ViewModel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace FreeBook.Areas.Admin.Controllers
 {
@@ -15,17 +17,20 @@ namespace FreeBook.Areas.Admin.Controllers
         private readonly ISubscriptionRepository _serviceSubscription;
         private readonly IServiceRepository<SubscriberDto, SubscriberCommand> _serviceSubscriber;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly SubscriptionSettings _subscriptionSettings;
         private IFlashMessageService Flash { get; }
 
         public SubscriptionsController(
             ISubscriptionRepository serviceSubscription,
             IServiceRepository<SubscriberDto, SubscriberCommand> serviceSubscriber,
             UserManager<ApplicationUser> userManager,
+            IOptions<SubscriptionSettings> subscriptionSettings,
             IFlashMessageService flash)
         {
             _serviceSubscription = serviceSubscription;
             _serviceSubscriber = serviceSubscriber;
             _userManager = userManager;
+            _subscriptionSettings = subscriptionSettings.Value;
             Flash = flash;
         }
 
@@ -94,6 +99,41 @@ namespace FreeBook.Areas.Admin.Controllers
                     else
                         Flash.Error(Resources.ResourceWeb.lbNotUpdate, Resources.ResourceWeb.lbMsgNotUpdatedOk);
                 }
+            }
+
+            return RedirectToAction(nameof(Subscriptions));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Renew(Guid subscriberId)
+        {
+            var userId = _userManager.GetUserId(User);
+            if (userId is null)
+                return RedirectToAction(nameof(Subscriptions));
+
+            var periodDays = _subscriptionSettings.RenewalPeriodDays > 0 ? _subscriptionSettings.RenewalPeriodDays : 30;
+            var amount = _subscriptionSettings.RenewalAmount;
+            var currency = _subscriptionSettings.RenewalCurrency;
+
+            var result = await _serviceSubscription.RenewAsync(subscriberId, userId, periodDays, amount, currency, "Manual");
+
+            if (result.IsSuccess)
+            {
+                Flash.Success(Resources.ResourceWeb.lbRenewSubscription, string.Format(Resources.ResourceWeb.msgSubscriptionRenewed, periodDays));
+            }
+            else
+            {
+                var errorMsg = result.Error?.Code switch
+                {
+                    "SUBSCRIBER_NOT_FOUND" => Resources.ResourceWeb.msgSubscriptionRenewalFailed,
+                    "INVALID_PERIOD" => Resources.ResourceWeb.msgSubscriptionRenewalFailed,
+                    "INVALID_AMOUNT" => Resources.ResourceWeb.msgSubscriptionRenewalFailed,
+                    "INVALID_CREATED_BY" => Resources.ResourceWeb.msgSubscriptionRenewalFailed,
+                    "RENEWAL_ERROR" => Resources.ResourceWeb.msgSubscriptionRenewalFailed,
+                    _ => Resources.ResourceWeb.msgSubscriptionRenewalFailed
+                };
+                Flash.Error(Resources.ResourceWeb.lbNotSave, errorMsg);
             }
 
             return RedirectToAction(nameof(Subscriptions));

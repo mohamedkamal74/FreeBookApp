@@ -194,5 +194,78 @@ namespace Infrastructure.IRepository.ServiceRepository
                 return Result.Failure<List<SubscriptionDto>>("GET_EXPIRING_ERROR", "Failed to get expiring subscriptions", ex.Message);
             }
         }
+
+        public async Task<Result<SubscriptionDto>> RenewAsync(Guid subscriberId, string createdById, int periodDays, decimal amount, string currency = "USD", string provider = "Manual")
+        {
+            if (subscriberId == Guid.Empty)
+                return Result.Failure<SubscriptionDto>("INVALID_SUBSCRIBER", "Subscriber is required");
+
+            if (periodDays <= 0)
+                return Result.Failure<SubscriptionDto>("INVALID_PERIOD", "Renewal period must be positive");
+
+            if (amount < 0)
+                return Result.Failure<SubscriptionDto>("INVALID_AMOUNT", "Amount cannot be negative");
+
+            if (string.IsNullOrWhiteSpace(createdById))
+                return Result.Failure<SubscriptionDto>("INVALID_CREATED_BY", "CreatedById is required");
+
+            try
+            {
+                var subscriber = await _context.Subscribers
+                    .FirstOrDefaultAsync(s => s.Id == subscriberId);
+
+                if (subscriber is null)
+                    return Result.Failure<SubscriptionDto>("SUBSCRIBER_NOT_FOUND", "Subscriber not found");
+
+                // Find the latest subscription for this subscriber (by EndDate desc)
+                var latestSubscription = await _context.Subscriptions
+                    .Where(s => s.SubscriberId == subscriberId)
+                    .OrderByDescending(s => s.EndDate)
+                    .FirstOrDefaultAsync();
+
+                var now = DateTime.UtcNow;
+                var startDate = latestSubscription?.EndDate > now ? latestSubscription.EndDate : now;
+                var endDate = startDate.AddDays(periodDays);
+
+                // Create PaymentIntent (stub: Manual/Succeeded)
+                var paymentIntent = new PaymentIntent
+                {
+                    Id = Guid.NewGuid(),
+                    SubscriberId = subscriberId,
+                    Provider = provider,
+                    Status = "Succeeded",
+                    Amount = amount,
+                    Currency = currency,
+                    CreatedOn = now,
+                    CompletedOn = now
+                };
+                _context.PaymentIntents.Add(paymentIntent);
+
+                // Create new Subscription row (history-preserving)
+                var newSubscription = new Subscription
+                {
+                    Id = Guid.NewGuid(),
+                    SubscriberId = subscriberId,
+                    StartDate = startDate,
+                    EndDate = endDate,
+                    CreatedById = createdById,
+                    CreatedOn = now,
+                    RenewalPaymentIntentId = paymentIntent.Id
+                };
+                _context.Subscriptions.Add(newSubscription);
+
+                await _context.SaveChangesAsync();
+
+                _logger.LogInformation("Renewed subscription for subscriber {SubscriberId}: new subscription {SubscriptionId}, payment intent {PaymentIntentId}",
+                    subscriberId, newSubscription.Id, paymentIntent.Id);
+
+                return Result.Success(CrudMapping.ToDto(newSubscription));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error renewing subscription for subscriber {SubscriberId}", subscriberId);
+                return Result.Failure<SubscriptionDto>("RENEWAL_ERROR", "Failed to renew subscription", ex.Message);
+            }
+        }
     }
 }

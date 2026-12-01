@@ -1191,4 +1191,31 @@
   <data name="msgOverdueReturnUrl" xml:space="preserve">
     <value>Return Book</value>
   </data>
+  <data name="lbMySubscriptions" xml:space="preserve">
+    <value>My Subscriptions</value>
+  </data>
+  <data name="lbRenewSubscription" xml:space="preserve">
+    <value>Renew Subscription</value>
+  </data>
+  <data name="lbRenewalPeriodDays" xml:space="preserve">
+    <value>Renewal Period (Days)</value>
+  </data>
+  <data name="msgSubscriptionRenewed" xml:space="preserve">
+    <value>Subscription renewed successfully for {0} day(s)</value>
+  </data>
+  <data name="msgSubscriptionRenewalFailed" xml:space="preserve">
+    <value>Failed to renew subscription</value>
+  </data>
+  <data name="msgSubscriptionRenewalConflict" xml:space="preserve">
+    <value>A renewal is already in progress or was recently completed. Please refresh and try again.</value>
+  </data>
+  <data name="msgPaymentIntentCreated" xml:space="preserve">
+    <value>Payment intent created for subscription renewal</value>
+  </data>
+  <data name="msgPaymentPending" xml:space="preserve">
+    <value>Payment is pending</value>
+  </data>
+  <data name="lbBtnRenew" xml:space="preserve">
+    <value>Renew</value>
+  </data>
 </root>

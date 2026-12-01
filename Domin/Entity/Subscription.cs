@@ -23,6 +23,11 @@ namespace Domin.Entity
 
         public DateTime CreatedOn { get; set; } = DateTime.UtcNow;
 
+        public Guid? RenewalPaymentIntentId { get; set; }
+
+        [ForeignKey(nameof(RenewalPaymentIntentId))]
+        public PaymentIntent? RenewalPaymentIntent { get; set; }
+
         public bool IsActive => DateTime.UtcNow >= StartDate && DateTime.UtcNow <= EndDate;
     }
 }

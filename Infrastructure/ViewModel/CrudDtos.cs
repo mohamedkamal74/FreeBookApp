@@ -235,6 +235,31 @@ namespace Infrastructure.ViewModel
         public string? CreatedById { get; set; }
     }
 
+    public class PaymentIntentDto
+    {
+        public Guid Id { get; set; }
+        public Guid SubscriberId { get; set; }
+        public string Provider { get; set; } = "Manual";
+        public string Status { get; set; } = "Pending";
+        public decimal Amount { get; set; }
+        public string Currency { get; set; } = "USD";
+        public string? ExternalId { get; set; }
+        public DateTime CreatedOn { get; set; }
+        public DateTime? CompletedOn { get; set; }
+        public string? FailureReason { get; set; }
+    }
+
+    public class PaymentIntentCommand
+    {
+        public Guid SubscriberId { get; set; }
+        public string Provider { get; set; } = "Manual";
+        public string Status { get; set; } = "Pending";
+        public decimal Amount { get; set; }
+        public string Currency { get; set; } = "USD";
+        public string? ExternalId { get; set; }
+        public string? FailureReason { get; set; }
+    }
+
     public class RentalCopyDto
     {
         public Guid RentalId { get; set; }

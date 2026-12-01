@@ -220,6 +220,50 @@ namespace Infrastructure.Data
                 .Property(x => x.Culture)
                 .HasMaxLength(10)
                 .HasDefaultValue("en");
+
+            // PaymentIntent configuration
+            builder.Entity<PaymentIntent>()
+                .Property(x => x.Id)
+                .HasDefaultValueSql("(newid())");
+
+            builder.Entity<PaymentIntent>()
+                .Property(x => x.Provider)
+                .HasMaxLength(50)
+                .HasDefaultValue("Manual");
+
+            builder.Entity<PaymentIntent>()
+                .Property(x => x.Status)
+                .HasMaxLength(50)
+                .HasDefaultValue("Pending");
+
+            builder.Entity<PaymentIntent>()
+                .Property(x => x.Currency)
+                .HasMaxLength(3)
+                .HasDefaultValue("USD");
+
+            builder.Entity<PaymentIntent>()
+                .Property(x => x.Amount)
+                .HasColumnType("decimal(18,2)");
+
+            builder.Entity<PaymentIntent>()
+                .Property(x => x.ExternalId)
+                .HasMaxLength(256);
+
+            builder.Entity<PaymentIntent>()
+                .Property(x => x.FailureReason)
+                .HasMaxLength(500);
+
+            builder.Entity<PaymentIntent>()
+                .HasOne(x => x.Subscriber)
+                .WithMany()
+                .HasForeignKey(x => x.SubscriberId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<PaymentIntent>()
+                .HasIndex(x => new { x.SubscriberId, x.CreatedOn });
+
+            builder.Entity<PaymentIntent>()
+                .HasIndex(x => x.Status);
         }
 
         public DbSet<Category> categories { get; set; }
@@ -241,5 +285,6 @@ namespace Infrastructure.Data
         public DbSet<RentalRequest> RentalRequests { get; set; }
         public DbSet<VwUser> VwUsers { get; set; }
         public DbSet<OverdueNotification> OverdueNotifications { get; set; }
+        public DbSet<PaymentIntent> PaymentIntents { get; set; }
     }
 }

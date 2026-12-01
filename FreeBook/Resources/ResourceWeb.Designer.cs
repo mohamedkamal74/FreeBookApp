@@ -950,5 +950,86 @@ public static global::System.Resources.ResourceManager ResourceManager {
                 return ResourceManager.GetString("lbHeroSubtitle", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to My Subscriptions.
+        /// </summary>
+        public static string lbMySubscriptions {
+            get {
+                return ResourceManager.GetString("lbMySubscriptions", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Renew Subscription.
+        /// </summary>
+        public static string lbRenewSubscription {
+            get {
+                return ResourceManager.GetString("lbRenewSubscription", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Renewal Period (Days).
+        /// </summary>
+        public static string lbRenewalPeriodDays {
+            get {
+                return ResourceManager.GetString("lbRenewalPeriodDays", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Subscription renewed successfully for {0} day(s).
+        /// </summary>
+        public static string msgSubscriptionRenewed {
+            get {
+                return ResourceManager.GetString("msgSubscriptionRenewed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to renew subscription.
+        /// </summary>
+        public static string msgSubscriptionRenewalFailed {
+            get {
+                return ResourceManager.GetString("msgSubscriptionRenewalFailed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to A renewal is already in progress or was recently completed. Please refresh and try again.
+        /// </summary>
+        public static string msgSubscriptionRenewalConflict {
+            get {
+                return ResourceManager.GetString("msgSubscriptionRenewalConflict", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Payment intent created for subscription renewal.
+        /// </summary>
+        public static string msgPaymentIntentCreated {
+            get {
+                return ResourceManager.GetString("msgPaymentIntentCreated", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Payment is pending.
+        /// </summary>
+        public static string msgPaymentPending {
+            get {
+                return ResourceManager.GetString("msgPaymentPending", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Renew.
+        /// </summary>
+        public static string lbBtnRenew {
+            get {
+                return ResourceManager.GetString("lbBtnRenew", resourceCulture);
+            }
+        }
     }
 }

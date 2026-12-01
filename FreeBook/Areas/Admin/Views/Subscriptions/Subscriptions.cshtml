@@ -33,6 +33,7 @@
                         <th scope="col">@Localizer["lbSubscriber"]</th>
                         <th scope="col">@Localizer["lbStartDate"]</th>
                         <th scope="col">@Localizer["lbEndDate"]</th>
+                        <th scope="col">@Localizer["lbStatus"]</th>
                         <th scope="col">@Localizer["lbEvents"]</th>
                     </tr>
                 </thead>
@@ -40,11 +41,21 @@
                     @foreach (var item in Model.Subscriptions)
                     {
                         var isActive = item.StartDate <= DateTime.UtcNow && item.EndDate >= DateTime.UtcNow;
+                        var statusClass = isActive ? "badge bg-success" : (item.EndDate < DateTime.UtcNow ? "badge bg-danger" : "badge bg-warning text-dark");
+                        var statusText = isActive ? Localizer["lbActive"] : (item.EndDate < DateTime.UtcNow ? Localizer["lbExpired"] : Localizer["lbPending"]);
                         <tr class="@(isActive ? "table-success" : (item.EndDate < DateTime.UtcNow ? "table-danger" : "table-warning"))">
                             <td>@item.Subscriber?.FullName</td>
                             <td>@item.StartDate.ToString("yyyy-MM-dd")</td>
                             <td>@item.EndDate.ToString("yyyy-MM-dd")</td>
+                            <td><span class="@statusClass">@statusText</span></td>
                             <td>
+                                <form method="post" asp-action="Renew" asp-controller="Subscriptions" style="display:inline;" onsubmit="return confirm('@Localizer["msgSubscriptionRenewalConflict"]')">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="subscriberId" value="@item.SubscriberId" />
+                                    <button type="submit" class="btn btn-info btn-sm" title="@Localizer["lbBtnRenew"]" aria-label="@Localizer["lbBtnRenew"]">
+                                        <i class="fas fa-sync-alt" aria-hidden="true"></i> @Localizer["lbBtnRenew"]
+                                    </button>
+                                </form>
                                 <button type="button" class="btn btn-danger btn-sm" onclick="DeleteSubscription('@item.Id')"
                                         title="@Localizer["lbbtnDelete"]" aria-label="@Localizer["lbbtnDelete"]">
                                     <i class="fas fa-trash" aria-hidden="true"></i>

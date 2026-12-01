@@ -150,6 +150,7 @@ try
     builder.Services.AddScoped<ISubscriberRepository, ServicesSubscriber>();
     builder.Services.AddScoped<IServiceRepository<SubscriberDto, SubscriberCommand>, ServicesSubscriber>();
     builder.Services.AddScoped<ISubscriptionRepository, ServicesSubscription>();
+    builder.Services.AddScoped<IPaymentIntentRepository, ServicesPaymentIntent>();
     builder.Services.AddScoped<IServiceRepository<GovernorateDto, GovernorateCommand>, ServicesGovernorate>();
     builder.Services.AddScoped<IServiceRepository<AreaDto, AreaCommand>, ServicesArea>();
     builder.Services.AddScoped<INotificationRepository, ServicesNotification>();
@@ -179,6 +180,7 @@ try
     builder.Services.Configure<TwilioSettings>(builder.Configuration.GetSection("Twilio"));
     builder.Services.Configure<FineSettings>(builder.Configuration.GetSection("FineConfig"));
     builder.Services.Configure<OverdueNotificationSettings>(builder.Configuration.GetSection(OverdueNotificationSettings.SectionName));
+    builder.Services.Configure<SubscriptionSettings>(builder.Configuration.GetSection(SubscriptionSettings.SectionName));
 
     // Localization configuration
     var localizationSection = builder.Configuration.GetSection("Localization");
