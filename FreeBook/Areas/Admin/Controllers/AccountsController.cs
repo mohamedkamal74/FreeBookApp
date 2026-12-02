@@ -330,9 +330,12 @@ namespace FreeBook.Areas.Admin.Controllers
 
 
         [AllowAnonymous]
-        public IActionResult Login()
+        public IActionResult Login(string? returnUrl = null)
         {
-            return View();
+            return View(new LoginViewModel
+            {
+                ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null
+            });
         }
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -349,12 +352,15 @@ namespace FreeBook.Areas.Admin.Controllers
                     var user = await _userManager.FindByEmailAsync(model.Email!);
                     return user is null
                         ? RedirectToAction("Index", "Home", new { area = string.Empty })
-                        : await RedirectAfterLoginAsync(user);
+                        : await RedirectAfterLoginAsync(user, model.ReturnUrl);
                 }
 
                 ViewBag.ErrorLogin = false;
 
             }
+
+            // Never echo an unsafe return URL back into the form.
+            model.ReturnUrl = Url.IsLocalUrl(model.ReturnUrl) ? model.ReturnUrl : null;
             return View(model);
         }
 

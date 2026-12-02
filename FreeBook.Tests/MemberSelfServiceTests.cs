@@ -33,7 +33,9 @@ public class MemberSelfServiceTests : IClassFixture<CustomWebApplicationFactory>
         var anonymousResponse = await anonymousClient.GetAsync("/Member/Orders?culture=en");
 
         Assert.Equal(HttpStatusCode.Redirect, anonymousResponse.StatusCode);
-        Assert.Contains("/Admin/Accounts/Login", anonymousResponse.Headers.Location!.ToString());
+        var location = anonymousResponse.Headers.Location!.ToString();
+        Assert.Contains("/Admin/Accounts/Login", location);
+        Assert.Contains("ReturnUrl=%2FMember%2FOrders", location);
 
         await EnsureAdminAsync();
         var adminClient = await LoginAsync(AdminEmail);
@@ -41,6 +43,33 @@ public class MemberSelfServiceTests : IClassFixture<CustomWebApplicationFactory>
 
         Assert.Equal(HttpStatusCode.Redirect, deniedResponse.StatusCode);
         Assert.Contains("/Admin/Home/Denied", deniedResponse.Headers.Location!.ToString());
+    }
+
+    [Fact]
+    public async Task PasswordLogin_WithMemberReturnUrl_ReturnsToSelectedBook()
+    {
+        var seed = await SeedMemberAsync();
+        var client = CreateClient();
+        var returnUrl = $"/Member/Orders?bookId={seed.BookId}";
+        var loginUrl = $"/Admin/Accounts/Login?culture=en&ReturnUrl={Uri.EscapeDataString(returnUrl)}";
+        var token = ExtractToken(await client.GetStringAsync(loginUrl));
+
+        var response = await client.PostAsync("/Admin/Accounts/Login?culture=en", BuildForm(new[]
+        {
+            ("Email", seed.Email),
+            ("Password", Password),
+            ("RememberMe", "false"),
+            ("ReturnUrl", returnUrl)
+        }, token));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal(returnUrl, response.Headers.Location!.OriginalString);
+
+        var page = WebUtility.HtmlDecode(await client.GetStringAsync(response.Headers.Location!));
+        Assert.Contains(seed.BookTitle, page);
+        Assert.Contains($"id=\"orderBookCard_{seed.BookId}\"", page);
+        Assert.Contains("is-selected", page);
+        Assert.Contains($"id=\"orderBook_{seed.BookId}\"", page);
     }
 
     [Fact]

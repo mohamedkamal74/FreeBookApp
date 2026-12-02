@@ -44,7 +44,9 @@ public class WebAppTests : IClassFixture<CustomWebApplicationFactory>
         var response = await client.GetAsync("/Admin/Accounts/Roles");
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Contains("/Admin", response.Headers.Location!.OriginalString);
+        var location = response.Headers.Location!.OriginalString;
+        Assert.Contains("/Admin", location);
+        Assert.Contains("ReturnUrl=%2FAdmin%2FAccounts%2FRoles", location);
     }
 
     [Fact]
@@ -342,6 +344,22 @@ public class WebAppTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Contains("<svg", html);
         Assert.DoesNotContain("fa-facebook", html);
         Assert.DoesNotContain("lbLoginWithFacebook", html);
+    }
+
+    [Fact]
+    public async Task LoginPage_PreservesReturnUrlForPasswordAndGoogle()
+    {
+        var returnUrl = $"/Member/Orders?bookId={Guid.NewGuid()}";
+        var client = _factory.CreateClient();
+
+        var html = WebUtility.HtmlDecode(await client.GetStringAsync(
+            "/Admin/Accounts/Login?culture=en&ReturnUrl=" + Uri.EscapeDataString(returnUrl)));
+
+        Assert.Contains("name=\"ReturnUrl\"", html);
+        Assert.Contains($"value=\"{returnUrl}\"", html);
+        Assert.Contains(
+            $"/Admin/Accounts/ExternalLogin?returnUrl={Uri.EscapeDataString(returnUrl)}",
+            html);
     }
 
     [Theory]

@@ -61,13 +61,13 @@
             }
             else
             {
-                <a asp-area="Admin" asp-controller="Accounts" asp-action="Login" class="btn btn-primary btn-lg">
-                    <i class="fas fa-sign-in-alt"></i>
-                    @Localizer["lbAdminLogin"]
+                <a asp-controller="Member" asp-action="Orders" class="btn btn-primary btn-lg">
+                    <i class="fas fa-plus"></i>
+                    @Localizer["lbOrderBooks"]
                 </a>
-                <a href="/health" class="btn btn-outline btn-lg">
-                    <i class="fas fa-heartbeat"></i>
-                    @Localizer["lbHealth"]
+                <a asp-area="Admin" asp-controller="Accounts" asp-action="Login" class="btn btn-secondary btn-lg">
+                    <i class="fas fa-sign-in-alt"></i>
+                    @Localizer["lbBtnSignIn"]
                 </a>
             }
         </div>
@@ -231,6 +231,14 @@
                                     <dd>@(string.IsNullOrWhiteSpace(book.CategoryName) ? "—" : book.CategoryName)</dd>
                                 </div>
                             </dl>
+                            @if (!isAdmin)
+                            {
+                                <a asp-controller="Member" asp-action="Orders" asp-route-bookId="@book.BookId"
+                                   class="btn btn-primary available-book-action">
+                                    <i class="fas fa-plus" aria-hidden="true"></i>
+                                    @Localizer["lbOrderBook"]
+                                </a>
+                            }
                         </div>
                     </article>
                 }
@@ -280,13 +288,13 @@
                 }
                 else
                 {
-                    <a asp-area="Admin" asp-controller="Accounts" asp-action="Login" class="btn btn-primary btn-lg">
-                        <i class="fas fa-sign-in-alt"></i>
-                        @Localizer["lbAdminLogin"]
+                    <a asp-controller="Member" asp-action="Orders" class="btn btn-primary btn-lg">
+                        <i class="fas fa-plus"></i>
+                        @Localizer["lbOrderBooks"]
                     </a>
-                    <a href="/health" class="btn btn-secondary btn-lg">
-                        <i class="fas fa-heartbeat"></i>
-                        @Localizer["lbHealth"]
+                    <a asp-area="Admin" asp-controller="Accounts" asp-action="Login" class="btn btn-secondary btn-lg">
+                        <i class="fas fa-sign-in-alt"></i>
+                        @Localizer["lbBtnSignIn"]
                     </a>
                 }
             </div>

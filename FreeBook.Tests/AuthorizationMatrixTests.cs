@@ -245,6 +245,51 @@ public class AuthorizationMatrixTests : IClassFixture<CustomWebApplicationFactor
         AssertPublicAdminLinks(html, expected: false);
         Assert.Equal(1, CountFeatureCards(html));
         Assert.Contains("href=\"/Admin\"", ExtractFooter(html));
+        Assert.Contains("href=\"/Member/Orders\"", html);
+        Assert.Contains("Sign In", html);
+        Assert.DoesNotContain("Admin Login", html);
+    }
+
+    [Fact]
+    public async Task PasswordLogin_HonorsLocalAdminReturnUrl()
+    {
+        var email = await SeedUserAsync("Admin");
+        var client = CreateClient();
+        var token = ExtractToken(await client.GetStringAsync("/Admin/Accounts/Login?culture=en"));
+
+        var response = await client.PostAsync("/Admin/Accounts/Login?culture=en", BuildForm(new[]
+        {
+            ("Email", email),
+            ("Password", Password),
+            ("RememberMe", "false"),
+            ("ReturnUrl", "/Admin/Categories/Categories")
+        }, token));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/Admin/Categories/Categories", response.Headers.Location!.OriginalString);
+    }
+
+    [Theory]
+    [InlineData("https://evil.example/")]
+    [InlineData("//evil.example/")]
+    public async Task PasswordLogin_IgnoresExternalReturnUrl(string returnUrl)
+    {
+        var email = await SeedUserAsync("Admin");
+        var client = CreateClient();
+        var token = ExtractToken(await client.GetStringAsync("/Admin/Accounts/Login?culture=en"));
+
+        var response = await client.PostAsync("/Admin/Accounts/Login?culture=en", BuildForm(new[]
+        {
+            ("Email", email),
+            ("Password", Password),
+            ("RememberMe", "false"),
+            ("ReturnUrl", returnUrl)
+        }, token));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var location = response.Headers.Location!.OriginalString;
+        Assert.DoesNotContain("evil.example", location);
+        Assert.Contains("/Admin", location);
     }
 
     [Fact]

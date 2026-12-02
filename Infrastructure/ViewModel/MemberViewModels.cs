@@ -8,6 +8,9 @@ namespace Infrastructure.ViewModel
     {
         public List<AvailableBookCardDto> AvailableBooks { get; set; } = new();
         public List<RentalRequestDto> Requests { get; set; } = new();
+
+        /// <summary>Book selected from the public home page, highlighted on arrival.</summary>
+        public Guid? SelectedBookId { get; set; }
     }
 
     /// <summary>Read model for the member's rentals and their copies.</summary>

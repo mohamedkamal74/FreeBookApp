@@ -20,7 +20,7 @@ public class PublicHomeCardsTests : IClassFixture<CustomWebApplicationFactory>
     [Fact]
     public async Task PublicHome_ShowsAvailableBookCardsForAnonymousVisitors()
     {
-        await SeedBooksAsync();
+        var bookId = await SeedBooksAsync();
         var client = _factory.CreateClient();
 
         var html = WebUtility.HtmlDecode(await client.GetStringAsync("/?culture=en"));
@@ -33,8 +33,29 @@ public class PublicHomeCardsTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Contains("https://res.cloudinary.com/example/image/upload/public-home-thumb.png", html);
         Assert.Contains("available-book-badge", html);
         Assert.Contains("Available", html);
+        Assert.Contains("Request Book", html);
+        Assert.Contains($"/Member/Orders?bookId={bookId}", html);
         Assert.DoesNotContain("Hidden Book", html);
         Assert.DoesNotContain("Deleted Book", html);
+    }
+
+    [Fact]
+    public async Task AnonymousOrderCta_RedirectsToLoginWithReturnUrl()
+    {
+        var bookId = await SeedBooksAsync();
+        var client = _factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+
+        var response = await client.GetAsync($"/Member/Orders?bookId={bookId}");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var location = response.Headers.Location!.OriginalString;
+        Assert.Contains("/Admin/Accounts/Login", location);
+        Assert.Contains(
+            $"ReturnUrl=%2FMember%2FOrders%3FbookId%3D{bookId}",
+            location);
     }
 
     [Fact]
@@ -75,20 +96,21 @@ public class PublicHomeCardsTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Contains("IsAvailableForRental", sql);
     }
 
-    private async Task SeedBooksAsync()
+    private async Task<Guid> SeedBooksAsync()
     {
         using var scope = _factory.Services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<FreeBookDbContext>();
 
         var author = new Author { Id = Guid.NewGuid(), Name = "Public Home Author" };
         var category = new Category { Id = Guid.NewGuid(), Name = "Public Home Category" };
+        var publicBookId = Guid.NewGuid();
         context.Authors.Add(author);
         context.categories.Add(category);
 
         context.books.AddRange(
             new Book
             {
-                Id = Guid.NewGuid(),
+                Id = publicBookId,
                 Name = "Public Home Book",
                 AuthorId = author.Id,
                 CategoryId = category.Id,
@@ -114,5 +136,6 @@ public class PublicHomeCardsTests : IClassFixture<CustomWebApplicationFactory>
             });
 
         await context.SaveChangesAsync();
+        return publicBookId;
     }
 }

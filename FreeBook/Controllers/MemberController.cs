@@ -55,7 +55,7 @@ namespace FreeBook.Controllers
             Flash = flash;
         }
 
-        public async Task<IActionResult> Orders()
+        public async Task<IActionResult> Orders(Guid? bookId = null)
         {
             var userId = CurrentUserId();
             if (userId is null)
@@ -71,7 +71,8 @@ namespace FreeBook.Controllers
                     : new List<AvailableBookCardDto>(),
                 Requests = requestsResult.IsSuccess
                     ? requestsResult.Value ?? new List<RentalRequestDto>()
-                    : new List<RentalRequestDto>()
+                    : new List<RentalRequestDto>(),
+                SelectedBookId = bookId
             });
         }
 

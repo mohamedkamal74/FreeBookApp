@@ -17,5 +17,11 @@ namespace Infrastructure.ViewModel
 
         public string? Password { get; set; }
         public bool RememberMe { get; set; }
+
+        /// <summary>
+        /// Local page to return to after sign-in. The controller validates this with
+        /// Url.IsLocalUrl before redirecting so it cannot become an open redirect.
+        /// </summary>
+        public string? ReturnUrl { get; set; }
     }
 }
