@@ -35,6 +35,17 @@ public class PublicHomeCardsTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Contains("Available", html);
         Assert.Contains("Request Book", html);
         Assert.Contains($"/Member/Orders?bookId={bookId}", html);
+        Assert.Contains("Browse the library", html);
+        Assert.Contains("Request a rental", html);
+        Assert.Contains("Track your rentals", html);
+        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(html, "class=\"feature-card").Count);
+        Assert.DoesNotContain("/Admin/Categories/Categories", html);
+        Assert.DoesNotContain("/Admin/Authors/Authors", html);
+        Assert.DoesNotContain("/Admin/BookCopies/BookCopies", html);
+        Assert.DoesNotContain("/Admin/Subscribers/Subscribers", html);
+        Assert.DoesNotContain("/Admin/Reports", html);
+        Assert.DoesNotContain("href=\"/hangfire\"", html);
+        Assert.DoesNotContain("href=\"/swagger\"", html);
         Assert.DoesNotContain("Hidden Book", html);
         Assert.DoesNotContain("Deleted Book", html);
     }

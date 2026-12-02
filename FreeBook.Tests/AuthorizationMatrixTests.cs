@@ -225,16 +225,15 @@ public class AuthorizationMatrixTests : IClassFixture<CustomWebApplicationFactor
     }
 
     [Fact]
-    public async Task AdminPublicLayout_ShowsOpsLinksInDevelopment()
+    public async Task AdminLayout_ShowsOpsLinksInDevelopment()
     {
         var email = await SeedUserAsync("Admin");
         var client = await CreateLoggedInClientAsync(email);
 
-        var html = await client.GetStringAsync("/?culture=en");
+        var html = await client.GetStringAsync("/Admin/Dashboard/Index?culture=en");
 
         Assert.Contains("href=\"/hangfire\"", html);
         Assert.Contains("href=\"/swagger\"", html);
-        Assert.Contains("href=\"/health\"", html);
     }
 
     [Fact]
@@ -243,7 +242,10 @@ public class AuthorizationMatrixTests : IClassFixture<CustomWebApplicationFactor
         var html = await CreateClient().GetStringAsync("/?culture=en");
 
         AssertPublicAdminLinks(html, expected: false);
-        Assert.Equal(1, CountFeatureCards(html));
+        Assert.Equal(3, CountFeatureCards(html));
+        Assert.Contains("Browse the library", html);
+        Assert.Contains("Request a rental", html);
+        Assert.Contains("Track your rentals", html);
         Assert.Contains("href=\"/Admin\"", ExtractFooter(html));
         Assert.Contains("href=\"/Member/Orders\"", html);
         Assert.Contains("Sign In", html);
@@ -301,22 +303,28 @@ public class AuthorizationMatrixTests : IClassFixture<CustomWebApplicationFactor
         var html = await client.GetStringAsync("/?culture=en");
 
         AssertPublicAdminLinks(html, expected: false);
-        Assert.Equal(1, CountFeatureCards(html));
+        Assert.Equal(3, CountFeatureCards(html));
         Assert.DoesNotContain("href=\"/Admin\"", ExtractFooter(html));
         Assert.Contains("/Admin/Accounts/ChangePassword", html);
     }
 
     [Fact]
-    public async Task AdminPublicHome_ShowsAdminLinks()
+    public async Task AdminPublicHome_UsesPublicViewWithSingleAdminLink()
     {
         var email = await SeedUserAsync("Admin");
         var client = await CreateLoggedInClientAsync(email);
 
         var html = await client.GetStringAsync("/?culture=en");
 
-        AssertPublicAdminLinks(html, expected: true);
-        Assert.Equal(6, CountFeatureCards(html));
-        Assert.DoesNotContain("href=\"/Admin\"", ExtractFooter(html));
+        AssertPublicAdminLinks(html, expected: false);
+        Assert.Equal(3, CountFeatureCards(html));
+        Assert.Contains("Browse the library", html);
+        Assert.Contains("Request a rental", html);
+        Assert.Contains("Track your rentals", html);
+        Assert.DoesNotContain("href=\"/hangfire\"", html);
+        Assert.DoesNotContain("href=\"/swagger\"", html);
+        Assert.Contains("href=\"/Admin/Dashboard/Index\"", html);
+        Assert.Contains("href=\"/Admin/Accounts/ChangePassword\"", html);
     }
 
     [Fact]

@@ -17,7 +17,7 @@
     
     <div class="hero-content container-custom">
         <span class="hero-badge animate-fade-in-up">
-            <i class="fas fa-book-open"></i>
+            <i class="fas fa-book"></i>
             Bookify
         </span>
         
@@ -36,10 +36,13 @@
                     <i class="fas fa-tachometer-alt"></i>
                     @Localizer["lbDashboard"]
                 </a>
-                <a asp-area="Admin" asp-controller="Categories" asp-action="Categories" class="btn btn-secondary btn-lg">
-                    <i class="fas fa-tags"></i>
-                    @Localizer["lbCategories"]
-                </a>
+                <form asp-area="Admin" asp-controller="Accounts" asp-action="LogOut" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-secondary btn-lg">
+                        <i class="fas fa-sign-out-alt"></i>
+                        @Localizer["lbLogout"]
+                    </button>
+                </form>
             }
             else if (isNormalUser)
             {
@@ -48,7 +51,7 @@
                     @Localizer["lbOrderBooks"]
                 </a>
                 <a asp-controller="Member" asp-action="MyRentals" class="btn btn-secondary btn-lg">
-                    <i class="fas fa-book-reader"></i>
+                    <i class="fas fa-history"></i>
                     @Localizer["lbMyRentals"]
                 </a>
                 <form asp-area="Admin" asp-controller="Accounts" asp-action="LogOut" method="post" class="d-inline">
@@ -85,92 +88,41 @@
         </header>
         
         <div class="features-grid">
-            @if (isAdmin)
-            {
-                <article class="feature-card animate-fade-in-up animate-delay-1">
-                    <div class="feature-icon">
-                        <i class="fas fa-tags"></i>
-                    </div>
-                    <h3 class="feature-title">@Localizer["lbCategories"]</h3>
-                    <p class="feature-description">@Localizer["lbCategoriesDesc"]</p>
-                    <a asp-area="Admin" asp-controller="Categories" asp-action="Categories" class="feature-link">
-                        @Localizer["lbLearnMore"]
-                        <i class="fas fa-arrow-right"></i>
-                    </a>
-                </article>
-            }
-            
-            <article class="feature-card animate-fade-in-up animate-delay-2">
+            <article class="feature-card animate-fade-in-up animate-delay-1">
                 <div class="feature-icon">
                     <i class="fas fa-book"></i>
                 </div>
-                <h3 class="feature-title">@Localizer["lbManageBook"]</h3>
-                <p class="feature-description">@Localizer["lbManageBookDesc"]</p>
-                <a href="#" class="feature-link text-muted" title="@Localizer["lbComingSoon"]">
-                    @Localizer["lbLearnMore"]
+                <h3 class="feature-title">@Localizer["lbPublicFeatureBrowseTitle"]</h3>
+                <p class="feature-description">@Localizer["lbPublicFeatureBrowseDesc"]</p>
+                <a asp-controller="Home" asp-action="Index" asp-fragment="availableBooks" class="feature-link">
+                    @Localizer["lbBrowseBooks"]
                     <i class="fas fa-arrow-right"></i>
                 </a>
             </article>
-            
-            @if (isAdmin)
-            {
-                <article class="feature-card animate-fade-in-up animate-delay-3">
-                    <div class="feature-icon">
-                        <i class="fas fa-user-edit"></i>
-                    </div>
-                    <h3 class="feature-title">@Localizer["lbAuthors"]</h3>
-                    <p class="feature-description">@Localizer["lbAuthorsDesc"]</p>
-                    <a asp-area="Admin" asp-controller="Authors" asp-action="Authors" class="feature-link">
-                        @Localizer["lbLearnMore"]
-                        <i class="fas fa-arrow-right"></i>
-                    </a>
-                </article>
-            }
-            
-            @if (isAdmin)
-            {
-                <article class="feature-card animate-fade-in-up animate-delay-4">
-                    <div class="feature-icon">
-                        <i class="fas fa-copy"></i>
-                    </div>
-                    <h3 class="feature-title">@Localizer["lbBookCopies"]</h3>
-                    <p class="feature-description">@Localizer["lbBookCopiesDesc"]</p>
-                    <a asp-area="Admin" asp-controller="BookCopies" asp-action="BookCopies" class="feature-link">
-                        @Localizer["lbLearnMore"]
-                        <i class="fas fa-arrow-right"></i>
-                    </a>
-                </article>
-            }
-            
-            @if (isAdmin)
-            {
-                <article class="feature-card animate-fade-in-up animate-delay-5">
-                    <div class="feature-icon">
-                        <i class="fas fa-users"></i>
-                    </div>
-                    <h3 class="feature-title">@Localizer["lbSubscribers"]</h3>
-                    <p class="feature-description">@Localizer["lbSubscribersDesc"]</p>
-                    <a asp-area="Admin" asp-controller="Subscribers" asp-action="Subscribers" class="feature-link">
-                        @Localizer["lbLearnMore"]
-                        <i class="fas fa-arrow-right"></i>
-                    </a>
-                </article>
-            }
-            
-            @if (isAdmin)
-            {
-                <article class="feature-card animate-fade-in-up animate-delay-6">
-                    <div class="feature-icon">
-                        <i class="fas fa-chart-bar"></i>
-                    </div>
-                    <h3 class="feature-title">@Localizer["lbReports"]</h3>
-                    <p class="feature-description">@Localizer["lbReportsDesc"]</p>
-                    <a asp-area="Admin" asp-controller="Reports" asp-action="Index" class="feature-link">
-                        @Localizer["lbViewReport"]
-                        <i class="fas fa-arrow-right"></i>
-                    </a>
-                </article>
-            }
+
+            <article class="feature-card animate-fade-in-up animate-delay-2">
+                <div class="feature-icon">
+                    <i class="fas fa-plus-circle"></i>
+                </div>
+                <h3 class="feature-title">@Localizer["lbPublicFeatureRequestTitle"]</h3>
+                <p class="feature-description">@Localizer["lbPublicFeatureRequestDesc"]</p>
+                <a asp-controller="Member" asp-action="Orders" class="feature-link">
+                    @Localizer["lbOrderBooks"]
+                    <i class="fas fa-arrow-right"></i>
+                </a>
+            </article>
+
+            <article class="feature-card animate-fade-in-up animate-delay-3">
+                <div class="feature-icon">
+                    <i class="fas fa-history"></i>
+                </div>
+                <h3 class="feature-title">@Localizer["lbPublicFeatureTrackTitle"]</h3>
+                <p class="feature-description">@Localizer["lbPublicFeatureTrackDesc"]</p>
+                <a asp-controller="Member" asp-action="MyRentals" class="feature-link">
+                    @Localizer["lbMyRentals"]
+                    <i class="fas fa-arrow-right"></i>
+                </a>
+            </article>
         </div>
     </div>
 </section>
@@ -182,7 +134,7 @@
     <div class="container-custom">
         <header class="available-books-header animate-fade-in-up">
             <span class="available-books-eyebrow">
-                <i class="fas fa-book-open" aria-hidden="true"></i>
+                <i class="fas fa-book" aria-hidden="true"></i>
                 @Localizer["lbAvailableForRental"]
             </span>
             <h2 id="available-books-title">@Localizer["lbAvailableBooks"]</h2>
@@ -192,7 +144,7 @@
         @if (Model.AvailableBooks.Count == 0)
         {
             <div class="available-books-empty" role="status">
-                <i class="fas fa-book-open" aria-hidden="true"></i>
+                <i class="fas fa-book" aria-hidden="true"></i>
                 <p>@Localizer["lbNoBooksAvailable"]</p>
             </div>
         }
@@ -275,7 +227,7 @@
                         @Localizer["lbOrderBooks"]
                     </a>
                     <a asp-controller="Member" asp-action="MyRentals" class="btn btn-secondary btn-lg">
-                        <i class="fas fa-book-reader"></i>
+                        <i class="fas fa-history"></i>
                         @Localizer["lbMyRentals"]
                     </a>
                     <form asp-area="Admin" asp-controller="Accounts" asp-action="LogOut" method="post" class="d-inline">

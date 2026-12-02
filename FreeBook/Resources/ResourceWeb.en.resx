@@ -594,6 +594,30 @@
   <data name="lbAvailableForRental" xml:space="preserve">
     <value>Available for rental</value>
   </data>
+  <data name="lbAdmin" xml:space="preserve">
+    <value>Admin</value>
+  </data>
+  <data name="lbBrowseBooks" xml:space="preserve">
+    <value>Browse books</value>
+  </data>
+  <data name="lbPublicFeatureBrowseTitle" xml:space="preserve">
+    <value>Browse the library</value>
+  </data>
+  <data name="lbPublicFeatureBrowseDesc" xml:space="preserve">
+    <value>Discover the books currently available for rental, with author and category details.</value>
+  </data>
+  <data name="lbPublicFeatureRequestTitle" xml:space="preserve">
+    <value>Request a rental</value>
+  </data>
+  <data name="lbPublicFeatureRequestDesc" xml:space="preserve">
+    <value>Sign in and send a rental request for the book you want.</value>
+  </data>
+  <data name="lbPublicFeatureTrackTitle" xml:space="preserve">
+    <value>Track your rentals</value>
+  </data>
+  <data name="lbPublicFeatureTrackDesc" xml:space="preserve">
+    <value>Follow due dates, renewals, and your reading history in one place.</value>
+  </data>
   <data name="lbAvailableBooks" xml:space="preserve">
     <value>Available books</value>
   </data>
@@ -844,7 +868,7 @@
     <value>Skip to main content</value>
   </data>
   <data name="lbHeroSubtitle" xml:space="preserve">
-    <value>Manage categories, books, authors, book copies, subscribers and reports — all in one modern library platform.</value>
+    <value>Browse the library, request the books you want, and keep track of every rental - all in one place.</value>
   </data>
   <data name="lbClose" xml:space="preserve">
     <value>Close</value>

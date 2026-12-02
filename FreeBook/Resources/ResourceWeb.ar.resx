@@ -591,6 +591,30 @@
   <data name="lbAvailableForRental" xml:space="preserve">
     <value>متاح للإعارة</value>
   </data>
+  <data name="lbAdmin" xml:space="preserve">
+    <value>الإدارة</value>
+  </data>
+  <data name="lbBrowseBooks" xml:space="preserve">
+    <value>تصفح الكتب</value>
+  </data>
+  <data name="lbPublicFeatureBrowseTitle" xml:space="preserve">
+    <value>تصفح المكتبة</value>
+  </data>
+  <data name="lbPublicFeatureBrowseDesc" xml:space="preserve">
+    <value>اكتشف الكتب المتاحة للاستعارة الآن، مع تفاصيل المؤلف والتصنيف.</value>
+  </data>
+  <data name="lbPublicFeatureRequestTitle" xml:space="preserve">
+    <value>اطلب استعارة</value>
+  </data>
+  <data name="lbPublicFeatureRequestDesc" xml:space="preserve">
+    <value>سجّل الدخول وأرسل طلب استعارة للكتاب الذي تريده.</value>
+  </data>
+  <data name="lbPublicFeatureTrackTitle" xml:space="preserve">
+    <value>تابع استعاراتك</value>
+  </data>
+  <data name="lbPublicFeatureTrackDesc" xml:space="preserve">
+    <value>تابع تواريخ الإرجاع والتجديد وسجل قراءتك في مكان واحد.</value>
+  </data>
   <data name="lbAvailableBooks" xml:space="preserve">
     <value>الكتب المتاحة</value>
   </data>
@@ -844,7 +868,7 @@
     <value>انتقل إلى المحتوى الرئيسي</value>
   </data>
   <data name="lbHeroSubtitle" xml:space="preserve">
-    <value>أدر الفئات والكتب والمؤلفين والنسخ والمشتركين والتقارير — كل ذلك في منصة مكتبات حديثة واحدة.</value>
+    <value>تصفّح المكتبة، واطلب الكتب التي تريدها، وتابع كل استعارة في مكان واحد.</value>
   </data>
   <data name="lbClose" xml:space="preserve">
     <value>إغلاق</value>
