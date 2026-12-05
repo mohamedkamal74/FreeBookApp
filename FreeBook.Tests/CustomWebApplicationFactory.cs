@@ -50,9 +50,24 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 options.UseInMemoryDatabase(_databaseName));
             services.RemoveAll<IEmailService>();
             services.AddSingleton<IEmailService>(EmailService);
-            services.AddAuthentication()
-                .AddScheme<AuthenticationSchemeOptions, FakeGoogleAuthHandler>(
-                    FakeGoogleAuthHandler.SchemeName, _ => { });
+
+            // Program registers the real Google handler because the test host sets
+            // Authentication:Google credentials. Point the existing scheme at the
+            // fake handler instead of registering a duplicate "Google" scheme.
+            services.AddOptions<AuthenticationOptions>().PostConfigure(options =>
+            {
+                var existing = options.Schemes
+                    .FirstOrDefault(scheme => scheme.Name == FakeGoogleAuthHandler.SchemeName);
+                if (existing is null)
+                {
+                    options.AddScheme(FakeGoogleAuthHandler.SchemeName, builder =>
+                        builder.HandlerType = typeof(FakeGoogleAuthHandler));
+                }
+                else
+                {
+                    existing.HandlerType = typeof(FakeGoogleAuthHandler);
+                }
+            });
 
             // All tests share one TestServer, so the production 5/minute policies
             // would reject later tests. Keep the middleware active but give the

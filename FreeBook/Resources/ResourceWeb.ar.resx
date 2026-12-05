@@ -1278,4 +1278,40 @@
 شكراً،
 مكتبة Bookify</value>
   </data>
+  <data name="msgCannotChangeOwnAdminRole" xml:space="preserve">
+    <value>لا يمكنك إزالة دور Admin من حسابك الحالي.</value>
+  </data>
+  <data name="msgCannotRemoveLastAdminRole" xml:space="preserve">
+    <value>لا يمكن إزالة دور Admin من آخر حساب Admin.</value>
+  </data>
+  <data name="msgCannotDeactivateLastAdmin" xml:space="preserve">
+    <value>لا يمكن تعطيل آخر حساب Admin نشط.</value>
+  </data>
+  <data name="msgCannotDeleteSelf" xml:space="preserve">
+    <value>لا يمكنك حذف حسابك الحالي.</value>
+  </data>
+  <data name="msgCannotDeleteLastAdmin" xml:space="preserve">
+    <value>لا يمكن حذف آخر حساب Admin.</value>
+  </data>
+  <data name="msgUserDeleteFailed" xml:space="preserve">
+    <value>تعذّر حذف المستخدم. افصل ارتباط المشترك أولًا ثم أعد المحاولة.</value>
+  </data>
+  <data name="msgCannotDeleteSystemRole" xml:space="preserve">
+    <value>دورا Admin وUser أدوار نظام ولا يمكن حذفهما.</value>
+  </data>
+  <data name="msgCannotRenameSystemRole" xml:space="preserve">
+    <value>دورا Admin وUser أدوار نظام ولا يمكن إعادة تسميتهما.</value>
+  </data>
+  <data name="msgRoleInUse" xml:space="preserve">
+    <value>هذا الدور مُسند إلى مستخدمين ولا يمكن حذفه.</value>
+  </data>
+  <data name="msgRoleNameRequired" xml:space="preserve">
+    <value>اسم الدور مطلوب.</value>
+  </data>
+  <data name="msgRoleNameDuplicate" xml:space="preserve">
+    <value>يوجد دور بهذا الاسم بالفعل.</value>
+  </data>
+  <data name="msgRoleNotFound" xml:space="preserve">
+    <value>الدور المحدد غير موجود.</value>
+  </data>
 </root>

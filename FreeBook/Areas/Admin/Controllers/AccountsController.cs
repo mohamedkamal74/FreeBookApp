@@ -77,12 +77,20 @@ namespace FreeBook.Areas.Admin.Controllers
         {
             if (ModelState.IsValid)
             {
+                var roleName = model.NewRole.RoleName?.Trim();
+                if (string.IsNullOrWhiteSpace(roleName))
+                {
+                    Flash.Error(_localizer["lbNotSave"], _localizer["msgRoleNameRequired"]);
+                    return RedirectToAction(nameof(Roles));
+                }
+
                 var role = new IdentityRole
                 {
                     Id = model.NewRole.RoleId,
-                    Name = model.NewRole.RoleName
+                    Name = roleName
                 };
-                if (role.Id == null)
+
+                if (string.IsNullOrWhiteSpace(role.Id))
                 {  //create
                     role.Id = Guid.NewGuid().ToString();
                     var Result = await _roleManager.CreateAsync(role);
@@ -102,8 +110,25 @@ namespace FreeBook.Areas.Admin.Controllers
                         return RedirectToAction(nameof(Roles));
                     }
 
+                    // Admin and User are referenced by authorization attributes and
+                    // external-login provisioning, so their names are not editable.
+                    if (IsSystemRole(RoleUpdate.Name) &&
+                        !string.Equals(RoleUpdate.Name, roleName, StringComparison.Ordinal))
+                    {
+                        Flash.Error(_localizer["lbNotUpdate"], _localizer["msgCannotRenameSystemRole"]);
+                        return RedirectToAction(nameof(Roles));
+                    }
+
+                    var duplicate = await _roleManager.Roles
+                        .AnyAsync(x => x.Id != RoleUpdate.Id && x.Name == roleName);
+                    if (duplicate)
+                    {
+                        Flash.Error(_localizer["lbNotUpdate"], _localizer["msgRoleNameDuplicate"]);
+                        return RedirectToAction(nameof(Roles));
+                    }
+
                     RoleUpdate.Id = role.Id;
-                    RoleUpdate.Name = role.Name;
+                    RoleUpdate.Name = roleName;
                     var result = await _roleManager.UpdateAsync(RoleUpdate);
                     if (result.Succeeded)
                         Flash.Success(Resources.ResourceWeb.lbUpdate, Resources.ResourceWeb.lbUpdateMsgRole);
@@ -122,14 +147,31 @@ namespace FreeBook.Areas.Admin.Controllers
         public async Task<IActionResult> DeleteRole(string Id)
         {
             var role = await _roleManager.Roles.FirstOrDefaultAsync(x => x.Id == Id);
-            if (role is not null && (await _roleManager.DeleteAsync(role)).Succeeded)
+            if (role is null)
+                return RedirectToAction(nameof(Roles));
+
+            if (IsSystemRole(role.Name))
+            {
+                Flash.Error(_localizer["lbNotUpdate"], _localizer["msgCannotDeleteSystemRole"]);
+                return RedirectToAction(nameof(Roles));
+            }
+
+            var usersInRole = string.IsNullOrWhiteSpace(role.Name)
+                ? new List<ApplicationUser>()
+                : await _userManager.GetUsersInRoleAsync(role.Name);
+            if (usersInRole.Count > 0)
+            {
+                Flash.Error(_localizer["lbNotUpdate"], _localizer["msgRoleInUse"]);
+                return RedirectToAction(nameof(Roles));
+            }
+
+            if ((await _roleManager.DeleteAsync(role)).Succeeded)
             {
                 return RedirectToAction(nameof(Roles));
             }
 
+            Flash.Error(_localizer["lbNotUpdate"], Resources.ResourceWeb.lbNotUpdateMsgRole);
             return RedirectToAction(nameof(Roles));
-
-
         }
         [Authorize(Roles = "Admin")]
 
@@ -224,6 +266,42 @@ namespace FreeBook.Areas.Admin.Controllers
                         return RedirectToAction("Register", "Accounts");
                     }
 
+                    var newRoleName = model.NewRegister.RoleName?.Trim();
+                    if (string.IsNullOrWhiteSpace(newRoleName) ||
+                        !await _roleManager.RoleExistsAsync(newRoleName))
+                    {
+                        Flash.Error(_localizer["lbNotUpdate"], _localizer["msgRoleNotFound"]);
+                        return RedirectToAction("Register", "Accounts");
+                    }
+
+                    var currentUserId = _userManager.GetUserId(User);
+                    var oldRoles = await _userManager.GetRolesAsync(userUpdate);
+                    var wasAdmin = oldRoles.Contains(Helper.Admin, StringComparer.Ordinal);
+                    var willBeAdmin = string.Equals(newRoleName, Helper.Admin, StringComparison.Ordinal);
+                    var isSelf = string.Equals(userUpdate.Id, currentUserId, StringComparison.Ordinal);
+                    var wasActive = userUpdate.ActiveUser;
+
+                    if (wasAdmin && !willBeAdmin)
+                    {
+                        if (isSelf)
+                        {
+                            Flash.Error(_localizer["lbNotUpdate"], _localizer["msgCannotChangeOwnAdminRole"]);
+                            return RedirectToAction("Register", "Accounts");
+                        }
+
+                        if (await IsLastAdminAsync(userUpdate))
+                        {
+                            Flash.Error(_localizer["lbNotUpdate"], _localizer["msgCannotRemoveLastAdminRole"]);
+                            return RedirectToAction("Register", "Accounts");
+                        }
+                    }
+
+                    if (wasActive && !model.NewRegister.ActiveUser && await IsLastActiveAdminAsync(userUpdate))
+                    {
+                        Flash.Error(_localizer["lbNotUpdate"], _localizer["msgCannotDeactivateLastAdmin"]);
+                        return RedirectToAction("Register", "Accounts");
+                    }
+
                     userUpdate.Id = model.NewRegister.Id;
                     userUpdate.Name = model.NewRegister.Name;
                     userUpdate.UserName = model.NewRegister.Email;
@@ -234,15 +312,33 @@ namespace FreeBook.Areas.Admin.Controllers
                     var result = await _userManager.UpdateAsync(userUpdate);
                     if (result.Succeeded)
                     {
-                        var oldRole = await _userManager.GetRolesAsync(userUpdate);
-                        await _userManager.RemoveFromRolesAsync(userUpdate, oldRole);
-                        var addRole = await _userManager.AddToRoleAsync(userUpdate, model.NewRegister.RoleName);
-                        if (addRole.Succeeded)
+                        // Add the new role first so a failed assignment cannot leave the
+                        // account with no roles at all.
+                        if (!oldRoles.Contains(newRoleName, StringComparer.Ordinal))
+                        {
+                            var addRole = await _userManager.AddToRoleAsync(userUpdate, newRoleName);
+                            if (!addRole.Succeeded)
+                            {
+                                Flash.Error(Resources.ResourceWeb.lbNotUpdate, Resources.ResourceWeb.lbMsgNotUpdatedOk);
+                                return RedirectToAction("Register", "Accounts");
+                            }
+                        }
 
-                            Flash.Success(Resources.ResourceWeb.lbUpdate, Resources.ResourceWeb.lbMsgUpdatedOk);
-                        else
+                        var rolesToRemove = oldRoles
+                            .Where(roleName => !string.Equals(roleName, newRoleName, StringComparison.Ordinal))
+                            .ToList();
+                        if (rolesToRemove.Count > 0)
+                        {
+                            await _userManager.RemoveFromRolesAsync(userUpdate, rolesToRemove);
+                        }
 
-                            Flash.Error(Resources.ResourceWeb.lbNotUpdate, Resources.ResourceWeb.lbMsgNotUpdatedOk);
+                        if (wasActive && !userUpdate.ActiveUser)
+                        {
+                            // Invalidate existing cookies for the deactivated account.
+                            await _userManager.UpdateSecurityStampAsync(userUpdate);
+                        }
+
+                        Flash.Success(Resources.ResourceWeb.lbUpdate, Resources.ResourceWeb.lbMsgUpdatedOk);
                     }
                     else
                     {
@@ -264,25 +360,52 @@ namespace FreeBook.Areas.Admin.Controllers
             if (user is null)
                 return RedirectToAction("Register", "Accounts");
 
-            var oldRole = await _userManager.GetRolesAsync(user);
-
-            if (user.ImageUser != null && user.ImageUser != Guid.Empty.ToString())
+            var currentUserId = _userManager.GetUserId(User);
+            if (string.Equals(user.Id, currentUserId, StringComparison.Ordinal))
             {
-                var imagePath = Path.Combine("wwwroot", Helper.PathSaveImageUser, user.ImageUser);
+                Flash.Error(_localizer["lbNotUpdate"], _localizer["msgCannotDeleteSelf"]);
+                return RedirectToAction("Register", "Accounts");
+            }
+
+            if (await IsLastAdminAsync(user))
+            {
+                Flash.Error(_localizer["lbNotUpdate"], _localizer["msgCannotDeleteLastAdmin"]);
+                return RedirectToAction("Register", "Accounts");
+            }
+
+            var imageUser = user.ImageUser;
+
+            try
+            {
+                // Delete the account first. Identity cascades role rows, and a failed
+                // delete (for example a subscriber that still references the user)
+                // leaves the account, roles and image untouched.
+                var deleteResult = await _userManager.DeleteAsync(user);
+                if (!deleteResult.Succeeded)
+                {
+                    _logger.LogWarning(
+                        "Failed to delete user {UserId}: {Errors}",
+                        user.Id,
+                        string.Join("; ", deleteResult.Errors.Select(error => error.Description)));
+                    Flash.Error(_localizer["lbNotUpdate"], _localizer["msgUserDeleteFailed"]);
+                    return RedirectToAction("Register", "Accounts");
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error deleting user {UserId}", user.Id);
+                Flash.Error(_localizer["lbNotUpdate"], _localizer["msgUserDeleteFailed"]);
+                return RedirectToAction("Register", "Accounts");
+            }
+
+            if (!string.IsNullOrWhiteSpace(imageUser) && imageUser != Guid.Empty.ToString())
+            {
+                var imagePath = Path.Combine("wwwroot", Helper.PathSaveImageUser, imageUser);
                 if (System.IO.File.Exists(imagePath))
                     System.IO.File.Delete(imagePath);
             }
-            if ((await _userManager.RemoveFromRolesAsync(user, oldRole)).Succeeded)
-            {
-                if ((await _userManager.DeleteAsync(user)).Succeeded)
-                {
-                    return RedirectToAction("Register", "Accounts");
-
-                }
-            }
 
             return RedirectToAction("Register", "Accounts");
-
         }
 
         [Authorize]
@@ -346,17 +469,27 @@ namespace FreeBook.Areas.Admin.Controllers
         {
             if (ModelState.IsValid)
             {
-                var result = await _signInManager.PasswordSignInAsync(model.Email, model.Password, model.RememberMe, false);
-                if (result.Succeeded)
+                var user = await _userManager.FindByEmailAsync(model.Email!);
+                if (user is null || !user.ActiveUser)
                 {
-                    var user = await _userManager.FindByEmailAsync(model.Email!);
-                    return user is null
-                        ? RedirectToAction("Index", "Home", new { area = string.Empty })
-                        : await RedirectAfterLoginAsync(user, model.ReturnUrl);
+                    // Generic message: do not reveal whether the account exists or is disabled.
+                    ViewBag.ErrorLogin = false;
                 }
+                else
+                {
+                    var result = await _signInManager.CheckPasswordSignInAsync(
+                        user,
+                        model.Password!,
+                        lockoutOnFailure: false);
 
-                ViewBag.ErrorLogin = false;
+                    if (result.Succeeded)
+                    {
+                        await _signInManager.SignInAsync(user, model.RememberMe);
+                        return await RedirectAfterLoginAsync(user, model.ReturnUrl);
+                    }
 
+                    ViewBag.ErrorLogin = false;
+                }
             }
 
             // Never echo an unsafe return URL back into the form.
@@ -497,6 +630,14 @@ namespace FreeBook.Areas.Admin.Controllers
                     return RedirectToAction(nameof(Login));
                 }
 
+                // A linked Google login must not bypass the account's disabled state.
+                if (!signedInUser.ActiveUser)
+                {
+                    await _signInManager.SignOutAsync();
+                    Flash.Error(Resources.ResourceWeb.lbNotSave, _localizer["msgExternalLoginFailed"]);
+                    return RedirectToAction(nameof(Login));
+                }
+
                 return await RedirectAfterLoginAsync(
                     signedInUser,
                     ResolveExternalReturnUrl(returnUrl, info));
@@ -592,6 +733,32 @@ namespace FreeBook.Areas.Admin.Controllers
             return info.AuthenticationProperties?.Items.TryGetValue(ExternalReturnUrlKey, out var saved) == true
                 ? saved
                 : null;
+        }
+
+        private static bool IsSystemRole(string? roleName) =>
+            string.Equals(roleName, Helper.Admin, StringComparison.Ordinal) ||
+            string.Equals(roleName, DefaultExternalRole, StringComparison.Ordinal);
+
+        /// <summary>True when <paramref name="user"/> is the only account holding the Admin role.</summary>
+        private async Task<bool> IsLastAdminAsync(ApplicationUser user)
+        {
+            if (!await _userManager.IsInRoleAsync(user, Helper.Admin))
+                return false;
+
+            var admins = await _userManager.GetUsersInRoleAsync(Helper.Admin);
+            return admins.All(admin => admin.Id == user.Id);
+        }
+
+        /// <summary>True when <paramref name="user"/> is the only active account holding the Admin role.</summary>
+        private async Task<bool> IsLastActiveAdminAsync(ApplicationUser user)
+        {
+            if (!await _userManager.IsInRoleAsync(user, Helper.Admin))
+                return false;
+
+            var admins = await _userManager.GetUsersInRoleAsync(Helper.Admin);
+            return admins
+                .Where(admin => admin.Id != user.Id)
+                .All(admin => !admin.ActiveUser);
         }
 
         private async Task<bool> EnsureExternalRoleExistsAsync()

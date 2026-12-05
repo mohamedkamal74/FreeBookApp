@@ -1,10 +1,10 @@
 using System.Globalization;
-using System.Threading.RateLimiting;
 using Domin.Entity;
 using FreeBook.Configuration;
 using FreeBook.Data;
 using FreeBook.Jobs;
 using FreeBook.Middleware;
+using FreeBook.Security;
 using FreeBook.Services;
 using Hangfire;
 using Infrastructure.Common.Configuration;
@@ -14,10 +14,10 @@ using Infrastructure.IRepository.ServiceRepository;
 using Infrastructure.ViewModel;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Google;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc.Razor;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Serilog;
@@ -63,27 +63,13 @@ try
     builder.Services.AddRateLimiter(options =>
     {
         options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-        options.AddFixedWindowLimiter("login", limiter =>
-        {
-            limiter.PermitLimit = 5;
-            limiter.Window = TimeSpan.FromMinutes(1);
-            limiter.QueueLimit = 0;
-            limiter.AutoReplenishment = true;
-        });
-        options.AddFixedWindowLimiter("forgot-password", limiter =>
-        {
-            limiter.PermitLimit = 5;
-            limiter.Window = TimeSpan.FromMinutes(1);
-            limiter.QueueLimit = 0;
-            limiter.AutoReplenishment = true;
-        });
-        options.AddFixedWindowLimiter("reset-password", limiter =>
-        {
-            limiter.PermitLimit = 5;
-            limiter.Window = TimeSpan.FromMinutes(1);
-            limiter.QueueLimit = 0;
-            limiter.AutoReplenishment = true;
-        });
+
+        // One bucket per client address instead of one shared bucket for the whole
+        // application. A single anonymous client can no longer exhaust the login
+        // allowance for everybody else.
+        options.AddPolicy<string>("login", ClientRateLimitPolicy.PerClient);
+        options.AddPolicy<string>("forgot-password", ClientRateLimitPolicy.PerClient);
+        options.AddPolicy<string>("reset-password", ClientRateLimitPolicy.PerClient);
     });
     builder.Services.AddHealthChecks().AddDbContextCheck<FreeBookDbContext>("database");
 
@@ -92,6 +78,15 @@ try
     builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
         .AddEntityFrameworkStores<FreeBookDbContext>()
         .AddDefaultTokenProviders();
+
+    // Deactivating an account rotates its security stamp. Validating the stamp
+    // frequently means an existing cookie stops working shortly after the account
+    // is deactivated instead of surviving until the cookie expires.
+    builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+    {
+        options.ValidationInterval = TimeSpan.FromMinutes(2);
+    });
+
     builder.Services.AddScoped<IEmailSender<ApplicationUser>, IdentityEmailSender>();
 
     var googleAuthSection = builder.Configuration.GetSection("Authentication:Google");
@@ -230,6 +225,15 @@ try
 
 
     var app = builder.Build();
+
+    // Honour X-Forwarded-For/Proto from trusted (loopback by default) reverse
+    // proxies so the per-client rate limiter sees the real caller address.
+    // Configure ForwardedHeadersOptions.KnownProxies/KnownNetworks when the proxy
+    // is remote.
+    app.UseForwardedHeaders(new ForwardedHeadersOptions
+    {
+        ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+    });
 
     // Apply migrations before Hangfire resolves its SQL storage. The dashboard
     // middleware and recurring-job registration install Hangfire's schema on first

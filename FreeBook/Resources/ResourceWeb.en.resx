@@ -1278,4 +1278,40 @@ Renew your subscription: {3}
 Thank you,
 Bookify Library</value>
   </data>
+  <data name="msgCannotChangeOwnAdminRole" xml:space="preserve">
+    <value>You cannot remove the Admin role from your own account.</value>
+  </data>
+  <data name="msgCannotRemoveLastAdminRole" xml:space="preserve">
+    <value>The last Admin account cannot lose the Admin role.</value>
+  </data>
+  <data name="msgCannotDeactivateLastAdmin" xml:space="preserve">
+    <value>The last active Admin account cannot be deactivated.</value>
+  </data>
+  <data name="msgCannotDeleteSelf" xml:space="preserve">
+    <value>You cannot delete your own account.</value>
+  </data>
+  <data name="msgCannotDeleteLastAdmin" xml:space="preserve">
+    <value>The last Admin account cannot be deleted.</value>
+  </data>
+  <data name="msgUserDeleteFailed" xml:space="preserve">
+    <value>The user could not be deleted. Unlink any subscriber first, then try again.</value>
+  </data>
+  <data name="msgCannotDeleteSystemRole" xml:space="preserve">
+    <value>The Admin and User roles are system roles and cannot be deleted.</value>
+  </data>
+  <data name="msgCannotRenameSystemRole" xml:space="preserve">
+    <value>The Admin and User roles are system roles and cannot be renamed.</value>
+  </data>
+  <data name="msgRoleInUse" xml:space="preserve">
+    <value>This role is assigned to one or more users and cannot be deleted.</value>
+  </data>
+  <data name="msgRoleNameRequired" xml:space="preserve">
+    <value>Role name is required.</value>
+  </data>
+  <data name="msgRoleNameDuplicate" xml:space="preserve">
+    <value>A role with this name already exists.</value>
+  </data>
+  <data name="msgRoleNotFound" xml:space="preserve">
+    <value>The selected role does not exist.</value>
+  </data>
 </root>
