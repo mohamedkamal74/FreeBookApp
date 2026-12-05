@@ -30,7 +30,6 @@ namespace Infrastructure.ViewModel
         [Required(ErrorMessageResourceType = typeof(ResourceData), ErrorMessageResourceName = "RoleName")]
 
         public string? RoleName { get; set; }
-        public string? ImageUser { get; set; }
 
         public bool ActiveUser { get; set; }
         [Required(ErrorMessageResourceType = typeof(ResourceData), ErrorMessageResourceName = "Password")]

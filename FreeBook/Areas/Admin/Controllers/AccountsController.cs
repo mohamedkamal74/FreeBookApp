@@ -190,7 +190,7 @@ namespace FreeBook.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "Admin")]
 
-        public async Task<IActionResult> Register(RegisterViewModel model)
+        public async Task<IActionResult> Register(RegisterViewModel model, IFormFile? imageFile)
         {
             if (model.NewRegister is null)
                 return RedirectToAction("Register", "Accounts");
@@ -202,152 +202,176 @@ namespace FreeBook.Areas.Admin.Controllers
             ModelState.Remove("changePassword.NewPassword");
             ModelState.Remove("changePassword.ConfirmPassword");
 
-            if (ModelState.IsValid)
-            {
-                var files = HttpContext.Request.Form.Files;
-                if (files.Count > 0)
-                {
-                    var uploaded = files[0];
-                    var extension = Path.GetExtension(uploaded.FileName);
+            if (!ModelState.IsValid)
+                return RedirectToAction("Register", "Accounts");
 
-                    if (!Helper.AllowedImageExtensions.Contains(extension) || uploaded.Length > Helper.MaxImageSizeBytes)
+            var userId = model.NewRegister.Id?.Trim();
+            var isCreate = string.IsNullOrWhiteSpace(userId);
+
+            ApplicationUser? userUpdate = null;
+            IList<string> oldRoles = Array.Empty<string>();
+            string? newRoleName = null;
+            string? oldImageName = null;
+            var wasActive = false;
+
+            if (!isCreate)
+            {
+                //Update
+                userUpdate = await _userManager.FindByIdAsync(userId!);
+                if (userUpdate is null)
+                {
+                    Flash.Error(Resources.ResourceWeb.lbNotUpdate, Resources.ResourceWeb.lbMsgNotUpdatedOk);
+                    return RedirectToAction("Register", "Accounts");
+                }
+
+                newRoleName = model.NewRegister.RoleName?.Trim();
+                if (string.IsNullOrWhiteSpace(newRoleName) ||
+                    !await _roleManager.RoleExistsAsync(newRoleName))
+                {
+                    Flash.Error(_localizer["lbNotUpdate"], _localizer["msgRoleNotFound"]);
+                    return RedirectToAction("Register", "Accounts");
+                }
+
+                var currentUserId = _userManager.GetUserId(User);
+                oldRoles = await _userManager.GetRolesAsync(userUpdate);
+                var wasAdmin = oldRoles.Contains(Helper.Admin, StringComparer.Ordinal);
+                var willBeAdmin = string.Equals(newRoleName, Helper.Admin, StringComparison.Ordinal);
+                var isSelf = string.Equals(userUpdate.Id, currentUserId, StringComparison.Ordinal);
+                wasActive = userUpdate.ActiveUser;
+
+                if (wasAdmin && !willBeAdmin)
+                {
+                    if (isSelf)
                     {
-                        Flash.Error(Resources.ResourceWeb.lbNotSave, _localizer["msgCoverImageInvalid"]);
+                        Flash.Error(_localizer["lbNotUpdate"], _localizer["msgCannotChangeOwnAdminRole"]);
                         return RedirectToAction("Register", "Accounts");
                     }
 
-                    var imageName = Guid.NewGuid().ToString("N") + extension.ToLowerInvariant();
-                    var uploadDirectory = Path.Combine("wwwroot", Helper.PathSaveImageUser);
-                    Directory.CreateDirectory(uploadDirectory);
-
-                    await using var fileStream = new FileStream(Path.Combine(uploadDirectory, imageName), FileMode.Create);
-                    await uploaded.CopyToAsync(fileStream);
-                    model.NewRegister.ImageUser = imageName;
+                    if (await IsLastAdminAsync(userUpdate))
+                    {
+                        Flash.Error(_localizer["lbNotUpdate"], _localizer["msgCannotRemoveLastAdminRole"]);
+                        return RedirectToAction("Register", "Accounts");
+                    }
                 }
 
+                if (wasActive && !model.NewRegister.ActiveUser && await IsLastActiveAdminAsync(userUpdate))
+                {
+                    Flash.Error(_localizer["lbNotUpdate"], _localizer["msgCannotDeactivateLastAdmin"]);
+                    return RedirectToAction("Register", "Accounts");
+                }
 
+                // The database is the source of truth for the current image; a posted
+                // image name is never trusted.
+                oldImageName = userUpdate.ImageUser;
+            }
+
+            string? newImageName = null;
+            if (imageFile is { Length: > 0 })
+            {
+                var extension = Path.GetExtension(imageFile.FileName);
+                if (!Helper.AllowedImageExtensions.Contains(extension) || imageFile.Length > Helper.MaxImageSizeBytes)
+                {
+                    Flash.Error(Resources.ResourceWeb.lbNotSave, _localizer["msgCoverImageInvalid"]);
+                    return RedirectToAction("Register", "Accounts");
+                }
+
+                newImageName = Guid.NewGuid().ToString("N") + extension.ToLowerInvariant();
+                var uploadDirectory = Path.Combine("wwwroot", Helper.PathSaveImageUser);
+                Directory.CreateDirectory(uploadDirectory);
+
+                try
+                {
+                    await using var fileStream = new FileStream(Path.Combine(uploadDirectory, newImageName), FileMode.Create);
+                    await imageFile.CopyToAsync(fileStream);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Failed to save image for user {UserId}", userId);
+                    DeleteUserImageFile(newImageName);
+                    Flash.Error(Resources.ResourceWeb.lbNotSave, _localizer["msgCoverImageInvalid"]);
+                    return RedirectToAction("Register", "Accounts");
+                }
+            }
+
+            if (isCreate)
+            {
+                //Create
                 var user = new ApplicationUser
                 {
-                    Id = model.NewRegister.Id,
+                    Id = Guid.NewGuid().ToString(),
                     Name = model.NewRegister.Name,
                     UserName = model.NewRegister.Email,
                     Email = model.NewRegister.Email,
                     ActiveUser = model.NewRegister.ActiveUser,
-                    ImageUser = model.NewRegister.ImageUser
-
+                    ImageUser = newImageName ?? string.Empty
                 };
-                if (user.Id == null)
+
+                var result = await _userManager.CreateAsync(user, model.NewRegister.Password);
+                if (!result.Succeeded)
                 {
-                    //Create
-                    user.Id = Guid.NewGuid().ToString();
-                    var result = await _userManager.CreateAsync(user, model.NewRegister.Password);
-                    if (result.Succeeded)
-                    {
-                        //Succeded
-                        var role = await _userManager.AddToRoleAsync(user, model.NewRegister.RoleName);
-                        if (role.Succeeded)
-                            Flash.Success(Resources.ResourceWeb.lbSave, Resources.ResourceWeb.lbMsgSavedOk);
-                        else
-                            Flash.Error(Resources.ResourceWeb.lbNotSave, Resources.ResourceWeb.lbMsgNotSavedOk);
-                    }
-                    else
-                    {
-                        //Not Succeded
-                        Flash.Error(Resources.ResourceWeb.lbNotSave, Resources.ResourceWeb.lbMsgNotSavedOk);
-                    }
+                    //Not Succeded
+                    DeleteUserImageFile(newImageName);
+                    Flash.Error(Resources.ResourceWeb.lbNotSave, Resources.ResourceWeb.lbMsgNotSavedOk);
+                    return RedirectToAction("Register", "Accounts");
                 }
+
+                //Succeded
+                var role = await _userManager.AddToRoleAsync(user, model.NewRegister.RoleName);
+                if (role.Succeeded)
+                    Flash.Success(Resources.ResourceWeb.lbSave, Resources.ResourceWeb.lbMsgSavedOk);
                 else
-                {
-                    //Update
-                    var userUpdate = await _userManager.FindByIdAsync(user.Id);
-                    if (userUpdate is null)
-                    {
-                        Flash.Error(Resources.ResourceWeb.lbNotUpdate, Resources.ResourceWeb.lbMsgNotUpdatedOk);
-                        return RedirectToAction("Register", "Accounts");
-                    }
+                    Flash.Error(Resources.ResourceWeb.lbNotSave, Resources.ResourceWeb.lbMsgNotSavedOk);
 
-                    var newRoleName = model.NewRegister.RoleName?.Trim();
-                    if (string.IsNullOrWhiteSpace(newRoleName) ||
-                        !await _roleManager.RoleExistsAsync(newRoleName))
-                    {
-                        Flash.Error(_localizer["lbNotUpdate"], _localizer["msgRoleNotFound"]);
-                        return RedirectToAction("Register", "Accounts");
-                    }
-
-                    var currentUserId = _userManager.GetUserId(User);
-                    var oldRoles = await _userManager.GetRolesAsync(userUpdate);
-                    var wasAdmin = oldRoles.Contains(Helper.Admin, StringComparer.Ordinal);
-                    var willBeAdmin = string.Equals(newRoleName, Helper.Admin, StringComparison.Ordinal);
-                    var isSelf = string.Equals(userUpdate.Id, currentUserId, StringComparison.Ordinal);
-                    var wasActive = userUpdate.ActiveUser;
-
-                    if (wasAdmin && !willBeAdmin)
-                    {
-                        if (isSelf)
-                        {
-                            Flash.Error(_localizer["lbNotUpdate"], _localizer["msgCannotChangeOwnAdminRole"]);
-                            return RedirectToAction("Register", "Accounts");
-                        }
-
-                        if (await IsLastAdminAsync(userUpdate))
-                        {
-                            Flash.Error(_localizer["lbNotUpdate"], _localizer["msgCannotRemoveLastAdminRole"]);
-                            return RedirectToAction("Register", "Accounts");
-                        }
-                    }
-
-                    if (wasActive && !model.NewRegister.ActiveUser && await IsLastActiveAdminAsync(userUpdate))
-                    {
-                        Flash.Error(_localizer["lbNotUpdate"], _localizer["msgCannotDeactivateLastAdmin"]);
-                        return RedirectToAction("Register", "Accounts");
-                    }
-
-                    userUpdate.Id = model.NewRegister.Id;
-                    userUpdate.Name = model.NewRegister.Name;
-                    userUpdate.UserName = model.NewRegister.Email;
-                    userUpdate.Email = model.NewRegister.Email;
-                    userUpdate.ActiveUser = model.NewRegister.ActiveUser;
-                    userUpdate.ImageUser = model.NewRegister.ImageUser;
-
-                    var result = await _userManager.UpdateAsync(userUpdate);
-                    if (result.Succeeded)
-                    {
-                        // Add the new role first so a failed assignment cannot leave the
-                        // account with no roles at all.
-                        if (!oldRoles.Contains(newRoleName, StringComparer.Ordinal))
-                        {
-                            var addRole = await _userManager.AddToRoleAsync(userUpdate, newRoleName);
-                            if (!addRole.Succeeded)
-                            {
-                                Flash.Error(Resources.ResourceWeb.lbNotUpdate, Resources.ResourceWeb.lbMsgNotUpdatedOk);
-                                return RedirectToAction("Register", "Accounts");
-                            }
-                        }
-
-                        var rolesToRemove = oldRoles
-                            .Where(roleName => !string.Equals(roleName, newRoleName, StringComparison.Ordinal))
-                            .ToList();
-                        if (rolesToRemove.Count > 0)
-                        {
-                            await _userManager.RemoveFromRolesAsync(userUpdate, rolesToRemove);
-                        }
-
-                        if (wasActive && !userUpdate.ActiveUser)
-                        {
-                            // Invalidate existing cookies for the deactivated account.
-                            await _userManager.UpdateSecurityStampAsync(userUpdate);
-                        }
-
-                        Flash.Success(Resources.ResourceWeb.lbUpdate, Resources.ResourceWeb.lbMsgUpdatedOk);
-                    }
-                    else
-                    {
-                        //Not Succeded
-                        Flash.Error(Resources.ResourceWeb.lbNotUpdate, Resources.ResourceWeb.lbMsgNotUpdatedOk);
-                    }
-                }
                 return RedirectToAction("Register", "Accounts");
             }
+
+            userUpdate!.Name = model.NewRegister.Name;
+            userUpdate.UserName = model.NewRegister.Email;
+            userUpdate.Email = model.NewRegister.Email;
+            userUpdate.ActiveUser = model.NewRegister.ActiveUser;
+            if (newImageName is not null)
+                userUpdate.ImageUser = newImageName;
+
+            var updateResult = await _userManager.UpdateAsync(userUpdate);
+            if (!updateResult.Succeeded)
+            {
+                //Not Succeded
+                DeleteUserImageFile(newImageName);
+                Flash.Error(Resources.ResourceWeb.lbNotUpdate, Resources.ResourceWeb.lbMsgNotUpdatedOk);
+                return RedirectToAction("Register", "Accounts");
+            }
+
+            // The new image is now referenced by the account; the old file can go.
+            if (newImageName is not null)
+                DeleteUserImageFile(oldImageName);
+
+            // Add the new role first so a failed assignment cannot leave the
+            // account with no roles at all.
+            if (!oldRoles.Contains(newRoleName!, StringComparer.Ordinal))
+            {
+                var addRole = await _userManager.AddToRoleAsync(userUpdate, newRoleName!);
+                if (!addRole.Succeeded)
+                {
+                    Flash.Error(Resources.ResourceWeb.lbNotUpdate, Resources.ResourceWeb.lbMsgNotUpdatedOk);
+                    return RedirectToAction("Register", "Accounts");
+                }
+            }
+
+            var rolesToRemove = oldRoles
+                .Where(roleName => !string.Equals(roleName, newRoleName, StringComparison.Ordinal))
+                .ToList();
+            if (rolesToRemove.Count > 0)
+            {
+                await _userManager.RemoveFromRolesAsync(userUpdate, rolesToRemove);
+            }
+
+            if (wasActive && !userUpdate.ActiveUser)
+            {
+                // Invalidate existing cookies for the deactivated account.
+                await _userManager.UpdateSecurityStampAsync(userUpdate);
+            }
+
+            Flash.Success(Resources.ResourceWeb.lbUpdate, Resources.ResourceWeb.lbMsgUpdatedOk);
             return RedirectToAction("Register", "Accounts");
         }
         [Authorize(Roles = "Admin")]
@@ -400,9 +424,7 @@ namespace FreeBook.Areas.Admin.Controllers
 
             if (!string.IsNullOrWhiteSpace(imageUser) && imageUser != Guid.Empty.ToString())
             {
-                var imagePath = Path.Combine("wwwroot", Helper.PathSaveImageUser, imageUser);
-                if (System.IO.File.Exists(imagePath))
-                    System.IO.File.Delete(imagePath);
+                DeleteUserImageFile(imageUser);
             }
 
             return RedirectToAction("Register", "Accounts");
@@ -759,6 +781,23 @@ namespace FreeBook.Areas.Admin.Controllers
             return admins
                 .Where(admin => admin.Id != user.Id)
                 .All(admin => !admin.ActiveUser);
+        }
+
+        /// <summary>Deletes a stored avatar file, ignoring empty or legacy ids.</summary>
+        private static void DeleteUserImageFile(string? imageName)
+        {
+            if (string.IsNullOrWhiteSpace(imageName) || imageName == Guid.Empty.ToString())
+                return;
+
+            // Stored names are generated GUIDs, but only ever touch a file name inside
+            // the avatar directory.
+            var fileName = Path.GetFileName(imageName);
+            if (string.IsNullOrWhiteSpace(fileName))
+                return;
+
+            var imagePath = Path.Combine("wwwroot", Helper.PathSaveImageUser, fileName);
+            if (System.IO.File.Exists(imagePath))
+                System.IO.File.Delete(imagePath);
         }
 
         private async Task<bool> EnsureExternalRoleExistsAsync()

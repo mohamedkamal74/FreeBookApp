@@ -494,7 +494,7 @@ public class WebAppTests : IClassFixture<CustomWebApplicationFactory>
             { new StringContent("Test@12345"), "NewRegister.ConfirmPassword" },
             { new StringContent("true"), "NewRegister.ActiveUser" }
         };
-        content.Add(new ByteArrayContent(new byte[] { (byte)'x' }), "NewRegister.ImageUser", "invalid.txt");
+        content.Add(new ByteArrayContent(new byte[] { (byte)'x' }), "imageFile", "invalid.txt");
 
         var response = await client.PostAsync($"/Admin/Accounts/Register?culture={culture}", content);
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);

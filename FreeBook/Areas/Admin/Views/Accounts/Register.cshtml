@@ -114,7 +114,6 @@
     <form asp-action="Register" asp-controller="Accounts" method="post" enctype="multipart/form-data">
          <div class="form-group">
         <input type="text" asp-for="NewRegister.Id" hidden class="form-control" id="userId"/>
-        <input type="text" asp-for="NewRegister.ImageUser" hidden class="form-control" id="imagehidden"/>
 
          <label class="control-label" asp-for="NewRegister.Name">@Localizer["lbNameUser"]</label>
          <input type="text" asp-for="NewRegister.Name" class="form-control" id="userName"/>
@@ -130,9 +129,9 @@
              <img class="img-circle" style="width:35px;height:35px" hidden id="image" alt="" />
          </div>
           <div class="form-group">
-         <label class="control-label" asp-for="NewRegister.ImageUser">@Localizer["lbImageUser"]</label>
-         <input type="file" asp-for="NewRegister.ImageUser" class="form-control" id="userImage"/>
-         <span asp-validation-for="NewRegister.ImageUser" class="text-danger"></span>
+         <label class="control-label" for="userImage">@Localizer["lbImageUser"]</label>
+         <input type="file" name="imageFile" class="form-control" id="userImage"
+                accept=".jpg,.jpeg,.png,.gif,.webp" />
          </div>
           <div class="form-group">
 <label class="control-label" asp-for="NewRegister.RoleName">@Localizer["lbNameRole"]</label>

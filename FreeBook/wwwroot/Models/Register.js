@@ -47,7 +47,8 @@ Edit = (id, name, email, image, role, active) => {
         imageElement.hidden = true;
         imageElement.removeAttribute('src');
     }
-    document.getElementById('imagehidden').value = imageName;
+    // A new upload is optional; never carry a previously selected file into Edit.
+    document.getElementById('userImage').value = '';
     
 }
 
@@ -61,7 +62,6 @@ Rest = () => {
     document.getElementById('userId').value = "";
     document.getElementById('userName').value ="" ;
     document.getElementById('userEmail').value = "";
-    //document.getElementById('userImage').value ="" ;
     document.getElementById('ddluserRole').value = "";
     document.getElementById('userActive').checked = false;
     $('#grPassword').show();
@@ -69,4 +69,6 @@ Rest = () => {
     document.getElementById('userPassword').value = "";
     document.getElementById('userConfirm').value = "";
     document.getElementById('image').hidden = true;
+    document.getElementById('image').removeAttribute('src');
+    document.getElementById('userImage').value = '';
 }
