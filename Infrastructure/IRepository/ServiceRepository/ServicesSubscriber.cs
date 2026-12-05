@@ -144,6 +144,17 @@ namespace Infrastructure.IRepository.ServiceRepository
                         return Result.Failure<bool>("USER_ALREADY_LINKED", "Linked user already belongs to another subscriber");
                 }
 
+                // The NationalId identifies a person, so it must be unique across
+                // subscribers. Trim first and exclude the row being updated.
+                var nationalId = command.NationalId?.Trim() ?? string.Empty;
+                if (nationalId.Length > 0)
+                {
+                    var duplicateNationalId = await _context.Subscribers.AnyAsync(s =>
+                        s.NationalId == nationalId && s.Id != (id ?? Guid.Empty));
+                    if (duplicateNationalId)
+                        return Result.Failure<bool>("NATIONAL_ID_DUPLICATE", "National ID already belongs to another subscriber");
+                }
+
                 if (id is null || id == Guid.Empty)
                 {
                     var subscriber = new Subscriber
@@ -152,7 +163,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                         FirstName = command.FirstName,
                         LastName = command.LastName,
                         DateOfBirth = command.DateOfBirth,
-                        NationalId = command.NationalId,
+                        NationalId = nationalId,
                         MobileNumber = command.MobileNumber,
                         HasWhatsApp = command.HasWhatsApp,
                         Email = command.Email,
@@ -178,7 +189,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     subscriber.FirstName = command.FirstName;
                     subscriber.LastName = command.LastName;
                     subscriber.DateOfBirth = command.DateOfBirth;
-                    subscriber.NationalId = command.NationalId;
+                    subscriber.NationalId = nationalId;
                     subscriber.MobileNumber = command.MobileNumber;
                     subscriber.HasWhatsApp = command.HasWhatsApp;
                     subscriber.Email = command.Email;

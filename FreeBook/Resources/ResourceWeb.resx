@@ -1140,6 +1140,9 @@
   <data name="msgSubscriberUserAlreadyLinked" xml:space="preserve">
     <value>هذا المستخدم مرتبط بمشترك آخر بالفعل</value>
   </data>
+  <data name="msgDuplicateNationalId" xml:space="preserve">
+    <value>الرقم القومي مسجل بالفعل لمشترك آخر</value>
+  </data>
   <data name="lbRentalRequests" xml:space="preserve">
     <value>طلبات الاستعارة</value>
   </data>

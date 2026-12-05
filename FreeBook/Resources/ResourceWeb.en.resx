@@ -1035,6 +1035,9 @@
   <data name="msgSubscriberUserAlreadyLinked" xml:space="preserve">
     <value>This user is already linked to another subscriber</value>
   </data>
+  <data name="msgDuplicateNationalId" xml:space="preserve">
+    <value>This national ID is already registered to another subscriber</value>
+  </data>
   <data name="lbRentalRequests" xml:space="preserve">
     <value>Rental Requests</value>
   </data>

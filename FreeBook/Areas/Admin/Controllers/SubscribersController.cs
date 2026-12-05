@@ -103,10 +103,40 @@ namespace FreeBook.Areas.Admin.Controllers
             if (model.NewSubscriber.SubscriberId == null || model.NewSubscriber.SubscriberId == Guid.Empty.ToString())
             {
                 // create
-                var findResult = await _serviceSubscriber.FindByAsync(model.NewSubscriber.NationalId);
-                if (findResult.IsSuccess && findResult.Value != null)
-                    Flash.Error(Resources.ResourceWeb.lbNotSave, Resources.ResourceWeb.lbMsgDuplicateName);
+                var command = new SubscriberCommand
+                {
+                    FirstName = model.NewSubscriber.FirstName,
+                    LastName = model.NewSubscriber.LastName,
+                    DateOfBirth = model.NewSubscriber.DateOfBirth,
+                    NationalId = model.NewSubscriber.NationalId,
+                    MobileNumber = model.NewSubscriber.MobileNumber,
+                    HasWhatsApp = model.NewSubscriber.HasWhatsApp,
+                    Email = model.NewSubscriber.Email,
+                    ImageUrl = model.NewSubscriber.ImageUrl,
+                    ImageThumbnailUrl = model.NewSubscriber.ImageThumbnailUrl,
+                    AreaId = model.NewSubscriber.AreaId,
+                    GovernorateId = model.NewSubscriber.GovernorateId,
+                    Address = model.NewSubscriber.Address,
+                    IsBlackListed = model.NewSubscriber.IsBlackListed,
+                    ApplicationUserId = selectedUserId
+                };
+                var saveResult = await _serviceSubscriber.SaveAsync(command);
+                if (saveResult.IsSuccess)
+                    Flash.Success(Resources.ResourceWeb.lbSave, Resources.ResourceWeb.lbMsgSavedOk);
                 else
+                    Flash.Error(
+                        Resources.ResourceWeb.lbNotSave,
+                        saveResult.Error?.Code == "USER_ALREADY_LINKED"
+                            ? _localizer["msgSubscriberUserAlreadyLinked"]
+                            : saveResult.Error?.Code == "NATIONAL_ID_DUPLICATE"
+                                ? _localizer["msgDuplicateNationalId"]
+                                : Resources.ResourceWeb.lbMsgNotSavedOk);
+            }
+            else
+            {
+                // update
+                var existingResult = await _serviceSubscriber.FindByIdAsync(Guid.Parse(model.NewSubscriber.SubscriberId));
+                if (existingResult.IsSuccess && existingResult.Value is not null)
                 {
                     var command = new SubscriberCommand
                     {
@@ -125,58 +155,17 @@ namespace FreeBook.Areas.Admin.Controllers
                         IsBlackListed = model.NewSubscriber.IsBlackListed,
                         ApplicationUserId = selectedUserId
                     };
-                    var saveResult = await _serviceSubscriber.SaveAsync(command);
+                    var saveResult = await _serviceSubscriber.SaveAsync(command, existingResult.Value.Id);
                     if (saveResult.IsSuccess)
-                        Flash.Success(Resources.ResourceWeb.lbSave, Resources.ResourceWeb.lbMsgSavedOk);
+                        Flash.Success(Resources.ResourceWeb.lbUpdate, Resources.ResourceWeb.lbMsgUpdatedOk);
                     else
                         Flash.Error(
-                            Resources.ResourceWeb.lbNotSave,
+                            Resources.ResourceWeb.lbNotUpdate,
                             saveResult.Error?.Code == "USER_ALREADY_LINKED"
                                 ? _localizer["msgSubscriberUserAlreadyLinked"]
-                                : Resources.ResourceWeb.lbMsgNotSavedOk);
-                }
-            }
-            else
-            {
-                // update
-                var existingResult = await _serviceSubscriber.FindByIdAsync(Guid.Parse(model.NewSubscriber.SubscriberId));
-                if (existingResult.IsSuccess && existingResult.Value is not null)
-                {
-                    // Check for duplicate NationalId (excluding self)
-                    var findResult = await _serviceSubscriber.FindByAsync(model.NewSubscriber.NationalId);
-                    if (findResult.IsSuccess && findResult.Value != null && findResult.Value.Id != existingResult.Value.Id)
-                    {
-                        Flash.Error(Resources.ResourceWeb.lbNotSave, Resources.ResourceWeb.lbMsgDuplicateName);
-                    }
-                    else
-                    {
-                        var command = new SubscriberCommand
-                        {
-                            FirstName = model.NewSubscriber.FirstName,
-                            LastName = model.NewSubscriber.LastName,
-                            DateOfBirth = model.NewSubscriber.DateOfBirth,
-                            NationalId = model.NewSubscriber.NationalId,
-                            MobileNumber = model.NewSubscriber.MobileNumber,
-                            HasWhatsApp = model.NewSubscriber.HasWhatsApp,
-                            Email = model.NewSubscriber.Email,
-                            ImageUrl = model.NewSubscriber.ImageUrl,
-                            ImageThumbnailUrl = model.NewSubscriber.ImageThumbnailUrl,
-                            AreaId = model.NewSubscriber.AreaId,
-                            GovernorateId = model.NewSubscriber.GovernorateId,
-                            Address = model.NewSubscriber.Address,
-                            IsBlackListed = model.NewSubscriber.IsBlackListed,
-                            ApplicationUserId = selectedUserId
-                        };
-                        var saveResult = await _serviceSubscriber.SaveAsync(command, existingResult.Value.Id);
-                        if (saveResult.IsSuccess)
-                            Flash.Success(Resources.ResourceWeb.lbUpdate, Resources.ResourceWeb.lbMsgUpdatedOk);
-                        else
-                            Flash.Error(
-                                Resources.ResourceWeb.lbNotUpdate,
-                                saveResult.Error?.Code == "USER_ALREADY_LINKED"
-                                    ? _localizer["msgSubscriberUserAlreadyLinked"]
+                                : saveResult.Error?.Code == "NATIONAL_ID_DUPLICATE"
+                                    ? _localizer["msgDuplicateNationalId"]
                                     : Resources.ResourceWeb.lbMsgNotUpdatedOk);
-                    }
                 }
             }
 
