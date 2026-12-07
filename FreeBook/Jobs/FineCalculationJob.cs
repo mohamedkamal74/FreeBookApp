@@ -47,30 +47,52 @@ namespace FreeBook.Jobs
             {
                 _logger.LogInformation("Starting daily fine calculation job");
 
-                var overdueResult = await _rentalRepo.GetOverdueRentalsAsync();
-                if (!overdueResult.IsSuccess)
+                var outstandingResult = await _rentalRepo.GetRentalsWithOutstandingFinesAsync();
+                if (!outstandingResult.IsSuccess)
                 {
-                    _logger.LogError("Failed to get overdue rentals: {Error}", overdueResult.Error?.Message);
+                    _logger.LogError("Failed to get rentals with outstanding fines: {Error}", outstandingResult.Error?.Message);
                     return;
                 }
 
-                var overdueRentals = overdueResult.Value ?? new List<RentalDto>();
+                var rentals = outstandingResult.Value ?? new List<RentalDto>();
                 var now = DateTime.UtcNow;
                 int finesApplied = 0;
 
-                foreach (var rental in overdueRentals)
+                foreach (var rental in rentals)
                 {
-                    foreach (var copy in rental.RentalCopies.Where(c => c.ReturnDate == null && c.EndDate < now))
+                    if (rental.PenaltyPaid)
+                        continue;
+
+                    // Recalculate the whole rental from its copies. The previous
+                    // implementation added daysOverdue * rate on every run, which
+                    // compounded the fine and defeated MaxFinePerBook.
+                    var totalFine = 0m;
+                    var copyFines = new List<CopyFine>();
+
+                    foreach (var copy in rental.RentalCopies)
                     {
-                        var daysOverdue = (now - copy.EndDate).Days - _fineSettings.GracePeriodDays;
-                        if (daysOverdue <= 0) continue;
+                        var effectiveEnd = copy.ReturnDate ?? now;
+                        var daysOverdue = (effectiveEnd - copy.EndDate).Days - _fineSettings.GracePeriodDays;
+                        if (daysOverdue <= 0)
+                            continue;
 
                         var fine = daysOverdue * _fineSettings.DailyRate;
-                        if (fine > _fineSettings.MaxFinePerBook) fine = _fineSettings.MaxFinePerBook;
+                        if (fine > _fineSettings.MaxFinePerBook)
+                            fine = _fineSettings.MaxFinePerBook;
+                        if (fine <= 0)
+                            continue;
 
-                        rental.TotalFine = (rental.TotalFine ?? 0) + fine;
+                        totalFine += fine;
+                        copyFines.Add(new CopyFine(copy, daysOverdue, fine));
+                    }
+
+                    if (copyFines.Count == 0)
+                        continue;
+
+                    if (rental.TotalFine != totalFine)
+                    {
                         var command = ToCommand(rental);
-                        command.TotalFine = rental.TotalFine;
+                        command.TotalFine = totalFine;
                         var saveResult = await _rentalRepo.SaveAsync(command, rental.Id);
                         if (!saveResult.IsSuccess)
                         {
@@ -78,31 +100,40 @@ namespace FreeBook.Jobs
                             continue;
                         }
                         finesApplied++;
+                    }
 
-                        var subscriberResult = await _subscriberRepo.FindByIdAsync(rental.SubscriberId);
-                        if (subscriberResult.IsSuccess && subscriberResult.Value != null)
+                    var subscriberResult = await _subscriberRepo.FindByIdAsync(rental.SubscriberId);
+                    if (!subscriberResult.IsSuccess || subscriberResult.Value is null)
+                        continue;
+
+                    var subscriber = subscriberResult.Value;
+                    foreach (var item in copyFines)
+                    {
+                        var saved = await _notificationRepo.UpsertAsync(new NotificationCommand
                         {
-                            var subscriber = subscriberResult.Value;
-                            var bookTitle = copy.BookCopy?.Book?.Name;
+                            Type = NotificationKindDto.FineApplied,
+                            DedupeKey = $"fine:{rental.Id}:{item.Copy.BookCopyId}",
+                            SubscriberName = subscriber.FullName,
+                            BookTitle = item.Copy.BookCopy?.Book?.Name,
+                            Days = item.Days,
+                            Amount = item.Fine,
+                            TargetUrl = "/Admin/Rentals/Rentals"
+                        });
+                        if (!saved.IsSuccess)
+                        {
+                            _logger.LogWarning("Failed to save fine notification: {Error}", saved.Error?.Message);
+                            continue;
+                        }
 
-                            var saved = await _notificationRepo.UpsertAsync(new NotificationCommand
-                            {
-                                Type = NotificationKindDto.FineApplied,
-                                DedupeKey = $"fine:{rental.Id}:{copy.BookCopyId}",
-                                SubscriberName = subscriber.FullName,
-                                BookTitle = bookTitle,
-                                Days = daysOverdue,
-                                Amount = fine,
-                                TargetUrl = "/Admin/Rentals/Rentals"
-                            });
-                            if (!saved.IsSuccess)
-                                _logger.LogWarning("Failed to save fine notification: {Error}", saved.Error?.Message);
+                        // A daily re-run updates the existing notification; only the
+                        // first run should actually message the subscriber.
+                        if (!saved.Value)
+                            continue;
 
-                            if (subscriber.HasWhatsApp && !string.IsNullOrEmpty(subscriber.MobileNumber))
-                            {
-                                await _smsService.SendAsync(subscriber.MobileNumber,
-                                    $"Bookify: غرامة {fine} على كتاب متأخر. يرجى الدفع.");
-                            }
+                        if (subscriber.HasWhatsApp && !string.IsNullOrEmpty(subscriber.MobileNumber))
+                        {
+                            await _smsService.SendAsync(subscriber.MobileNumber,
+                                $"Bookify: غرامة {item.Fine} على كتاب متأخر. يرجى الدفع.");
                         }
                     }
                 }
@@ -140,5 +171,7 @@ namespace FreeBook.Jobs
 
             return command;
         }
+
+        private sealed record CopyFine(RentalCopyDto Copy, int Days, decimal Fine);
     }
 }

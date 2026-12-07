@@ -224,6 +224,68 @@ public class RentalRequestRepositoryTests
         Assert.DoesNotContain(secondRequestId, result.Value!.Select(x => x.Id));
     }
 
+    [Fact]
+    public async Task CreateForUserAsync_RejectsBookWhenEveryCopyIsOut()
+    {
+        using var context = CreateContext();
+        var seed = await SeedAsync(context);
+        var requests = new ServicesRentalRequest(context, Mock.Of<ILogger<ServicesRentalRequest>>());
+
+        foreach (var copy in await context.BookCopies.ToListAsync())
+            copy.IsAvailableForRental = false;
+        await context.SaveChangesAsync();
+
+        var result = await requests.CreateForUserAsync(seed.UserId, seed.BookId);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("BOOK_UNAVAILABLE", result.Error?.Code);
+        Assert.Empty(await context.RentalRequests.ToListAsync());
+    }
+
+    [Fact]
+    public async Task ApproveAsync_EnforcesCopyLimitAcrossOpenRentals()
+    {
+        using var context = CreateContext();
+        var seed = await SeedAsync(context);
+        var requests = new ServicesRentalRequest(context, Mock.Of<ILogger<ServicesRentalRequest>>());
+
+        var firstId = (await requests.CreateForUserAsync(seed.UserId, seed.BookId, seed.CopyId)).Value;
+        var firstApproval = await requests.ApproveAsync(
+            firstId, new[] { seed.CopyId, seed.OtherCopyId }, "admin-id");
+        Assert.True(firstApproval.IsSuccess, firstApproval.Error?.Message);
+
+        var thirdCopy = new BookCopy
+        {
+            Id = Guid.NewGuid(),
+            BookId = seed.BookId,
+            EditionNumber = 1,
+            SerialNumber = 3,
+            IsAvailableForRental = true
+        };
+        var fourthCopy = new BookCopy
+        {
+            Id = Guid.NewGuid(),
+            BookId = seed.BookId,
+            EditionNumber = 1,
+            SerialNumber = 4,
+            IsAvailableForRental = true
+        };
+        context.BookCopies.AddRange(thirdCopy, fourthCopy);
+        await context.SaveChangesAsync();
+
+        var secondId = (await requests.CreateForUserAsync(seed.UserId, seed.BookId)).Value;
+
+        var blocked = await requests.ApproveAsync(secondId, new[] { thirdCopy.Id, fourthCopy.Id }, null);
+        Assert.False(blocked.IsSuccess);
+        Assert.Equal("RULE_TooManyCopies", blocked.Error?.Code);
+        Assert.Equal(RentalRequestStatus.Pending,
+            (await context.RentalRequests.SingleAsync(x => x.Id == secondId)).Status);
+
+        var approved = await requests.ApproveAsync(secondId, new[] { thirdCopy.Id }, null);
+        Assert.True(approved.IsSuccess, approved.Error?.Message);
+        Assert.Equal(3, await context.RentalCopies.CountAsync(x => x.ReturnDate == null));
+    }
+
     private static FreeBookDbContext CreateContext() => new(new DbContextOptionsBuilder<FreeBookDbContext>()
         .UseInMemoryDatabase($"RentalRequestTests_{Guid.NewGuid():N}")
         .Options);

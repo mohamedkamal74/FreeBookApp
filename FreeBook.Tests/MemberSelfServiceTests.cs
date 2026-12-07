@@ -291,6 +291,28 @@ public class MemberSelfServiceTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Contains("الإجراءات", arabicRentals);
     }
 
+    [Fact]
+    public async Task RejectedRequest_ShowsRejectionReasonToMember()
+    {
+        var seed = await SeedMemberAsync();
+        var client = await LoginAsync(seed.Email);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var requests = scope.ServiceProvider.GetRequiredService<IRentalRequestRepository>();
+            var created = await requests.CreateForUserAsync(seed.UserId, seed.BookId, seed.CopyId);
+            Assert.True(created.IsSuccess, created.Error?.Message);
+
+            var rejected = await requests.RejectAsync(created.Value, "member-ui-approver", "Reference only");
+            Assert.True(rejected.IsSuccess, rejected.Error?.Message);
+        }
+
+        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/Member/Orders?culture=en"));
+
+        Assert.Contains("Rejected", page);
+        Assert.Contains("Reference only", page);
+    }
+
     private HttpClient CreateClient() => _factory.CreateClient(new WebApplicationFactoryClientOptions
     {
         AllowAutoRedirect = false

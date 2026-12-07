@@ -66,6 +66,26 @@ public class RentalRulesTests
     }
 
     [Fact]
+    public void BuildCommand_AppliesCopyLimitAcrossOpenRentals()
+    {
+        var subscriber = CreateSubscriber(active: true, blacklisted: false);
+        var first = new BookCopyDto { Id = Guid.NewGuid(), IsAvailableForRental = true };
+        var second = new BookCopyDto { Id = Guid.NewGuid(), IsAvailableForRental = true };
+        var copies = new[] { first, second };
+        var selected = new[] { first.Id, second.Id };
+        var max = (int)RentalsConfigurations.MaxAllowedCopies;
+
+        var allowed = RentalRules.BuildCommand(subscriber, selected, copies, Now, activeCopyCount: 1);
+        Assert.True(allowed.IsSuccess);
+
+        var blocked = RentalRules.BuildCommand(subscriber, selected, copies, Now, activeCopyCount: 2);
+        Assert.Equal(RentalRuleError.TooManyCopies, blocked.Error);
+
+        var full = RentalRules.BuildCommand(subscriber, new[] { first.Id }, copies, Now, activeCopyCount: max);
+        Assert.Equal(RentalRuleError.TooManyCopies, full.Error);
+    }
+
+    [Fact]
     public void CapEndDate_LimitsRentalAtMaximumDuration()
     {
         var requested = Now.AddDays(30);

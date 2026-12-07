@@ -243,6 +243,13 @@ namespace Infrastructure.IRepository.ServiceRepository
                         return Result.Failure<Guid>("COPY_UNAVAILABLE", "Requested copy is not available");
                 }
 
+                // The book-level flag can drift from the copies: a book may still be
+                // flagged as rentable while every copy is out on loan.
+                var hasAvailableCopy = await _context.BookCopies
+                    .AnyAsync(x => x.BookId == bookId && x.IsAvailableForRental);
+                if (!hasAvailableCopy)
+                    return Result.Failure<Guid>("BOOK_UNAVAILABLE", "No copy of this book is available for rental");
+
                 var duplicate = await _context.RentalRequests.AnyAsync(x =>
                     x.SubscriberId == subscriber.Id && x.BookId == bookId && x.Status == RentalRequestStatus.Pending);
                 if (duplicate)
@@ -327,10 +334,19 @@ namespace Infrastructure.IRepository.ServiceRepository
                 if (copies.Any(x => x.BookId != request.BookId))
                     return Result.Failure<Guid?>("COPY_BOOK_MISMATCH", "Selected copy does not belong to the requested book");
 
+                // The per-copy limit is cumulative across the subscriber's open
+                // rentals, otherwise approving several requests could stack far
+                // more copies than the member is allowed to hold at once.
+                var activeCopyCount = await _context.RentalCopies
+                    .CountAsync(x => x.ReturnDate == null &&
+                        x.Rental != null &&
+                        x.Rental.SubscriberId == request.SubscriberId);
+
                 var rule = RentalRules.BuildCommand(
                     CrudMapping.ToDto(request.Subscriber),
                     ids,
-                    copies.Select(CrudMapping.ToDto).ToList());
+                    copies.Select(CrudMapping.ToDto).ToList(),
+                    activeCopyCount: activeCopyCount);
                 if (!rule.IsSuccess)
                     return Result.Failure<Guid?>($"RULE_{rule.Error}", rule.Error.ToString());
 

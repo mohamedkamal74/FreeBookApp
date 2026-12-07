@@ -12,7 +12,11 @@ namespace Infrastructure.IRepository.ServiceRepository
     {
         internal static IQueryable<AvailableBookCardDto> AvailableBooks(FreeBookDbContext context) =>
             from book in context.books.AsNoTracking()
-            where book.CurrentState > 0 && book.IsAvailableForRental
+            where book.CurrentState > 0 &&
+                book.IsAvailableForRental &&
+                // The book flag is a manual switch; the copy rows are the source of
+                // truth. Without this the card stays visible when every copy is out.
+                book.Copies.Any(copy => copy.IsAvailableForRental)
             orderby book.Name
             select new AvailableBookCardDto
             {

@@ -63,6 +63,16 @@
                                     {
                                         <span class="badge badge-success">@Localizer["lbActive"]</span>
                                     }
+                                    @if ((rental.TotalFine ?? 0) > 0)
+                                    {
+                                        <span class="badge badge-warning">
+                                            @Localizer["lbFine"]: @rental.TotalFine?.ToString("0.00")
+                                            @if (rental.PenaltyPaid)
+                                            {
+                                                <text> (@Localizer["lbPaid"])</text>
+                                            }
+                                        </span>
+                                    }
                                 </td>
                                 <td>
                                     @if (!isReturned)
@@ -76,20 +86,23 @@
                                                 @Localizer["lbReturn"]
                                             </button>
                                         </form>
-                                        <form asp-action="ExtendCopy" asp-controller="Member" method="post" class="d-inline">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="RentalId" value="@rental.Id" />
-                                            <input type="hidden" name="BookCopyId" value="@copy.BookCopyId" />
-                                            <label class="sr-only" for="newEndDate_@(rental.Id)_@(copy.BookCopyId)">
-                                                @Localizer["lbNewEndDate"]
-                                            </label>
-                                            <input type="date" name="NewEndDate" class="form-control form-control-sm d-inline-block w-auto"
-                                                   id="newEndDate_@(rental.Id)_@(copy.BookCopyId)" />
-                                            <button type="submit" class="btn btn-outline-secondary btn-sm"
-                                                    id="extendCopy_@(rental.Id)_@(copy.BookCopyId)">
-                                                @Localizer["lbExtend"]
-                                            </button>
-                                        </form>
+                                        @if (!isOverdue)
+                                        {
+                                            <form asp-action="ExtendCopy" asp-controller="Member" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="RentalId" value="@rental.Id" />
+                                                <input type="hidden" name="BookCopyId" value="@copy.BookCopyId" />
+                                                <label class="sr-only" for="newEndDate_@(rental.Id)_@(copy.BookCopyId)">
+                                                    @Localizer["lbNewEndDate"]
+                                                </label>
+                                                <input type="date" name="NewEndDate" class="form-control form-control-sm d-inline-block w-auto"
+                                                       id="newEndDate_@(rental.Id)_@(copy.BookCopyId)" />
+                                                <button type="submit" class="btn btn-outline-secondary btn-sm"
+                                                        id="extendCopy_@(rental.Id)_@(copy.BookCopyId)">
+                                                    @Localizer["lbExtend"]
+                                                </button>
+                                            </form>
+                                        }
                                     }
                                     else
                                     {

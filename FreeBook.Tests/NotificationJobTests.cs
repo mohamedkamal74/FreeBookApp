@@ -179,7 +179,7 @@ public class NotificationJobTests
 
         RentalCommand? savedCommand = null;
         var rentalRepo = new Mock<IRentalRepository>();
-        rentalRepo.Setup(x => x.GetOverdueRentalsAsync())
+        rentalRepo.Setup(x => x.GetRentalsWithOutstandingFinesAsync())
             .ReturnsAsync(Result.Success(new List<RentalDto> { rental }));
         rentalRepo.Setup(x => x.SaveAsync(It.IsAny<RentalCommand>(), It.IsAny<Guid?>()))
             .Callback<RentalCommand, Guid?>((command, _) => savedCommand = command)
@@ -201,6 +201,6 @@ public class NotificationJobTests
         Assert.Equal(4m, stored.Amount);
         Assert.Equal("Clean Code", stored.BookTitle);
         Assert.NotNull(savedCommand);
-        Assert.Equal(8m, savedCommand!.TotalFine);
+        Assert.Equal(4m, savedCommand!.TotalFine);
     }
 }

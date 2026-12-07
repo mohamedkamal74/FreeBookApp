@@ -81,6 +81,10 @@
                                     if (rc.ReturnDate == null)
                                     {
                                         <div class="btn-group btn-group-sm mb-1" role="group">
+                                            <span class="badge badge-light align-self-center mr-1">
+                                                @(rc.BookCopy?.Book?.Name ?? "-")
+                                                (@rc.BookCopy?.EditionNumber/@rc.BookCopy?.SerialNumber)
+                                            </span>
                                             <form asp-action="ReturnBook" asp-controller="Rentals" method="post" style="display:inline;">
                                                 <input type="hidden" name="RentalId" value="@rental.Id" />
                                                 <input type="hidden" name="RentalCopyId" value="@rc.BookCopyId" />
@@ -89,27 +93,38 @@
                                                     <i class="fas fa-undo"></i>
                                                 </button>
                                             </form>
-                                            <form asp-action="ExtendRental" asp-controller="Rentals" method="post" style="display:inline;">
-                                                <input type="hidden" name="RentalId" value="@rental.Id" />
-                                                <input type="hidden" name="RentalCopyId" value="@rc.BookCopyId" />
-                                                <input type="date" name="NewEndDate" value="@rc.EndDate.AddDays(7).ToString("yyyy-MM-dd")" class="form-control form-control-sm" aria-label="@Localizer["lbEndDate"]" style="width:130px;display:inline-block;" />
-                                                <button type="submit" class="btn btn-info" title="@Localizer["lbExtend"]" aria-label="@Localizer["lbExtend"]">
-                                                    <i class="fas fa-calendar-plus"></i>
-                                                </button>
-                                            </form>
+                                            @if (rc.EndDate >= DateTime.UtcNow)
+                                            {
+                                                <form asp-action="ExtendRental" asp-controller="Rentals" method="post" style="display:inline;">
+                                                    <input type="hidden" name="RentalId" value="@rental.Id" />
+                                                    <input type="hidden" name="RentalCopyId" value="@rc.BookCopyId" />
+                                                    <input type="date" name="NewEndDate" value="@rc.EndDate.AddDays(7).ToString("yyyy-MM-dd")" class="form-control form-control-sm" aria-label="@Localizer["lbEndDate"]" style="width:130px;display:inline-block;" />
+                                                    <button type="submit" class="btn btn-info" title="@Localizer["lbExtend"]" aria-label="@Localizer["lbExtend"]">
+                                                        <i class="fas fa-calendar-plus"></i>
+                                                    </button>
+                                                </form>
+                                            }
                                         </div>
                                     }
                                     else
                                     {
-                                        <span class="badge badge-success">@Localizer["lbReturned"]</span>
+                                        var returnedLate = rc.ReturnDate.Value > rc.EndDate;
+                                        <span class="badge @(returnedLate ? "badge-warning" : "badge-success")">
+                                            @Localizer["lbReturned"]
+                                            @if (returnedLate)
+                                            {
+                                                <text> (@rc.ReturnDate.Value.ToString("yyyy-MM-dd"))</text>
+                                            }
+                                        </span>
                                     }
                                 }
-                                @if (rental.RentalCopies.Any(rc => rc.ReturnDate == null && rc.EndDate < DateTime.UtcNow) && !rental.PenaltyPaid)
+                                @if (rental.RentalCopies.All(rc => rc.ReturnDate != null) && (rental.TotalFine ?? 0) > 0 && !rental.PenaltyPaid)
                                 {
                                     <form asp-action="PayPenalty" asp-controller="Rentals" method="post" style="display:inline;">
                                         <input type="hidden" name="rentalId" value="@rental.Id" />
                                         <button type="submit" class="btn btn-danger btn-sm" title="@Localizer["lbPayPenalty"]" aria-label="@Localizer["lbPayPenalty"]">
                                             <i class="fas fa-money-bill-wave" aria-hidden="true"></i>
+                                            @rental.TotalFine?.ToString("0.00")
                                         </button>
                                     </form>
                                 }
@@ -172,11 +187,18 @@
                             <td>
                                 <form asp-action="RejectRequest" asp-controller="Rentals" method="post" style="display:inline;">
                                     <input type="hidden" name="RequestId" value="@request.Id" />
-                                    <input type="hidden" name="RejectionReason" value="" />
-                                    <button type="submit" class="btn btn-danger btn-sm" id="btnRejectRequest_@request.Id"
-                                            title="@Localizer["lbReject"]" aria-label="@Localizer["lbReject"]">
-                                        <i class="fas fa-times" aria-hidden="true"></i>
-                                    </button>
+                                    <div class="input-group input-group-sm">
+                                        <input type="text" name="RejectionReason" class="form-control"
+                                               placeholder="@Localizer["lbRejectionReason"]"
+                                               aria-label="@Localizer["lbRejectionReason"]"
+                                               id="rejectionReason_@request.Id" />
+                                        <div class="input-group-append">
+                                            <button type="submit" class="btn btn-danger" id="btnRejectRequest_@request.Id"
+                                                    title="@Localizer["lbReject"]" aria-label="@Localizer["lbReject"]">
+                                                <i class="fas fa-times" aria-hidden="true"></i>
+                                            </button>
+                                        </div>
+                                    </div>
                                 </form>
                             </td>
                         </tr>

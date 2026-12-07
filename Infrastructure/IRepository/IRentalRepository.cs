@@ -9,6 +9,13 @@ namespace Infrastructure.IRepository
     public interface IRentalRepository : IServiceRepository<RentalDto, RentalCommand>
     {
         Task<Result<List<RentalDto>>> GetOverdueRentalsAsync();
+
+        /// <summary>
+        /// Rentals that still need a fine calculation: a copy is overdue, or a copy
+        /// was returned late and the penalty has not been settled yet.
+        /// </summary>
+        Task<Result<List<RentalDto>>> GetRentalsWithOutstandingFinesAsync();
+
         Task<Result<List<RentalDto>>> GetActiveRentalsAsync();
         Task<Result<List<RentalDto>>> GetFilteredAsync(string? filter);
         Task<Result<RentalDto?>> GetActiveRentalBySubscriberAsync(Guid subscriberId);

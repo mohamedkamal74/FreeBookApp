@@ -507,6 +507,12 @@
   <data name="lbPaid" xml:space="preserve">
     <value>مدفوع</value>
   </data>
+  <data name="lbRejectionReason" xml:space="preserve">
+    <value>سبب الرفض</value>
+  </data>
+  <data name="lbFine" xml:space="preserve">
+    <value>غرامة</value>
+  </data>
   <data name="lbBookCount" xml:space="preserve">
     <value>عدد الكتب</value>
   </data>
@@ -985,7 +991,7 @@
     <value>يرجى اختيار نسخة كتاب واحدة على الأقل</value>
   </data>
   <data name="msgRentalMaxCopies" xml:space="preserve">
-    <value>الحد الأقصى {0} نسخ لكل استعارة</value>
+    <value>الحد الأقصى {0} نسخ لكل عضو في وقت واحد</value>
   </data>
   <data name="msgRentalSubscriberUnavailable" xml:space="preserve">
     <value>المشترك غير موجود أو مدرج في القائمة السوداء</value>
@@ -1119,6 +1125,9 @@
   <data name="lbApproved" xml:space="preserve">
     <value>معتمد</value>
   </data>
+  <data name="lbRejected" xml:space="preserve">
+    <value>مرفوض</value>
+  </data>
   <data name="lbCancelled" xml:space="preserve">
     <value>ملغي</value>
   </data>
@@ -1151,6 +1160,21 @@
   </data>
   <data name="msgRentalMaxDurationReached" xml:space="preserve">
     <value>وصلت الاستعارة إلى الحد الأقصى لفترة التمديد</value>
+  </data>
+  <data name="msgRentalOverdue" xml:space="preserve">
+    <value>لا يمكن تمديد استعارة متأخرة. أعد النسخة أولاً.</value>
+  </data>
+  <data name="msgRentalEndDateInvalid" xml:space="preserve">
+    <value>يجب أن يكون تاريخ الانتهاء الجديد بعد تاريخ الانتهاء الحالي.</value>
+  </data>
+  <data name="msgSubscriptionInvalidDate" xml:space="preserve">
+    <value>يجب أن يكون تاريخ انتهاء الاشتراك بعد تاريخ بدايته.</value>
+  </data>
+  <data name="msgSubscriptionSubscriberMissing" xml:space="preserve">
+    <value>يرجى اختيار مشترك صالح.</value>
+  </data>
+  <data name="msgRentalNoPenalty" xml:space="preserve">
+    <value>لا توجد غرامة مستحقة على هذه الاستعارة.</value>
   </data>
   <data name="msgRentalDeleted" xml:space="preserve">
     <value>تم حذف الاستعارة بنجاح</value>

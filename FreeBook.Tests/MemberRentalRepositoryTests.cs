@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Domin.Entity;
@@ -128,6 +129,155 @@ public class MemberRentalRepositoryTests
         Assert.Equal(2, await context.RentalCopies.CountAsync());
     }
 
+    [Fact]
+    public async Task GetRentalsWithOutstandingFinesAsync_IncludesOpenAndLateReturned_ExcludesOnTimeAndPaid()
+    {
+        using var context = CreateContext();
+        var seed = await SeedAsync(context);
+        var repository = CreateRepository(context);
+
+        Assert.Empty((await repository.GetRentalsWithOutstandingFinesAsync()).Value!);
+
+        var rentalCopy = await context.RentalCopies.SingleAsync(x => x.BookCopyId == seed.CopyId);
+        rentalCopy.EndDate = DateTime.UtcNow.AddDays(-3);
+        await context.SaveChangesAsync();
+
+        var overdue = await repository.GetRentalsWithOutstandingFinesAsync();
+        var overdueRental = Assert.Single(overdue.Value!);
+        Assert.Equal(seed.RentalId, overdueRental.Id);
+
+        rentalCopy.ReturnDate = rentalCopy.EndDate.AddDays(2);
+        await context.SaveChangesAsync();
+
+        Assert.Single((await repository.GetRentalsWithOutstandingFinesAsync()).Value!);
+
+        rentalCopy.ReturnDate = rentalCopy.EndDate.AddDays(-1);
+        await context.SaveChangesAsync();
+
+        Assert.Empty((await repository.GetRentalsWithOutstandingFinesAsync()).Value!);
+
+        rentalCopy.ReturnDate = rentalCopy.EndDate.AddDays(2);
+        var rental = await context.Rentals.SingleAsync(x => x.Id == seed.RentalId);
+        rental.PenaltyPaid = true;
+        await context.SaveChangesAsync();
+
+        Assert.Empty((await repository.GetRentalsWithOutstandingFinesAsync()).Value!);
+    }
+
+    [Fact]
+    public async Task PayPenaltyAsync_RequiresReturnedCopiesAndOutstandingFine()
+    {
+        using var context = CreateContext();
+        var seed = await SeedAsync(context);
+        var repository = CreateRepository(context);
+
+        var blocked = await repository.PayPenaltyAsync(seed.RentalId);
+        Assert.False(blocked.IsSuccess);
+        Assert.Equal("ACTIVE_COPIES", blocked.Error?.Code);
+
+        var returned = await repository.ReturnCopyForUserAsync(seed.RentalId, seed.CopyId, seed.UserId);
+        Assert.True(returned.IsSuccess, returned.Error?.Message);
+
+        var noFine = await repository.PayPenaltyAsync(seed.RentalId);
+        Assert.False(noFine.IsSuccess);
+        Assert.Equal("NO_PENALTY", noFine.Error?.Code);
+
+        var rental = await context.Rentals.SingleAsync(x => x.Id == seed.RentalId);
+        rental.TotalFine = 5m;
+        await context.SaveChangesAsync();
+
+        var paid = await repository.PayPenaltyAsync(seed.RentalId);
+        Assert.True(paid.IsSuccess, paid.Error?.Message);
+        Assert.True((await context.Rentals.SingleAsync(x => x.Id == seed.RentalId)).PenaltyPaid);
+
+        var paidAgain = await repository.PayPenaltyAsync(seed.RentalId);
+        Assert.True(paidAgain.IsSuccess, paidAgain.Error?.Message);
+    }
+
+    [Fact]
+    public async Task ExtendCopyAsync_RejectsOverdueCopies()
+    {
+        using var context = CreateContext();
+        var seed = await SeedAsync(context);
+        var repository = CreateRepository(context);
+
+        var rentalCopy = await context.RentalCopies.SingleAsync(x => x.BookCopyId == seed.CopyId);
+        rentalCopy.EndDate = DateTime.UtcNow.AddDays(-1);
+        await context.SaveChangesAsync();
+
+        var result = await repository.ExtendCopyForUserAsync(seed.RentalId, seed.CopyId, seed.UserId);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("OVERDUE", result.Error?.Code);
+    }
+
+    [Fact]
+    public async Task CreateForAdminAsync_EnforcesCopyLimitAcrossOpenRentals()
+    {
+        using var context = CreateContext();
+        var seed = await SeedAsync(context);
+        var repository = CreateRepository(context);
+
+        var extraCopies = Enumerable.Range(2, 3).Select(serial => new BookCopy
+        {
+            Id = Guid.NewGuid(),
+            BookId = seed.BookId,
+            EditionNumber = 1,
+            SerialNumber = serial,
+            IsAvailableForRental = true
+        }).ToList();
+        context.BookCopies.AddRange(extraCopies);
+        await context.SaveChangesAsync();
+
+        var blocked = await repository.CreateForAdminAsync(
+            BuildCommand(seed.SubscriberId, extraCopies.Select(x => x.Id)));
+
+        Assert.False(blocked.IsSuccess);
+        Assert.Equal("RULE_TooManyCopies", blocked.Error?.Code);
+        Assert.Single(await context.Rentals.ToListAsync());
+
+        var allowed = await repository.CreateForAdminAsync(
+            BuildCommand(seed.SubscriberId, extraCopies.Take(2).Select(x => x.Id)));
+
+        Assert.True(allowed.IsSuccess, allowed.Error?.Message);
+        Assert.Equal(3, await context.RentalCopies.CountAsync(x => x.ReturnDate == null));
+    }
+
+    private static RentalCommand BuildCommand(Guid subscriberId, IEnumerable<Guid> copyIds)
+    {
+        var now = DateTime.UtcNow;
+        return new RentalCommand
+        {
+            SubscriberId = subscriberId,
+            RentalCopies = copyIds.Select(id => new RentalCopyCommand
+            {
+                BookCopyId = id,
+                RentalDate = now,
+                EndDate = now.AddDays(7)
+            }).ToList()
+        };
+    }
+
+    [Fact]
+    public async Task ExtendCopyAsync_RejectsEndDateThatDoesNotExtend()
+    {
+        using var context = CreateContext();
+        var seed = await SeedAsync(context);
+        var repository = CreateRepository(context);
+        var rentalCopy = await context.RentalCopies.SingleAsync(x => x.BookCopyId == seed.CopyId);
+
+        var result = await repository.ExtendCopyForUserAsync(
+            seed.RentalId,
+            seed.CopyId,
+            seed.UserId,
+            rentalCopy.EndDate);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("INVALID_END_DATE", result.Error?.Code);
+        Assert.Equal(rentalCopy.EndDate,
+            (await context.RentalCopies.SingleAsync(x => x.BookCopyId == seed.CopyId)).EndDate);
+    }
+
     private static ServicesRental CreateRepository(FreeBookDbContext context) =>
         new(context, Mock.Of<ILogger<ServicesRental>>());
 
@@ -140,7 +290,7 @@ public class MemberRentalRepositoryTests
         var suffix = Guid.NewGuid().ToString("N")[..10];
         var userId = $"member-rental-{suffix}";
         var now = DateTime.UtcNow;
-        var rentalDate = now.AddDays(-10);
+        var rentalDate = now.AddDays(-2);
         var governorate = new Governorate { Id = Guid.NewGuid(), Name = $"Member Gov {suffix}" };
         var area = new Area
         {

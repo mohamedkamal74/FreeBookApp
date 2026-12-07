@@ -504,6 +504,12 @@
   <data name="lbPaid" xml:space="preserve">
     <value>Paid</value>
   </data>
+  <data name="lbRejectionReason" xml:space="preserve">
+    <value>Rejection reason</value>
+  </data>
+  <data name="lbFine" xml:space="preserve">
+    <value>Fine</value>
+  </data>
   <data name="lbBookCount" xml:space="preserve">
     <value>Book Count</value>
   </data>
@@ -985,7 +991,7 @@
     <value>Please select at least one book copy</value>
   </data>
   <data name="msgRentalMaxCopies" xml:space="preserve">
-    <value>Maximum {0} copies allowed per rental</value>
+    <value>A member can hold at most {0} copies at a time</value>
   </data>
   <data name="msgRentalSubscriberUnavailable" xml:space="preserve">
     <value>Subscriber not found or blacklisted</value>
@@ -1119,6 +1125,9 @@
   <data name="lbApproved" xml:space="preserve">
     <value>Approved</value>
   </data>
+  <data name="lbRejected" xml:space="preserve">
+    <value>Rejected</value>
+  </data>
   <data name="lbCancelled" xml:space="preserve">
     <value>Cancelled</value>
   </data>
@@ -1151,6 +1160,21 @@
   </data>
   <data name="msgRentalMaxDurationReached" xml:space="preserve">
     <value>Rental has reached the maximum extension period</value>
+  </data>
+  <data name="msgRentalOverdue" xml:space="preserve">
+    <value>Overdue rentals cannot be extended. Return the copy first.</value>
+  </data>
+  <data name="msgRentalEndDateInvalid" xml:space="preserve">
+    <value>The new end date must be after the current end date.</value>
+  </data>
+  <data name="msgSubscriptionInvalidDate" xml:space="preserve">
+    <value>The subscription end date must be after its start date.</value>
+  </data>
+  <data name="msgSubscriptionSubscriberMissing" xml:space="preserve">
+    <value>Select a valid subscriber.</value>
+  </data>
+  <data name="msgRentalNoPenalty" xml:space="preserve">
+    <value>No penalty is due for this rental.</value>
   </data>
   <data name="msgRentalDeleted" xml:space="preserve">
     <value>Rental deleted successfully</value>

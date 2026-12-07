@@ -111,7 +111,11 @@
                                 }
                                 else if (request.Status == RentalRequestStatusDto.Rejected)
                                 {
-                                    <span class="badge badge-danger">@Localizer["lbReject"]</span>
+                                    <span class="badge badge-danger">@Localizer["lbRejected"]</span>
+                                    @if (!string.IsNullOrWhiteSpace(request.RejectionReason))
+                                    {
+                                        <div class="small text-muted">@request.RejectionReason</div>
+                                    }
                                 }
                                 else
                                 {

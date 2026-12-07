@@ -289,6 +289,9 @@ namespace FreeBook.Areas.Admin.Controllers
                     _localizer["msgRentalSubscriberUnlinked"].Value,
                 "ACTIVE_COPIES" => _localizer["msgRentalActiveCopies"].Value,
                 "MAX_DURATION_REACHED" => _localizer["msgRentalMaxDurationReached"].Value,
+                "INVALID_END_DATE" => _localizer["msgRentalEndDateInvalid"].Value,
+                "OVERDUE" => _localizer["msgRentalOverdue"].Value,
+                "NO_PENALTY" => _localizer["msgRentalNoPenalty"].Value,
                 "NOT_FOUND" => _localizer["msgRentalNotFound"].Value,
                 "USER_REQUIRED" => _localizer["msgOrderNotLinked"].Value,
                 _ => _localizer["msgRentalCreateFailed"].Value

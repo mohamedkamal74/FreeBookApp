@@ -1,4 +1,5 @@
 using System.Globalization;
+using FreeBook.Resources;
 using FreeBook.Services;
 using Infrastructure.Common;
 using Infrastructure.Common.Interfaces;
@@ -7,6 +8,7 @@ using Infrastructure.ViewModel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 
 namespace FreeBook.Areas.Admin.Controllers
 {
@@ -18,6 +20,7 @@ namespace FreeBook.Areas.Admin.Controllers
         private readonly IServiceRepository<SubscriberDto, SubscriberCommand> _serviceSubscriber;
         private readonly SubscriptionRenewalService _renewalService;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IStringLocalizer<ResourceWeb> _localizer;
         private IFlashMessageService Flash { get; }
 
         public SubscriptionsController(
@@ -25,12 +28,14 @@ namespace FreeBook.Areas.Admin.Controllers
             IServiceRepository<SubscriberDto, SubscriberCommand> serviceSubscriber,
             SubscriptionRenewalService renewalService,
             UserManager<ApplicationUser> userManager,
+            IStringLocalizer<ResourceWeb> localizer,
             IFlashMessageService flash)
         {
             _serviceSubscription = serviceSubscription;
             _serviceSubscriber = serviceSubscriber;
             _renewalService = renewalService;
             _userManager = userManager;
+            _localizer = localizer;
             Flash = flash;
         }
 
@@ -78,7 +83,7 @@ namespace FreeBook.Areas.Admin.Controllers
                 if (saveResult.IsSuccess)
                     Flash.Success(Resources.ResourceWeb.lbSave, Resources.ResourceWeb.lbMsgSavedOk);
                 else
-                    Flash.Error(Resources.ResourceWeb.lbNotSave, Resources.ResourceWeb.lbMsgNotSavedOk);
+                    Flash.Error(Resources.ResourceWeb.lbNotSave, LocalizeSaveError(saveResult.Error?.Code));
             }
             else
             {
@@ -97,7 +102,7 @@ namespace FreeBook.Areas.Admin.Controllers
                     if (saveResult.IsSuccess)
                         Flash.Success(Resources.ResourceWeb.lbUpdate, Resources.ResourceWeb.lbMsgUpdatedOk);
                     else
-                        Flash.Error(Resources.ResourceWeb.lbNotUpdate, Resources.ResourceWeb.lbMsgNotUpdatedOk);
+                        Flash.Error(Resources.ResourceWeb.lbNotUpdate, LocalizeSaveError(saveResult.Error?.Code));
                 }
             }
 
@@ -136,5 +141,13 @@ namespace FreeBook.Areas.Admin.Controllers
 
             return RedirectToAction(nameof(Subscriptions));
         }
+
+        private string LocalizeSaveError(string? code) => code switch
+        {
+            "INVALID_SUBSCRIBER" or "SUBSCRIBER_NOT_FOUND" =>
+                _localizer["msgSubscriptionSubscriberMissing"].Value,
+            "INVALID_DATE_RANGE" => _localizer["msgSubscriptionInvalidDate"].Value,
+            _ => Resources.ResourceWeb.lbMsgNotSavedOk
+        };
     }
 }

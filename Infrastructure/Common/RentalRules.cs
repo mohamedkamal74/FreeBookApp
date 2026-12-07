@@ -50,11 +50,17 @@ namespace Infrastructure.Common
                 : RentalRuleError.NoActiveSubscription;
         }
 
+        /// <param name="activeCopyCount">
+        /// Copies the subscriber still has on loan. The limit is cumulative: a member
+        /// cannot borrow more than <see cref="RentalsConfigurations.MaxAllowedCopies"/>
+        /// copies across all of their open rentals.
+        /// </param>
         public static RentalRuleResult BuildCommand(
             SubscriberDto? subscriber,
             IReadOnlyCollection<Guid> selectedCopyIds,
             IReadOnlyCollection<BookCopyDto> allCopies,
-            DateTime? nowUtc = null)
+            DateTime? nowUtc = null,
+            int activeCopyCount = 0)
         {
             var subscriberError = ValidateSubscriber(subscriber, nowUtc);
             if (subscriberError != RentalRuleError.None)
@@ -63,7 +69,9 @@ namespace Infrastructure.Common
             var copies = (selectedCopyIds ?? Array.Empty<Guid>()).Distinct().ToArray();
             if (copies.Length == 0)
                 return new RentalRuleResult(RentalRuleError.NoCopiesSelected, null);
-            if (copies.Length > (int)RentalsConfigurations.MaxAllowedCopies)
+
+            var activeCopies = Math.Max(0, activeCopyCount);
+            if (copies.Length + activeCopies > (int)RentalsConfigurations.MaxAllowedCopies)
                 return new RentalRuleResult(RentalRuleError.TooManyCopies, null);
 
             var available = (allCopies ?? Array.Empty<BookCopyDto>())

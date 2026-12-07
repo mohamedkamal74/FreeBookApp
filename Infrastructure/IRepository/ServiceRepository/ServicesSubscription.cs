@@ -84,8 +84,19 @@ namespace Infrastructure.IRepository.ServiceRepository
 
         public async Task<Result<bool>> SaveAsync(SubscriptionCommand command, Guid? id = null)
         {
+            if (command.SubscriberId == Guid.Empty)
+                return Result.Failure<bool>("INVALID_SUBSCRIBER", "Subscriber is required");
+
+            // A subscription that ends before it starts is never active, so reject
+            // it here instead of silently saving a row that behaves like an expired one.
+            if (command.EndDate <= command.StartDate)
+                return Result.Failure<bool>("INVALID_DATE_RANGE", "End date must be after the start date");
+
             try
             {
+                if (!await _context.Subscribers.AnyAsync(x => x.Id == command.SubscriberId))
+                    return Result.Failure<bool>("SUBSCRIBER_NOT_FOUND", "Subscriber not found");
+
                 if (id is null || id == Guid.Empty)
                 {
                     var subscription = new Subscription

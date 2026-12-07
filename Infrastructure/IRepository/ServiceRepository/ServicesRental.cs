@@ -293,10 +293,16 @@ namespace Infrastructure.IRepository.ServiceRepository
                     return Result.Failure<Guid>("BOOK_UNAVAILABLE", "One or more books are no longer available for rental");
                 }
 
+                var activeCopyCount = await _context.RentalCopies
+                    .CountAsync(x => x.ReturnDate == null &&
+                        x.Rental != null &&
+                        x.Rental.SubscriberId == subscriber.Id);
+
                 var rule = RentalRules.BuildCommand(
                     CrudMapping.ToDto(subscriber),
                     ids,
-                    copies.Select(CrudMapping.ToDto).ToList());
+                    copies.Select(CrudMapping.ToDto).ToList(),
+                    activeCopyCount: activeCopyCount);
                 if (!rule.IsSuccess)
                     return Result.Failure<Guid>($"RULE_{rule.Error}", rule.Error.ToString());
 
@@ -429,11 +435,13 @@ namespace Infrastructure.IRepository.ServiceRepository
                     return Result.Failure<bool>("COPY_NOT_FOUND", "Rental copy not found");
                 if (rentalCopy.ReturnDate.HasValue)
                     return Result.Failure<bool>("ALREADY_RETURNED", "Rental copy already returned");
+                if (rentalCopy.EndDate < DateTime.UtcNow)
+                    return Result.Failure<bool>("OVERDUE", "Overdue rentals cannot be extended; return the copy first");
 
                 var requested = requestedEndDateUtc?.ToUniversalTime()
                     ?? rentalCopy.EndDate.AddDays((int)RentalsConfigurations.RentalDuration);
-                if (requested <= rentalCopy.EndDate)
-                    requested = rentalCopy.EndDate.AddDays((int)RentalsConfigurations.RentalDuration);
+                if (requestedEndDateUtc.HasValue && requested <= rentalCopy.EndDate)
+                    return Result.Failure<bool>("INVALID_END_DATE", "The new end date must be after the current end date");
 
                 var capped = RentalRules.CapEndDate(rentalCopy.RentalDate, requested);
                 if (capped <= rentalCopy.EndDate)
@@ -476,9 +484,21 @@ namespace Infrastructure.IRepository.ServiceRepository
                 if (_context.Database.IsRelational())
                     transaction = await _context.Database.BeginTransactionAsync();
 
-                var rental = await _context.Rentals.FirstOrDefaultAsync(x => x.Id == rentalId);
+                var rental = await _context.Rentals
+                    .Include(x => x.RentalCopies)
+                    .FirstOrDefaultAsync(x => x.Id == rentalId);
                 if (rental is null)
                     return Result.Failure<bool>("NOT_FOUND", "Rental not found");
+
+                // A penalty can only be settled once every copy is back. Paying
+                // while a copy is still out would freeze the fine and let the
+                // member keep the book without further charges.
+                if (rental.RentalCopies.Any(x => x.ReturnDate == null))
+                    return Result.Failure<bool>("ACTIVE_COPIES", "Return all copies before paying the penalty");
+                if (rental.PenaltyPaid)
+                    return Result.Success(true);
+                if ((rental.TotalFine ?? 0) <= 0)
+                    return Result.Failure<bool>("NO_PENALTY", "No penalty is due for this rental");
 
                 rental.PenaltyPaid = true;
                 await _context.SaveChangesAsync();
@@ -529,6 +549,27 @@ namespace Infrastructure.IRepository.ServiceRepository
             {
                 _logger.LogError(ex, "Error getting overdue rentals");
                 return Result.Failure<List<RentalDto>>("GET_OVERDUE_ERROR", "Failed to get overdue rentals", ex.Message);
+            }
+        }
+
+        public async Task<Result<List<RentalDto>>> GetRentalsWithOutstandingFinesAsync()
+        {
+            try
+            {
+                var now = DateTime.UtcNow;
+                var rentals = await RentalsWithDetails()
+                    .Where(x => !x.PenaltyPaid &&
+                        x.RentalCopies.Any(rc =>
+                            (rc.ReturnDate == null && rc.EndDate < now) ||
+                            (rc.ReturnDate != null && rc.ReturnDate > rc.EndDate)))
+                    .OrderBy(x => x.StartDate)
+                    .ToListAsync();
+                return Result.Success(rentals.Select(CrudMapping.ToDto).ToList());
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting rentals with outstanding fines");
+                return Result.Failure<List<RentalDto>>("GET_OUTSTANDING_FINES_ERROR", "Failed to get rentals with outstanding fines", ex.Message);
             }
         }
 

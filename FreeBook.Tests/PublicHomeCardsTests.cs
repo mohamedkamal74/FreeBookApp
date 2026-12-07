@@ -107,6 +107,64 @@ public class PublicHomeCardsTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Contains("IsAvailableForRental", sql);
     }
 
+    [Fact]
+    public async Task PublicHomeQueries_ExcludeBooksWithoutAnAvailableCopy()
+    {
+        using var context = new FreeBookDbContext(new DbContextOptionsBuilder<FreeBookDbContext>()
+            .UseInMemoryDatabase($"PublicHomeAvailability_{Guid.NewGuid():N}")
+            .Options);
+
+        var author = new Author { Id = Guid.NewGuid(), Name = "Availability Author" };
+        var available = new Book
+        {
+            Id = Guid.NewGuid(),
+            Name = "Available Copy",
+            AuthorId = author.Id,
+            IsAvailableForRental = true
+        };
+        var rentedOut = new Book
+        {
+            Id = Guid.NewGuid(),
+            Name = "Rented Out",
+            AuthorId = author.Id,
+            IsAvailableForRental = true
+        };
+        var withoutCopies = new Book
+        {
+            Id = Guid.NewGuid(),
+            Name = "No Copies",
+            AuthorId = author.Id,
+            IsAvailableForRental = true
+        };
+
+        context.Authors.Add(author);
+        context.books.AddRange(available, rentedOut, withoutCopies);
+        context.BookCopies.AddRange(
+            new BookCopy
+            {
+                Id = Guid.NewGuid(),
+                BookId = available.Id,
+                EditionNumber = 1,
+                SerialNumber = 1,
+                IsAvailableForRental = true
+            },
+            new BookCopy
+            {
+                Id = Guid.NewGuid(),
+                BookId = rentedOut.Id,
+                EditionNumber = 1,
+                SerialNumber = 1,
+                IsAvailableForRental = false
+            });
+        await context.SaveChangesAsync();
+
+        var cards = await PublicHomeQueries.AvailableBooks(context).ToListAsync();
+
+        Assert.Contains(cards, card => card.BookId == available.Id);
+        Assert.DoesNotContain(cards, card => card.BookId == rentedOut.Id);
+        Assert.DoesNotContain(cards, card => card.BookId == withoutCopies.Id);
+    }
+
     private async Task<Guid> SeedBooksAsync()
     {
         using var scope = _factory.Services.CreateScope();
@@ -145,6 +203,15 @@ public class PublicHomeCardsTests : IClassFixture<CustomWebApplicationFactory>
                 IsAvailableForRental = true,
                 CurrentState = 0
             });
+
+        context.BookCopies.Add(new BookCopy
+        {
+            Id = Guid.NewGuid(),
+            BookId = publicBookId,
+            EditionNumber = 1,
+            SerialNumber = 1,
+            IsAvailableForRental = true
+        });
 
         await context.SaveChangesAsync();
         return publicBookId;

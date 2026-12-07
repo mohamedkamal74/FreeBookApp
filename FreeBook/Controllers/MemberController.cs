@@ -234,6 +234,8 @@ namespace FreeBook.Controllers
             "COPY_CHANGED" => _localizer["msgRentalCopyChanged"].Value,
             "STALE_REQUEST" => _localizer["msgRentalStaleRequest"].Value,
             "MAX_DURATION_REACHED" => _localizer["msgRentalMaxDurationReached"].Value,
+            "INVALID_END_DATE" => _localizer["msgRentalEndDateInvalid"].Value,
+            "OVERDUE" => _localizer["msgRentalOverdue"].Value,
             _ => _localizer["msgOrderFailed"].Value
         };
 
