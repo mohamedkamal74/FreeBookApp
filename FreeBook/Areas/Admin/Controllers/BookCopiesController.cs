@@ -1,6 +1,6 @@
-using Infrastructure.Common;
-using Infrastructure.Common.Interfaces;
-using Infrastructure.IRepository;
+using System;
+using System.Threading.Tasks;
+using FreeBook.Services.Application;
 using Infrastructure.ViewModel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,39 +11,28 @@ namespace FreeBook.Areas.Admin.Controllers
     [Authorize(Roles = "Admin")]
     public class BookCopiesController : Controller
     {
-        private readonly IBookCopyRepository _serviceBookCopy;
-        private readonly IServiceRepository<BookDto, BookCommand> _serviceBook;
-        private IFlashMessageService Flash { get; }
+        private readonly BookCopyAdminService _bookCopies;
+        private readonly FlashPresenter _feedback;
 
         public BookCopiesController(
-            IBookCopyRepository serviceBookCopy,
-            IServiceRepository<BookDto, BookCommand> serviceBook,
-            IFlashMessageService flash)
+            BookCopyAdminService bookCopies,
+            FlashPresenter feedback)
         {
-            _serviceBookCopy = serviceBookCopy;
-            _serviceBook = serviceBook;
-            Flash = flash;
+            _bookCopies = bookCopies;
+            _feedback = feedback;
         }
 
-        public async Task<IActionResult> BookCopies(BookCopyViewModel model, Guid? authorId = null, Guid? categoryId = null, string? filter = null)
-        {
-            var copiesResult = await _serviceBookCopy.GetFilteredAsync(authorId, categoryId, filter);
-            var booksResult = await _serviceBook.GetAllAsync();
-            return View(new BookCopyViewModel
-            {
-                BookCopies = copiesResult.IsSuccess ? copiesResult.Value ?? new List<BookCopyDto>() : new List<BookCopyDto>(),
-                Books = booksResult.IsSuccess ? booksResult.Value ?? new List<BookDto>() : new List<BookDto>(),
-                NewBookCopy = new NewBookCopy()
-            });
-        }
+        public async Task<IActionResult> BookCopies(
+            Guid? authorId = null,
+            Guid? categoryId = null,
+            string? filter = null) =>
+            View(await _bookCopies.GetPageAsync(authorId, categoryId, filter));
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteBookCopy(Guid Id)
         {
-            var result = await _serviceBookCopy.DeleteAsync(Id);
-            if (result.IsSuccess)
-                return RedirectToAction(nameof(BookCopies));
+            await _bookCopies.DeleteAsync(Id);
             return RedirectToAction(nameof(BookCopies));
         }
 
@@ -51,45 +40,28 @@ namespace FreeBook.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Save(BookCopyViewModel model)
         {
-            if (model.NewBookCopy.BookCopyId == null || model.NewBookCopy.BookCopyId == Guid.Empty.ToString())
+            var isUpdate = IsUpdate(model.NewBookCopy.BookCopyId);
+            var result = await _bookCopies.SaveAsync(model.NewBookCopy);
+
+            if (result.IsSuccess)
             {
-                // create
-                var command = new BookCopyCommand
-                {
-                    BookId = model.NewBookCopy.BookId,
-                    EditionNumber = model.NewBookCopy.EditionNumber,
-                    SerialNumber = model.NewBookCopy.SerialNumber,
-                    IsAvailableForRental = model.NewBookCopy.IsAvailableForRental
-                };
-                var saveResult = await _serviceBookCopy.SaveAsync(command);
-                if (saveResult.IsSuccess)
-                    Flash.Success(Resources.ResourceWeb.lbSave, Resources.ResourceWeb.lbMsgSavedOk);
-                else
-                    Flash.Error(Resources.ResourceWeb.lbNotSave, Resources.ResourceWeb.lbMsgNotSavedOk);
+                var created = result.Value;
+                _feedback.Success(
+                    created ? "lbSave" : "lbUpdate",
+                    created ? "lbMsgSavedOk" : "lbMsgUpdatedOk");
             }
             else
             {
-                // update
-                var existingResult = await _serviceBookCopy.FindByIdAsync(Guid.Parse(model.NewBookCopy.BookCopyId));
-                if (existingResult.IsSuccess && existingResult.Value is not null)
-                {
-                    var command = new BookCopyCommand
-                    {
-                        Id = existingResult.Value.Id,
-                        BookId = model.NewBookCopy.BookId,
-                        EditionNumber = model.NewBookCopy.EditionNumber,
-                        SerialNumber = model.NewBookCopy.SerialNumber,
-                        IsAvailableForRental = model.NewBookCopy.IsAvailableForRental
-                    };
-                    var saveResult = await _serviceBookCopy.SaveAsync(command, existingResult.Value.Id);
-                    if (saveResult.IsSuccess)
-                        Flash.Success(Resources.ResourceWeb.lbUpdate, Resources.ResourceWeb.lbMsgUpdatedOk);
-                    else
-                        Flash.Error(Resources.ResourceWeb.lbNotUpdate, Resources.ResourceWeb.lbMsgNotUpdatedOk);
-                }
+                _feedback.Failure(
+                    result,
+                    isUpdate ? "lbNotUpdate" : "lbNotSave",
+                    isUpdate ? "lbMsgNotUpdatedOk" : "lbMsgNotSavedOk");
             }
 
             return RedirectToAction(nameof(BookCopies));
         }
+
+        private static bool IsUpdate(string? id) =>
+            !string.IsNullOrWhiteSpace(id) && id != Guid.Empty.ToString();
     }
 }

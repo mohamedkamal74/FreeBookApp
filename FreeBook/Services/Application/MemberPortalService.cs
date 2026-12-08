@@ -1,0 +1,171 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading.Tasks;
+using FreeBook.Services;
+using Infrastructure.Common;
+using Infrastructure.Common.Configuration;
+using Infrastructure.IRepository;
+using Infrastructure.ViewModel;
+using Microsoft.Extensions.Options;
+
+namespace FreeBook.Services.Application
+{
+    /// <summary>
+    /// Self-service use cases for the signed-in member. Every operation is scoped to
+    /// the Identity user id supplied by the controller; repositories still enforce
+    /// the membership link.
+    /// </summary>
+    public sealed class MemberPortalService
+    {
+        private const string DateFormat = "yyyy-MM-dd";
+
+        private readonly IPublicHomeQueryService _publicHomeQueries;
+        private readonly IRentalRequestRepository _rentalRequests;
+        private readonly IRentalRepository _rentals;
+        private readonly ISubscriptionRepository _subscriptions;
+        private readonly IServiceRepository<SubscriberDto, SubscriberCommand> _subscribers;
+        private readonly SubscriptionRenewalService _renewalService;
+        private readonly SubscriptionSettings _settings;
+
+        public MemberPortalService(
+            IPublicHomeQueryService publicHomeQueries,
+            IRentalRequestRepository rentalRequests,
+            IRentalRepository rentals,
+            ISubscriptionRepository subscriptions,
+            IServiceRepository<SubscriberDto, SubscriberCommand> subscribers,
+            SubscriptionRenewalService renewalService,
+            IOptions<SubscriptionSettings> settings)
+        {
+            _publicHomeQueries = publicHomeQueries;
+            _rentalRequests = rentalRequests;
+            _rentals = rentals;
+            _subscriptions = subscriptions;
+            _subscribers = subscribers;
+            _renewalService = renewalService;
+            _settings = settings.Value;
+        }
+
+        public async Task<MemberOrdersViewModel> GetOrdersAsync(string userId, Guid? selectedBookId)
+        {
+            var booksResult = await _publicHomeQueries.GetAvailableBooksAsync(24);
+            var requestsResult = await _rentalRequests.GetByApplicationUserIdAsync(userId);
+
+            return new MemberOrdersViewModel
+            {
+                AvailableBooks = booksResult.IsSuccess
+                    ? booksResult.Value ?? new List<AvailableBookCardDto>()
+                    : new List<AvailableBookCardDto>(),
+                Requests = requestsResult.IsSuccess
+                    ? requestsResult.Value ?? new List<RentalRequestDto>()
+                    : new List<RentalRequestDto>(),
+                SelectedBookId = selectedBookId
+            };
+        }
+
+        public async Task<Result> RequestBookAsync(string userId, MemberOrderCommand command)
+        {
+            if (command is null || command.BookId == Guid.Empty)
+                return Result.Failure(ErrorCodes.BookNotFound, "Book not found");
+
+            return await _rentalRequests.CreateForUserAsync(
+                userId,
+                command.BookId,
+                command.BookCopyId);
+        }
+
+        public async Task<Result> CancelRequestAsync(string userId, MemberRequestAction command)
+        {
+            if (command is null || command.RequestId == Guid.Empty)
+                return Result.Failure(ErrorCodes.InvalidRequest, "Rental request not found");
+
+            return await _rentalRequests.CancelAsync(command.RequestId, userId);
+        }
+
+        public async Task<MemberRentalsViewModel> GetRentalsAsync(string userId)
+        {
+            var result = await _rentals.GetByApplicationUserIdAsync(userId);
+            return new MemberRentalsViewModel
+            {
+                Rentals = result.IsSuccess
+                    ? result.Value ?? new List<RentalDto>()
+                    : new List<RentalDto>()
+            };
+        }
+
+        public async Task<Result> ReturnCopyAsync(string userId, MemberRentalAction command) =>
+            await _rentals.ReturnCopyForUserAsync(
+                command.RentalId,
+                command.BookCopyId,
+                userId);
+
+        public async Task<Result> ExtendCopyAsync(string userId, MemberRentalAction command)
+        {
+            DateTime? requestedEndDate = null;
+            if (!string.IsNullOrWhiteSpace(command.NewEndDate))
+            {
+                if (!DateTime.TryParseExact(
+                        command.NewEndDate,
+                        DateFormat,
+                        CultureInfo.InvariantCulture,
+                        DateTimeStyles.None,
+                        out var parsedDate))
+                {
+                    return Result.Failure(ErrorCodes.InvalidDateFormat, "Invalid end date");
+                }
+
+                requestedEndDate = DateTime.SpecifyKind(
+                    parsedDate.Date.AddDays(1).AddTicks(-1),
+                    DateTimeKind.Utc);
+            }
+
+            return await _rentals.ExtendCopyForUserAsync(
+                command.RentalId,
+                command.BookCopyId,
+                userId,
+                requestedEndDate);
+        }
+
+        public async Task<Result<MemberSubscriptionsViewModel>> GetSubscriptionsAsync(string userId)
+        {
+            var subscriber = await FindSubscriberAsync(userId);
+            if (subscriber is null)
+                return Result.Failure<MemberSubscriptionsViewModel>(
+                    ErrorCodes.SubscriberNotLinked,
+                    "User is not linked to a subscriber");
+
+            var subscriptionsResult = await _subscriptions.GetBySubscriberAsync(subscriber.Id);
+            return Result.Success(new MemberSubscriptionsViewModel
+            {
+                Subscriptions = subscriptionsResult.IsSuccess
+                    ? subscriptionsResult.Value ?? new List<SubscriptionDto>()
+                    : new List<SubscriptionDto>(),
+                Subscriber = subscriber,
+                RenewalPeriodDays = _settings.RenewalPeriodDays > 0
+                    ? _settings.RenewalPeriodDays
+                    : 30
+            });
+        }
+
+        public async Task<Result<SubscriptionDto>> RenewAsync(string userId, string? culture)
+        {
+            var subscriber = await FindSubscriberAsync(userId);
+            if (subscriber is null)
+                return Result.Failure<SubscriptionDto>(
+                    ErrorCodes.SubscriberNotLinked,
+                    "User is not linked to a subscriber");
+
+            return await _renewalService.RenewAsync(subscriber.Id, userId, culture);
+        }
+
+        private async Task<SubscriberDto?> FindSubscriberAsync(string userId)
+        {
+            var result = await _subscribers.GetAllAsync();
+            return result.IsSuccess
+                ? (result.Value ?? new List<SubscriberDto>())
+                    .FirstOrDefault(s => s.ApplicationUserId == userId)
+                : null;
+        }
+    }
+}

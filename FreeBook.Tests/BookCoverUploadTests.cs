@@ -1,5 +1,6 @@
 using FreeBook.Areas.Admin.Controllers;
 using FreeBook.Resources;
+using FreeBook.Services.Application;
 using Infrastructure.Common;
 using Infrastructure.Common.Interfaces;
 using Infrastructure.IRepository;
@@ -226,14 +227,17 @@ public class BookCoverUploadTests
         localizer.Setup(x => x[It.IsAny<string>()])
             .Returns((string key) => new LocalizedString(key, key));
 
-        return new BooksController(
+        var service = new BookAdminService(
             books.Object,
             Mock.Of<IServiceRepository<AuthorDto, AuthorCommand>>(),
             Mock.Of<IServiceRepository<CategoryDto, CategoryCommand>>(),
             Mock.Of<IServiceRepository<SubCategoryDto, SubCategoryCommand>>(),
-            images.Object,
-            localizer.Object,
-            flash.Object)
+            images.Object);
+
+        return new BooksController(
+            service,
+            new BookErrorMessageLocalizer(localizer.Object),
+            new FlashPresenter(flash.Object, localizer.Object))
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
