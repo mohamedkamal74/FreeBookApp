@@ -1,9 +1,8 @@
 using System.Globalization;
 using System.Threading.Tasks;
 using Domin.Entity;
-using FreeBook.Resources;
 using FreeBook.Services.Application;
-using Infrastructure.Common.Interfaces;
+using Infrastructure.Common;
 using Infrastructure.IRepository;
 using Infrastructure.ViewModel;
 using Microsoft.AspNetCore.Authentication.Google;
@@ -11,7 +10,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.Extensions.Localization;
 
 namespace FreeBook.Areas.Admin.Controllers
 {
@@ -26,8 +24,6 @@ namespace FreeBook.Areas.Admin.Controllers
         private readonly FlashPresenter _feedback;
         private readonly IAccountQueryService _accountQueries;
         private readonly UserManager<ApplicationUser> _userManager;
-        private readonly IStringLocalizer<ResourceWeb> _localizer;
-        private IFlashMessageService Flash { get; }
 
         public AccountsController(
             UserManagementService users,
@@ -36,9 +32,7 @@ namespace FreeBook.Areas.Admin.Controllers
             AccountErrorMessageLocalizer messages,
             FlashPresenter feedback,
             IAccountQueryService accountQueries,
-            UserManager<ApplicationUser> userManager,
-            IStringLocalizer<ResourceWeb> localizer,
-            IFlashMessageService flash)
+            UserManager<ApplicationUser> userManager)
         {
             _users = users;
             _roles = roles;
@@ -47,8 +41,6 @@ namespace FreeBook.Areas.Admin.Controllers
             _feedback = feedback;
             _accountQueries = accountQueries;
             _userManager = userManager;
-            _localizer = localizer;
-            Flash = flash;
         }
 
         [Authorize(Roles = "Admin")]
@@ -210,18 +202,12 @@ namespace FreeBook.Areas.Admin.Controllers
                 model.CurrentPassword!,
                 model.NewPassword!);
 
-            if (result.IsSuccess)
-            {
-                Flash.Success(
-                    _localizer["lbSave"].Value,
-                    _localizer["lbMsgSaveChangePassword"].Value);
-            }
-            else
-            {
-                Flash.Error(
-                    _localizer["lbNotSave"].Value,
-                    _localizer["lbMsgNotSaveChangePassword"].Value);
-            }
+            _feedback.Report(
+                result,
+                "lbSave",
+                "lbMsgSaveChangePassword",
+                "lbNotSave",
+                "lbMsgNotSaveChangePassword");
 
             return RedirectToAction(nameof(ChangePassword));
         }
@@ -293,9 +279,7 @@ namespace FreeBook.Areas.Admin.Controllers
                     },
                     Request.Scheme) ?? string.Empty);
 
-            Flash.Success(
-                _localizer["lbSendResetLink"].Value,
-                _localizer["msgResetLinkSent"].Value);
+            _feedback.Success("lbSendResetLink", "msgResetLinkSent");
             return RedirectToAction(nameof(ForgotPassword));
         }
 
@@ -305,9 +289,7 @@ namespace FreeBook.Areas.Admin.Controllers
         {
             if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(code))
             {
-                Flash.Error(
-                    _localizer["lbNotSave"].Value,
-                    _localizer["msgPasswordResetError"].Value);
+                _feedback.Failure(Result.Failure("INVALID_REQUEST", "Missing parameters"), "lbNotSave", "msgPasswordResetError");
                 return RedirectToAction(nameof(ForgotPassword));
             }
 
@@ -330,13 +312,11 @@ namespace FreeBook.Areas.Admin.Controllers
 
             if (result.IsSuccess)
             {
-                Flash.Success(
-                    _localizer["lbSave"].Value,
-                    _localizer["msgPasswordResetSuccess"].Value);
+                _feedback.Success("lbSave", "msgPasswordResetSuccess");
                 return RedirectToAction(nameof(Login), "Accounts", new { area = "Admin" });
             }
 
-            ModelState.AddModelError(string.Empty, _localizer["msgPasswordResetError"].Value);
+            _feedback.Failure(result, "lbNotSave", "msgPasswordResetError");
             return View(model);
         }
 
@@ -365,9 +345,10 @@ namespace FreeBook.Areas.Admin.Controllers
             var outcome = await _auth.CompleteExternalLoginAsync(returnUrl);
             if (!outcome.IsSuccess || outcome.User is null)
             {
-                Flash.Error(
-                    _localizer["lbNotSave"].Value,
-                    _localizer[outcome.ErrorKey ?? "msgExternalLoginFailed"].Value);
+                _feedback.Failure(
+                    Result.Failure(outcome.ErrorKey ?? "EXTERNAL_LOGIN_FAILED", "External login failed"),
+                    "lbNotSave",
+                    outcome.ErrorKey ?? "msgExternalLoginFailed");
                 return RedirectToAction(nameof(Login));
             }
 
