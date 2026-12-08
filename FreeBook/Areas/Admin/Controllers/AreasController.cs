@@ -1,11 +1,7 @@
-using FreeBook.Resources;
-using Infrastructure.Common;
-using Infrastructure.Common.Interfaces;
-using Infrastructure.IRepository;
+using FreeBook.Services.Application;
 using Infrastructure.ViewModel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Localization;
 
 namespace FreeBook.Areas.Admin.Controllers
 {
@@ -13,43 +9,24 @@ namespace FreeBook.Areas.Admin.Controllers
     [Authorize(Roles = "Admin")]
     public class AreasController : Controller
     {
-        private readonly IServiceRepository<AreaDto, AreaCommand> _serviceArea;
-        private readonly IServiceRepository<GovernorateDto, GovernorateCommand> _serviceGovernorate;
-        private readonly IStringLocalizer<ResourceWeb> _localizer;
-        private IFlashMessageService Flash { get; }
+        private readonly AreaAdminService _areaAdmin;
 
-        public AreasController(
-            IServiceRepository<AreaDto, AreaCommand> serviceArea,
-            IServiceRepository<GovernorateDto, GovernorateCommand> serviceGovernorate,
-            IStringLocalizer<ResourceWeb> localizer,
-            IFlashMessageService flash)
+        public AreasController(AreaAdminService areaAdmin)
         {
-            _serviceArea = serviceArea;
-            _serviceGovernorate = serviceGovernorate;
-            _localizer = localizer;
-            Flash = flash;
+            _areaAdmin = areaAdmin;
         }
 
         public async Task<IActionResult> Areas(AreaViewModel model)
         {
-            var areasResult = await _serviceArea.GetAllAsync();
-            var govResult = await _serviceGovernorate.GetAllAsync();
-            return View(new AreaViewModel
-            {
-                Areas = areasResult.IsSuccess ? areasResult.Value ?? new List<AreaDto>() : new List<AreaDto>(),
-                Governorates = govResult.IsSuccess ? govResult.Value ?? new List<GovernorateDto>() : new List<GovernorateDto>(),
-                NewArea = new NewArea()
-            });
+            var viewModel = await _areaAdmin.GetPageAsync();
+            return View(viewModel);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteArea(Guid Id)
         {
-            var result = await _serviceArea.DeleteAsync(Id);
-            if (result.IsSuccess)
-                return RedirectToAction(nameof(Areas));
-            Flash.Error(Resources.ResourceWeb.lbNotSave, result.Error?.Message ?? _localizer["msgAreaHasSubscribers"]);
+            var result = await _areaAdmin.DeleteAsync(Id);
             return RedirectToAction(nameof(Areas));
         }
 
@@ -57,39 +34,7 @@ namespace FreeBook.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Save(AreaViewModel model)
         {
-            if (model.NewArea.AreaId == null || model.NewArea.AreaId == Guid.Empty.ToString())
-            {
-                // create
-                var command = new AreaCommand
-                {
-                    Name = model.NewArea.Name,
-                    GovernorateId = model.NewArea.GovernorateId
-                };
-                var saveResult = await _serviceArea.SaveAsync(command);
-                if (saveResult.IsSuccess)
-                    Flash.Success(Resources.ResourceWeb.lbSave, Resources.ResourceWeb.lbMsgSavedOk);
-                else
-                    Flash.Error(Resources.ResourceWeb.lbNotSave, Resources.ResourceWeb.lbMsgNotSavedOk);
-            }
-            else
-            {
-                // update
-                var existingResult = await _serviceArea.FindByIdAsync(Guid.Parse(model.NewArea.AreaId));
-                if (existingResult.IsSuccess && existingResult.Value is not null)
-                {
-                    var command = new AreaCommand
-                    {
-                        Name = model.NewArea.Name,
-                        GovernorateId = model.NewArea.GovernorateId
-                    };
-                    var saveResult = await _serviceArea.SaveAsync(command, existingResult.Value.Id);
-                    if (saveResult.IsSuccess)
-                        Flash.Success(Resources.ResourceWeb.lbUpdate, Resources.ResourceWeb.lbMsgUpdatedOk);
-                    else
-                        Flash.Error(Resources.ResourceWeb.lbNotUpdate, Resources.ResourceWeb.lbMsgNotUpdatedOk);
-                }
-            }
-
+            await _areaAdmin.SaveAsync(model);
             return RedirectToAction(nameof(Areas));
         }
     }
