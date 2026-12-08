@@ -1,8 +1,4 @@
-using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
-using Infrastructure.Common;
-using Infrastructure.IRepository;
+using FreeBook.Services.Application;
 using Infrastructure.ViewModel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,30 +9,25 @@ namespace FreeBook.Areas.Admin.Controllers
     [Authorize(Roles = "Admin")]
     public class NotificationsController : Controller
     {
-        private readonly INotificationRepository _notifications;
+        private readonly NotificationAdminService _notificationAdmin;
 
-        public NotificationsController(INotificationRepository notifications)
+        public NotificationsController(NotificationAdminService notificationAdmin)
         {
-            _notifications = notifications;
+            _notificationAdmin = notificationAdmin;
         }
 
         [HttpGet]
         public async Task<IActionResult> Index()
         {
-            var result = await _notifications.GetRecentAsync(100);
-            if (!result.IsSuccess)
-            {
-                TempData["NotificationError"] = result.Error?.Message;
-                return View(new List<NotificationDto>());
-            }
-            return View(result.Value ?? new List<NotificationDto>());
+            var model = await _notificationAdmin.GetRecentAsync(100);
+            return View(model);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> MarkRead(Guid id)
         {
-            await _notifications.MarkReadAsync(id);
+            await _notificationAdmin.MarkReadAsync(id);
             return RedirectToAction(nameof(Index));
         }
 
@@ -44,7 +35,7 @@ namespace FreeBook.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> MarkAllRead()
         {
-            await _notifications.MarkAllReadAsync();
+            await _notificationAdmin.MarkAllReadAsync();
             return RedirectToAction(nameof(Index));
         }
 
@@ -52,7 +43,7 @@ namespace FreeBook.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteRead()
         {
-            await _notifications.DeleteReadAsync();
+            await _notificationAdmin.DeleteReadAsync();
             return RedirectToAction(nameof(Index));
         }
     }

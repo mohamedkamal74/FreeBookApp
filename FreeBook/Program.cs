@@ -174,6 +174,7 @@ try
     builder.Services.AddScoped<FreeBook.Services.Application.AuthorAdminService>();
     builder.Services.AddScoped<FreeBook.Services.Application.GovernorateAdminService>();
     builder.Services.AddScoped<FreeBook.Services.Application.AreaAdminService>();
+    builder.Services.AddScoped<FreeBook.Services.Application.NotificationAdminService>();
     builder.Services.AddScoped<IAccountQueryService, ServicesAccount>();
     builder.Services.AddScoped<IDashboardRepository, ServicesDashboard>();
     builder.Services.AddScoped<IReportRepository, ServicesReports>();
