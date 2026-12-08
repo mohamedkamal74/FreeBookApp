@@ -36,7 +36,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting all active authors");
-                return Result.Failure<List<AuthorDto>>("GET_ALL_ERROR", "Failed to get authors", ex.Message);
+                return Result.Failure<List<AuthorDto>>(ErrorCodes.GetAllError, "Failed to get authors", ex.Message);
             }
         }
 
@@ -52,7 +52,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error finding author by name {Name}", name);
-                return Result.Failure<AuthorDto?>("FIND_ERROR", "Failed to find author", ex.Message);
+                return Result.Failure<AuthorDto?>(ErrorCodes.FindError, "Failed to find author", ex.Message);
             }
         }
 
@@ -63,7 +63,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 var author = await _context.Authors
                     .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted);
                 if (author is null)
-                    return Result.Failure<bool>("NOT_FOUND", $"Author with id {id} not found");
+                    return Result.Failure<bool>(ErrorCodes.NotFound, $"Author with id {id} not found");
 
                 author.IsDeleted = true;
                 _context.Authors.Update(author);
@@ -73,7 +73,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting author {Id}", id);
-                return Result.Failure<bool>("DELETE_ERROR", "Failed to delete author", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.DeleteError, "Failed to delete author", ex.Message);
             }
         }
 
@@ -93,7 +93,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error finding author by id {Id}", id);
-                return Result.Failure<AuthorDto?>("FIND_ERROR", "Failed to find author", ex.Message);
+                return Result.Failure<AuthorDto?>(ErrorCodes.FindError, "Failed to find author", ex.Message);
             }
         }
 
@@ -110,7 +110,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting all authors");
-                return Result.Failure<List<AuthorDto>>("GET_ALL_ERROR", "Failed to get authors", ex.Message);
+                return Result.Failure<List<AuthorDto>>(ErrorCodes.GetAllError, "Failed to get authors", ex.Message);
             }
         }
 
@@ -133,7 +133,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     var author = await _context.Authors
                         .FirstOrDefaultAsync(x => x.Id == id.Value && !x.IsDeleted);
                     if (author is null)
-                        return Result.Failure<bool>("NOT_FOUND", $"Author with id {id} not found");
+                        return Result.Failure<bool>(ErrorCodes.NotFound, $"Author with id {id} not found");
 
                     author.Name = command.Name;
                     author.LastUpdatedOn = DateTime.UtcNow;
@@ -146,7 +146,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error saving author {Id}", id);
-                return Result.Failure<bool>("SAVE_ERROR", "Failed to save author", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.SaveError, "Failed to save author", ex.Message);
             }
         }
     }

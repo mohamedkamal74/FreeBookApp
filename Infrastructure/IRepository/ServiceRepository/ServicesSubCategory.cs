@@ -36,7 +36,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting all subcategories");
-                return Result.Failure<List<SubCategoryDto>>("GET_ALL_ERROR", "Failed to get subcategories", ex.Message);
+                return Result.Failure<List<SubCategoryDto>>(ErrorCodes.GetAllError, "Failed to get subcategories", ex.Message);
             }
         }
 
@@ -51,7 +51,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error finding subcategory {Id}", id);
-                return Result.Failure<SubCategoryDto?>("FIND_ERROR", "Failed to find subcategory", ex.Message);
+                return Result.Failure<SubCategoryDto?>(ErrorCodes.FindError, "Failed to find subcategory", ex.Message);
             }
         }
 
@@ -67,7 +67,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error finding subcategory by name {Name}", name);
-                return Result.Failure<SubCategoryDto?>("FIND_ERROR", "Failed to find subcategory", ex.Message);
+                return Result.Failure<SubCategoryDto?>(ErrorCodes.FindError, "Failed to find subcategory", ex.Message);
             }
         }
 
@@ -91,7 +91,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     var subCategory = await _context.Subcategories
                         .FirstOrDefaultAsync(x => x.Id == id.Value && x.Currentstate > 0);
                     if (subCategory is null)
-                        return Result.Failure<bool>("NOT_FOUND", $"Subcategory with id {id} not found");
+                        return Result.Failure<bool>(ErrorCodes.NotFound, $"Subcategory with id {id} not found");
 
                     subCategory.Name = command.Name;
                     subCategory.CategoryId = command.CategoryId;
@@ -105,7 +105,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error saving subcategory {Id}", id);
-                return Result.Failure<bool>("SAVE_ERROR", "Failed to save subcategory", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.SaveError, "Failed to save subcategory", ex.Message);
             }
         }
 
@@ -116,7 +116,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 var subCategory = await _context.Subcategories
                     .FirstOrDefaultAsync(x => x.Id == id && x.Currentstate > 0);
                 if (subCategory is null)
-                    return Result.Failure<bool>("NOT_FOUND", $"Subcategory with id {id} not found");
+                    return Result.Failure<bool>(ErrorCodes.NotFound, $"Subcategory with id {id} not found");
 
                 subCategory.Currentstate = (int)Helper.ECurrentState.Delete;
                 _context.Subcategories.Update(subCategory);
@@ -126,7 +126,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting subcategory {Id}", id);
-                return Result.Failure<bool>("DELETE_ERROR", "Failed to delete subcategory", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.DeleteError, "Failed to delete subcategory", ex.Message);
             }
         }
     }

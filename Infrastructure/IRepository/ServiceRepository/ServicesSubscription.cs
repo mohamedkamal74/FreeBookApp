@@ -30,7 +30,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 var subscription = await _context.Subscriptions
                     .FirstOrDefaultAsync(x => x.Id == id);
                 if (subscription is null)
-                    return Result.Failure<bool>("NOT_FOUND", $"Subscription with id {id} not found");
+                    return Result.Failure<bool>(ErrorCodes.NotFound, $"Subscription with id {id} not found");
 
                 _context.Subscriptions.Remove(subscription);
                 await _context.SaveChangesAsync();
@@ -39,7 +39,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting subscription {Id}", id);
-                return Result.Failure<bool>("DELETE_ERROR", "Failed to delete subscription", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.DeleteError, "Failed to delete subscription", ex.Message);
             }
         }
 
@@ -61,7 +61,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error finding subscription by id {Id}", id);
-                return Result.Failure<SubscriptionDto?>("FIND_ERROR", "Failed to find subscription", ex.Message);
+                return Result.Failure<SubscriptionDto?>(ErrorCodes.FindError, "Failed to find subscription", ex.Message);
             }
         }
 
@@ -78,24 +78,24 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting all subscriptions");
-                return Result.Failure<List<SubscriptionDto>>("GET_ALL_ERROR", "Failed to get subscriptions", ex.Message);
+                return Result.Failure<List<SubscriptionDto>>(ErrorCodes.GetAllError, "Failed to get subscriptions", ex.Message);
             }
         }
 
         public async Task<Result<bool>> SaveAsync(SubscriptionCommand command, Guid? id = null)
         {
             if (command.SubscriberId == Guid.Empty)
-                return Result.Failure<bool>("INVALID_SUBSCRIBER", "Subscriber is required");
+                return Result.Failure<bool>(ErrorCodes.InvalidSubscriber, "Subscriber is required");
 
             // A subscription that ends before it starts is never active, so reject
             // it here instead of silently saving a row that behaves like an expired one.
             if (command.EndDate <= command.StartDate)
-                return Result.Failure<bool>("INVALID_DATE_RANGE", "End date must be after the start date");
+                return Result.Failure<bool>(ErrorCodes.InvalidDateRange, "End date must be after the start date");
 
             try
             {
                 if (!await _context.Subscribers.AnyAsync(x => x.Id == command.SubscriberId))
-                    return Result.Failure<bool>("SUBSCRIBER_NOT_FOUND", "Subscriber not found");
+                    return Result.Failure<bool>(ErrorCodes.SubscriberNotFound, "Subscriber not found");
 
                 if (id is null || id == Guid.Empty)
                 {
@@ -115,7 +115,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     var subscription = await _context.Subscriptions
                         .FirstOrDefaultAsync(x => x.Id == id.Value);
                     if (subscription is null)
-                        return Result.Failure<bool>("NOT_FOUND", $"Subscription with id {id} not found");
+                        return Result.Failure<bool>(ErrorCodes.NotFound, $"Subscription with id {id} not found");
 
                     subscription.SubscriberId = command.SubscriberId;
                     subscription.StartDate = command.StartDate;
@@ -130,7 +130,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error saving subscription {Id}", id);
-                return Result.Failure<bool>("SAVE_ERROR", "Failed to save subscription", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.SaveError, "Failed to save subscription", ex.Message);
             }
         }
 
@@ -163,7 +163,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting subscriptions for subscriber {SubscriberId}", subscriberId);
-                return Result.Failure<List<SubscriptionDto>>("GET_BY_SUBSCRIBER_ERROR", "Failed to get subscriptions", ex.Message);
+                return Result.Failure<List<SubscriptionDto>>(ErrorCodes.GetBySubscriberError, "Failed to get subscriptions", ex.Message);
             }
         }
 
@@ -182,7 +182,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting active subscriptions");
-                return Result.Failure<List<SubscriptionDto>>("GET_ACTIVE_ERROR", "Failed to get active subscriptions", ex.Message);
+                return Result.Failure<List<SubscriptionDto>>(ErrorCodes.GetActiveError, "Failed to get active subscriptions", ex.Message);
             }
         }
 
@@ -202,23 +202,23 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting expiring subscriptions for {Days} days", days);
-                return Result.Failure<List<SubscriptionDto>>("GET_EXPIRING_ERROR", "Failed to get expiring subscriptions", ex.Message);
+                return Result.Failure<List<SubscriptionDto>>(ErrorCodes.GetExpiringError, "Failed to get expiring subscriptions", ex.Message);
             }
         }
 
         public async Task<Result<SubscriptionDto>> RenewAsync(Guid subscriberId, string createdById, int periodDays, decimal amount, string currency = "USD", string provider = "Manual")
         {
             if (subscriberId == Guid.Empty)
-                return Result.Failure<SubscriptionDto>("INVALID_SUBSCRIBER", "Subscriber is required");
+                return Result.Failure<SubscriptionDto>(ErrorCodes.InvalidSubscriber, "Subscriber is required");
 
             if (periodDays <= 0)
-                return Result.Failure<SubscriptionDto>("INVALID_PERIOD", "Renewal period must be positive");
+                return Result.Failure<SubscriptionDto>(ErrorCodes.InvalidPeriod, "Renewal period must be positive");
 
             if (amount < 0)
-                return Result.Failure<SubscriptionDto>("INVALID_AMOUNT", "Amount cannot be negative");
+                return Result.Failure<SubscriptionDto>(ErrorCodes.InvalidAmount, "Amount cannot be negative");
 
             if (string.IsNullOrWhiteSpace(createdById))
-                return Result.Failure<SubscriptionDto>("INVALID_CREATED_BY", "CreatedById is required");
+                return Result.Failure<SubscriptionDto>(ErrorCodes.InvalidCreatedBy, "CreatedById is required");
 
             try
             {
@@ -226,7 +226,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     .FirstOrDefaultAsync(s => s.Id == subscriberId);
 
                 if (subscriber is null)
-                    return Result.Failure<SubscriptionDto>("SUBSCRIBER_NOT_FOUND", "Subscriber not found");
+                    return Result.Failure<SubscriptionDto>(ErrorCodes.SubscriberNotFound, "Subscriber not found");
 
                 // Find the latest subscription for this subscriber (by EndDate desc)
                 var latestSubscription = await _context.Subscriptions
@@ -279,12 +279,12 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (DbUpdateConcurrencyException ex)
             {
                 _logger.LogWarning(ex, "Concurrent renewal rejected for subscriber {SubscriberId}", subscriberId);
-                return Result.Failure<SubscriptionDto>("STALE_REQUEST", "Subscription was renewed by another request");
+                return Result.Failure<SubscriptionDto>(ErrorCodes.StaleRequest, "Subscription was renewed by another request");
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error renewing subscription for subscriber {SubscriberId}", subscriberId);
-                return Result.Failure<SubscriptionDto>("RENEWAL_ERROR", "Failed to renew subscription", ex.Message);
+                return Result.Failure<SubscriptionDto>(ErrorCodes.RenewalError, "Failed to renew subscription", ex.Message);
             }
         }
     }

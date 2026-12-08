@@ -30,7 +30,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 var subscriber = await _context.Subscribers
                     .FirstOrDefaultAsync(x => x.Id == id);
                 if (subscriber is null)
-                    return Result.Failure<bool>("NOT_FOUND", $"Subscriber with id {id} not found");
+                    return Result.Failure<bool>(ErrorCodes.NotFound, $"Subscriber with id {id} not found");
 
                 _context.Subscribers.Remove(subscriber);
                 await _context.SaveChangesAsync();
@@ -39,7 +39,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting subscriber {Id}", id);
-                return Result.Failure<bool>("DELETE_ERROR", "Failed to delete subscriber", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.DeleteError, "Failed to delete subscriber", ex.Message);
             }
         }
 
@@ -58,7 +58,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error finding subscriber by name {Name}", name);
-                return Result.Failure<SubscriberDto?>("FIND_ERROR", "Failed to find subscriber", ex.Message);
+                return Result.Failure<SubscriberDto?>(ErrorCodes.FindError, "Failed to find subscriber", ex.Message);
             }
         }
 
@@ -77,7 +77,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error finding subscriber by id {Id}", id);
-                return Result.Failure<SubscriberDto?>("FIND_ERROR", "Failed to find subscriber", ex.Message);
+                return Result.Failure<SubscriberDto?>(ErrorCodes.FindError, "Failed to find subscriber", ex.Message);
             }
         }
 
@@ -97,7 +97,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting all subscribers");
-                return Result.Failure<List<SubscriberDto>>("GET_ALL_ERROR", "Failed to get subscribers", ex.Message);
+                return Result.Failure<List<SubscriberDto>>(ErrorCodes.GetAllError, "Failed to get subscribers", ex.Message);
             }
         }
 
@@ -118,7 +118,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting blacklisted subscribers");
-                return Result.Failure<List<SubscriberDto>>("GET_BLACKLISTED_ERROR", "Failed to get blacklisted subscribers", ex.Message);
+                return Result.Failure<List<SubscriberDto>>(ErrorCodes.GetBlacklistedError, "Failed to get blacklisted subscribers", ex.Message);
             }
         }
 
@@ -136,12 +136,12 @@ namespace Infrastructure.IRepository.ServiceRepository
                 if (!string.IsNullOrWhiteSpace(command.ApplicationUserId))
                 {
                     if (!await _context.Users.AnyAsync(u => u.Id == command.ApplicationUserId))
-                        return Result.Failure<bool>("USER_NOT_FOUND", "Linked user not found");
+                        return Result.Failure<bool>(ErrorCodes.UserNotFound, "Linked user not found");
 
                     var alreadyLinked = await _context.Subscribers.AnyAsync(s =>
                         s.ApplicationUserId == command.ApplicationUserId && s.Id != (id ?? Guid.Empty));
                     if (alreadyLinked)
-                        return Result.Failure<bool>("USER_ALREADY_LINKED", "Linked user already belongs to another subscriber");
+                        return Result.Failure<bool>(ErrorCodes.UserAlreadyLinked, "Linked user already belongs to another subscriber");
                 }
 
                 // The NationalId identifies a person, so it must be unique across
@@ -152,7 +152,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     var duplicateNationalId = await _context.Subscribers.AnyAsync(s =>
                         s.NationalId == nationalId && s.Id != (id ?? Guid.Empty));
                     if (duplicateNationalId)
-                        return Result.Failure<bool>("NATIONAL_ID_DUPLICATE", "National ID already belongs to another subscriber");
+                        return Result.Failure<bool>(ErrorCodes.NationalIdDuplicate, "National ID already belongs to another subscriber");
                 }
 
                 if (id is null || id == Guid.Empty)
@@ -184,7 +184,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     var subscriber = await _context.Subscribers
                         .FirstOrDefaultAsync(x => x.Id == id.Value);
                     if (subscriber is null)
-                        return Result.Failure<bool>("NOT_FOUND", $"Subscriber with id {id} not found");
+                        return Result.Failure<bool>(ErrorCodes.NotFound, $"Subscriber with id {id} not found");
 
                     subscriber.FirstName = command.FirstName;
                     subscriber.LastName = command.LastName;
@@ -211,7 +211,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error saving subscriber {Id}", id);
-                return Result.Failure<bool>("SAVE_ERROR", "Failed to save subscriber", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.SaveError, "Failed to save subscriber", ex.Message);
             }
         }
     }

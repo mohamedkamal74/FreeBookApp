@@ -38,7 +38,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting recent notifications");
-                return Result.Failure<List<NotificationDto>>("GET_NOTIFICATIONS_ERROR", "Failed to get notifications", ex.Message);
+                return Result.Failure<List<NotificationDto>>(ErrorCodes.GetNotificationsError, "Failed to get notifications", ex.Message);
             }
         }
 
@@ -52,7 +52,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error counting unread notifications");
-                return Result.Failure<int>("COUNT_NOTIFICATIONS_ERROR", "Failed to count unread notifications", ex.Message);
+                return Result.Failure<int>(ErrorCodes.CountNotificationsError, "Failed to count unread notifications", ex.Message);
             }
         }
 
@@ -95,7 +95,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error saving notification {Key}", command.DedupeKey);
-                return Result.Failure<bool>("SAVE_NOTIFICATION_ERROR", "Failed to save notification", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.SaveNotificationError, "Failed to save notification", ex.Message);
             }
         }
 
@@ -105,7 +105,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             {
                 var notification = await _context.Notifications.FindAsync(id);
                 if (notification is null)
-                    return Result.Failure<bool>("NOT_FOUND", $"Notification with id {id} not found");
+                    return Result.Failure<bool>(ErrorCodes.NotFound, $"Notification with id {id} not found");
 
                 if (!notification.IsRead)
                 {
@@ -118,7 +118,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error marking notification {Id} as read", id);
-                return Result.Failure<bool>("READ_NOTIFICATION_ERROR", "Failed to mark notification as read", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.ReadNotificationError, "Failed to mark notification as read", ex.Message);
             }
         }
 
@@ -142,7 +142,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error marking all notifications as read");
-                return Result.Failure<int>("READ_NOTIFICATIONS_ERROR", "Failed to mark notifications as read", ex.Message);
+                return Result.Failure<int>(ErrorCodes.ReadNotificationsError, "Failed to mark notifications as read", ex.Message);
             }
         }
 
@@ -161,7 +161,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting read notifications");
-                return Result.Failure<int>("DELETE_NOTIFICATIONS_ERROR", "Failed to delete read notifications", ex.Message);
+                return Result.Failure<int>(ErrorCodes.DeleteNotificationsError, "Failed to delete read notifications", ex.Message);
             }
         }
     }

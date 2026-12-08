@@ -30,13 +30,13 @@ namespace Infrastructure.IRepository.ServiceRepository
                 var area = await _context.Areas
                     .FirstOrDefaultAsync(x => x.Id == id);
                 if (area is null)
-                    return Result.Failure<bool>("NOT_FOUND", $"Area with id {id} not found");
+                    return Result.Failure<bool>(ErrorCodes.NotFound, $"Area with id {id} not found");
 
                 // Check if area has subscribers
                 var hasSubscribers = await _context.Subscribers.AnyAsync(s => s.AreaId == id);
 
                 if (hasSubscribers)
-                    return Result.Failure<bool>("REFERENCE_EXISTS", "Cannot delete area with associated subscribers");
+                    return Result.Failure<bool>(ErrorCodes.ReferenceExists, "Cannot delete area with associated subscribers");
 
                 _context.Areas.Remove(area);
                 await _context.SaveChangesAsync();
@@ -45,7 +45,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting area {Id}", id);
-                return Result.Failure<bool>("DELETE_ERROR", "Failed to delete area", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.DeleteError, "Failed to delete area", ex.Message);
             }
         }
 
@@ -62,7 +62,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error finding area by name {Name}", name);
-                return Result.Failure<AreaDto?>("FIND_ERROR", "Failed to find area", ex.Message);
+                return Result.Failure<AreaDto?>(ErrorCodes.FindError, "Failed to find area", ex.Message);
             }
         }
 
@@ -78,7 +78,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error finding area by id {Id}", id);
-                return Result.Failure<AreaDto?>("FIND_ERROR", "Failed to find area", ex.Message);
+                return Result.Failure<AreaDto?>(ErrorCodes.FindError, "Failed to find area", ex.Message);
             }
         }
 
@@ -96,7 +96,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting all areas");
-                return Result.Failure<List<AreaDto>>("GET_ALL_ERROR", "Failed to get areas", ex.Message);
+                return Result.Failure<List<AreaDto>>(ErrorCodes.GetAllError, "Failed to get areas", ex.Message);
             }
         }
 
@@ -119,7 +119,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     var area = await _context.Areas
                         .FirstOrDefaultAsync(x => x.Id == id.Value);
                     if (area is null)
-                        return Result.Failure<bool>("NOT_FOUND", $"Area with id {id} not found");
+                        return Result.Failure<bool>(ErrorCodes.NotFound, $"Area with id {id} not found");
 
                     area.Name = command.Name;
                     area.GovernorateId = command.GovernorateId;
@@ -132,7 +132,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error saving area {Id}", id);
-                return Result.Failure<bool>("SAVE_ERROR", "Failed to save area", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.SaveError, "Failed to save area", ex.Message);
             }
         }
     }

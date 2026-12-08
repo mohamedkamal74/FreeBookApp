@@ -30,7 +30,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 var book = await _context.books
                     .FirstOrDefaultAsync(x => x.Id == id && x.CurrentState > 0);
                 if (book is null)
-                    return Result.Failure<bool>("NOT_FOUND", $"Book with id {id} not found");
+                    return Result.Failure<bool>(ErrorCodes.NotFound, $"Book with id {id} not found");
 
                 book.CurrentState = (int)Helper.ECurrentState.Delete;
                 _context.books.Update(book);
@@ -40,7 +40,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting book {Id}", id);
-                return Result.Failure<bool>("DELETE_ERROR", "Failed to delete book", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.DeleteError, "Failed to delete book", ex.Message);
             }
         }
 
@@ -59,7 +59,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error finding book by name {Name}", name);
-                return Result.Failure<BookDto?>("FIND_ERROR", "Failed to find book", ex.Message);
+                return Result.Failure<BookDto?>(ErrorCodes.FindError, "Failed to find book", ex.Message);
             }
         }
 
@@ -77,7 +77,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error finding book by id {Id}", id);
-                return Result.Failure<BookDto?>("FIND_ERROR", "Failed to find book", ex.Message);
+                return Result.Failure<BookDto?>(ErrorCodes.FindError, "Failed to find book", ex.Message);
             }
         }
 
@@ -97,7 +97,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting all books");
-                return Result.Failure<List<BookDto>>("GET_ALL_ERROR", "Failed to get books", ex.Message);
+                return Result.Failure<List<BookDto>>(ErrorCodes.GetAllError, "Failed to get books", ex.Message);
             }
         }
 
@@ -122,7 +122,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting filtered books");
-                return Result.Failure<List<BookDto>>("GET_FILTERED_ERROR", "Failed to get filtered books", ex.Message);
+                return Result.Failure<List<BookDto>>(ErrorCodes.GetFilteredError, "Failed to get filtered books", ex.Message);
             }
         }
 
@@ -156,7 +156,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     var book = await _context.books
                         .FirstOrDefaultAsync(x => x.Id == id.Value && x.CurrentState > 0);
                     if (book is null)
-                        return Result.Failure<bool>("NOT_FOUND", $"Book with id {id} not found");
+                        return Result.Failure<bool>(ErrorCodes.NotFound, $"Book with id {id} not found");
 
                     book.Name = command.Name;
                     book.AuthorId = command.AuthorId;
@@ -180,7 +180,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error saving book {Id}", id);
-                return Result.Failure<bool>("SAVE_ERROR", "Failed to save book", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.SaveError, "Failed to save book", ex.Message);
             }
         }
     }

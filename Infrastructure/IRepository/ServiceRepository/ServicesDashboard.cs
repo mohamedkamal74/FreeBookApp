@@ -103,7 +103,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error building the general dashboard");
-                return Result.Failure<GeneralDashboardData>("DASHBOARD_ERROR", "Failed to build the general dashboard", ex.Message);
+                return Result.Failure<GeneralDashboardData>(ErrorCodes.DashboardError, "Failed to build the general dashboard", ex.Message);
             }
         }
 
@@ -193,7 +193,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error building the subscribers dashboard");
-                return Result.Failure<SubscribersDashboardData>("DASHBOARD_ERROR", "Failed to build the subscribers dashboard", ex.Message);
+                return Result.Failure<SubscribersDashboardData>(ErrorCodes.DashboardError, "Failed to build the subscribers dashboard", ex.Message);
             }
         }
 
@@ -283,7 +283,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error building the books dashboard");
-                return Result.Failure<BooksDashboardData>("DASHBOARD_ERROR", "Failed to build the books dashboard", ex.Message);
+                return Result.Failure<BooksDashboardData>(ErrorCodes.DashboardError, "Failed to build the books dashboard", ex.Message);
             }
         }
 

@@ -39,7 +39,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting rental requests");
-                return Result.Failure<List<RentalRequestDto>>("GET_ALL_ERROR", "Failed to get rental requests", ex.Message);
+                return Result.Failure<List<RentalRequestDto>>(ErrorCodes.GetAllError, "Failed to get rental requests", ex.Message);
             }
         }
 
@@ -57,7 +57,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error finding rental request {Name}", name);
-                return Result.Failure<RentalRequestDto?>("FIND_ERROR", "Failed to find rental request", ex.Message);
+                return Result.Failure<RentalRequestDto?>(ErrorCodes.FindError, "Failed to find rental request", ex.Message);
             }
         }
 
@@ -71,7 +71,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error finding rental request {Id}", id);
-                return Result.Failure<RentalRequestDto?>("FIND_ERROR", "Failed to find rental request", ex.Message);
+                return Result.Failure<RentalRequestDto?>(ErrorCodes.FindError, "Failed to find rental request", ex.Message);
             }
         }
 
@@ -80,12 +80,12 @@ namespace Infrastructure.IRepository.ServiceRepository
             try
             {
                 if (!await _context.Subscribers.AnyAsync(x => x.Id == command.SubscriberId))
-                    return Result.Failure<bool>("SUBSCRIBER_NOT_FOUND", "Subscriber not found");
+                    return Result.Failure<bool>(ErrorCodes.SubscriberNotFound, "Subscriber not found");
                 if (!await _context.books.AnyAsync(x => x.Id == command.BookId))
-                    return Result.Failure<bool>("BOOK_NOT_FOUND", "Book not found");
+                    return Result.Failure<bool>(ErrorCodes.BookNotFound, "Book not found");
                 if (command.BookCopyId.HasValue &&
                     !await _context.BookCopies.AnyAsync(x => x.Id == command.BookCopyId.Value && x.BookId == command.BookId))
-                    return Result.Failure<bool>("COPY_NOT_FOUND", "Book copy not found for this book");
+                    return Result.Failure<bool>(ErrorCodes.CopyNotFound, "Book copy not found for this book");
 
                 if (id is null || id == Guid.Empty)
                 {
@@ -107,7 +107,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 {
                     var request = await _context.RentalRequests.FirstOrDefaultAsync(x => x.Id == id.Value);
                     if (request is null)
-                        return Result.Failure<bool>("NOT_FOUND", $"Rental request with id {id} not found");
+                        return Result.Failure<bool>(ErrorCodes.NotFound, $"Rental request with id {id} not found");
 
                     request.SubscriberId = command.SubscriberId;
                     request.BookId = command.BookId;
@@ -123,16 +123,16 @@ namespace Infrastructure.IRepository.ServiceRepository
             }
             catch (DbUpdateConcurrencyException ex)
             {
-                return Result.Failure<bool>(RentalWriteErrors.Concurrency(ex, "STALE_REQUEST", "STALE_REQUEST"));
+                return Result.Failure<bool>(RentalWriteErrors.Concurrency(ex, ErrorCodes.StaleRequest, ErrorCodes.StaleRequest));
             }
             catch (Exception ex) when (RentalWriteErrors.IsUniqueViolation(ex))
             {
-                return Result.Failure<bool>(RentalWriteErrors.UniqueConflict(ex, "DUPLICATE_PENDING"));
+                return Result.Failure<bool>(RentalWriteErrors.UniqueConflict(ex, ErrorCodes.DuplicatePending));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error saving rental request {Id}", id);
-                return Result.Failure<bool>(RentalWriteErrors.Fallback(ex, "SAVE_ERROR", "Failed to save rental request"));
+                return Result.Failure<bool>(RentalWriteErrors.Fallback(ex, ErrorCodes.SaveError, "Failed to save rental request"));
             }
         }
 
@@ -142,7 +142,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             {
                 var request = await _context.RentalRequests.FirstOrDefaultAsync(x => x.Id == id);
                 if (request is null)
-                    return Result.Failure<bool>("NOT_FOUND", $"Rental request with id {id} not found");
+                    return Result.Failure<bool>(ErrorCodes.NotFound, $"Rental request with id {id} not found");
 
                 _context.RentalRequests.Remove(request);
                 await _context.SaveChangesAsync();
@@ -151,7 +151,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting rental request {Id}", id);
-                return Result.Failure<bool>("DELETE_ERROR", "Failed to delete rental request", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.DeleteError, "Failed to delete rental request", ex.Message);
             }
         }
 
@@ -168,14 +168,14 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting pending rental requests");
-                return Result.Failure<List<RentalRequestDto>>("GET_PENDING_ERROR", "Failed to get pending requests", ex.Message);
+                return Result.Failure<List<RentalRequestDto>>(ErrorCodes.GetPendingError, "Failed to get pending requests", ex.Message);
             }
         }
 
         public async Task<Result<List<RentalRequestDto>>> GetByApplicationUserIdAsync(string applicationUserId)
         {
             if (string.IsNullOrWhiteSpace(applicationUserId))
-                return Result.Failure<List<RentalRequestDto>>("USER_REQUIRED", "A linked user is required");
+                return Result.Failure<List<RentalRequestDto>>(ErrorCodes.UserRequired, "A linked user is required");
 
             try
             {
@@ -188,7 +188,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting rental requests for user {UserId}", applicationUserId);
-                return Result.Failure<List<RentalRequestDto>>("GET_USER_REQUESTS_ERROR", "Failed to get rental requests", ex.Message);
+                return Result.Failure<List<RentalRequestDto>>(ErrorCodes.GetUserRequestsError, "Failed to get rental requests", ex.Message);
             }
         }
 
@@ -205,14 +205,14 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error finding rental requests for user {UserId}", applicationUserId);
-                return Result.Failure<RentalRequestDto?>("FIND_ERROR", "Failed to find rental request", ex.Message);
+                return Result.Failure<RentalRequestDto?>(ErrorCodes.FindError, "Failed to find rental request", ex.Message);
             }
         }
 
         public async Task<Result<Guid>> CreateForUserAsync(string applicationUserId, Guid bookId, Guid? bookCopyId = null)
         {
             if (string.IsNullOrWhiteSpace(applicationUserId))
-                return Result.Failure<Guid>("USER_REQUIRED", "A linked user is required");
+                return Result.Failure<Guid>(ErrorCodes.UserRequired, "A linked user is required");
 
             IDbContextTransaction? transaction = null;
             try
@@ -224,7 +224,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     .Include(x => x.Subscriptions)
                     .FirstOrDefaultAsync(x => x.ApplicationUserId == applicationUserId);
                 if (subscriber is null)
-                    return Result.Failure<Guid>("SUBSCRIBER_NOT_LINKED", "User is not linked to a subscriber");
+                    return Result.Failure<Guid>(ErrorCodes.SubscriberNotLinked, "User is not linked to a subscriber");
 
                 var ruleError = RentalRules.ValidateSubscriber(CrudMapping.ToDto(subscriber));
                 if (ruleError != RentalRuleError.None)
@@ -233,14 +233,14 @@ namespace Infrastructure.IRepository.ServiceRepository
                 var book = await _context.books
                     .FirstOrDefaultAsync(x => x.Id == bookId && x.CurrentState == (int)Helper.ECurrentState.Active);
                 if (book is null)
-                    return Result.Failure<Guid>("BOOK_NOT_FOUND", "Book not found");
+                    return Result.Failure<Guid>(ErrorCodes.BookNotFound, "Book not found");
 
                 if (bookCopyId.HasValue)
                 {
                     var preferredCopy = await _context.BookCopies
                         .FirstOrDefaultAsync(x => x.Id == bookCopyId.Value && x.BookId == bookId);
                     if (preferredCopy is null || !preferredCopy.IsAvailableForRental)
-                        return Result.Failure<Guid>("COPY_UNAVAILABLE", "Requested copy is not available");
+                        return Result.Failure<Guid>(ErrorCodes.CopyUnavailable, "Requested copy is not available");
                 }
 
                 // The book-level flag can drift from the copies: a book may still be
@@ -248,12 +248,12 @@ namespace Infrastructure.IRepository.ServiceRepository
                 var hasAvailableCopy = await _context.BookCopies
                     .AnyAsync(x => x.BookId == bookId && x.IsAvailableForRental);
                 if (!hasAvailableCopy)
-                    return Result.Failure<Guid>("BOOK_UNAVAILABLE", "No copy of this book is available for rental");
+                    return Result.Failure<Guid>(ErrorCodes.BookUnavailable, "No copy of this book is available for rental");
 
                 var duplicate = await _context.RentalRequests.AnyAsync(x =>
                     x.SubscriberId == subscriber.Id && x.BookId == bookId && x.Status == RentalRequestStatus.Pending);
                 if (duplicate)
-                    return Result.Failure<Guid>("DUPLICATE_PENDING", "A pending request already exists for this book");
+                    return Result.Failure<Guid>(ErrorCodes.DuplicatePending, "A pending request already exists for this book");
 
                 var request = new RentalRequest
                 {
@@ -274,20 +274,20 @@ namespace Infrastructure.IRepository.ServiceRepository
             {
                 if (transaction is not null)
                     await transaction.RollbackAsync();
-                return Result.Failure<Guid>(RentalWriteErrors.Concurrency(ex, "STALE_REQUEST", "STALE_REQUEST"));
+                return Result.Failure<Guid>(RentalWriteErrors.Concurrency(ex, ErrorCodes.StaleRequest, ErrorCodes.StaleRequest));
             }
             catch (Exception ex) when (RentalWriteErrors.IsUniqueViolation(ex))
             {
                 if (transaction is not null)
                     await transaction.RollbackAsync();
-                return Result.Failure<Guid>(RentalWriteErrors.UniqueConflict(ex, "DUPLICATE_PENDING"));
+                return Result.Failure<Guid>(RentalWriteErrors.UniqueConflict(ex, ErrorCodes.DuplicatePending));
             }
             catch (Exception ex)
             {
                 if (transaction is not null)
                     await transaction.RollbackAsync();
                 _logger.LogError(ex, "Error creating rental request for user {UserId}", applicationUserId);
-                return Result.Failure<Guid>(RentalWriteErrors.Fallback(ex, "CREATE_ERROR", "Failed to create rental request"));
+                return Result.Failure<Guid>(RentalWriteErrors.Fallback(ex, ErrorCodes.CreateError, "Failed to create rental request"));
             }
             finally
             {
@@ -302,7 +302,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             string? reviewedById)
         {
             if (requestId == Guid.Empty)
-                return Result.Failure<Guid?>("INVALID_REQUEST", "Invalid rental request");
+                return Result.Failure<Guid?>(ErrorCodes.InvalidRequest, "Invalid rental request");
 
             IDbContextTransaction? transaction = null;
             try
@@ -314,25 +314,25 @@ namespace Infrastructure.IRepository.ServiceRepository
                 // inside the transaction. Rowversions make a stale read fail at save.
                 var request = await QueryWithDetails().FirstOrDefaultAsync(x => x.Id == requestId);
                 if (request is null)
-                    return Result.Failure<Guid?>("NOT_FOUND", $"Rental request with id {requestId} not found");
+                    return Result.Failure<Guid?>(ErrorCodes.NotFound, $"Rental request with id {requestId} not found");
                 if (request.Status != RentalRequestStatus.Pending)
-                    return Result.Failure<Guid?>("INVALID_STATUS", "Rental request is not pending");
+                    return Result.Failure<Guid?>(ErrorCodes.InvalidStatus, "Rental request is not pending");
                 if (request.Subscriber is null || string.IsNullOrWhiteSpace(request.Subscriber.ApplicationUserId))
-                    return Result.Failure<Guid?>("SUBSCRIBER_UNLINKED", "Subscriber is no longer linked to a user");
+                    return Result.Failure<Guid?>(ErrorCodes.SubscriberUnlinked, "Subscriber is no longer linked to a user");
 
                 var book = await _context.books
                     .FirstOrDefaultAsync(x => x.Id == request.BookId &&
                         x.CurrentState == (int)Helper.ECurrentState.Active &&
                         x.IsAvailableForRental);
                 if (book is null)
-                    return Result.Failure<Guid?>("BOOK_UNAVAILABLE", "Book is no longer available for rental");
+                    return Result.Failure<Guid?>(ErrorCodes.BookUnavailable, "Book is no longer available for rental");
 
                 var ids = (selectedCopyIds ?? Array.Empty<Guid>()).Distinct().ToArray();
                 var copies = await _context.BookCopies
                     .Where(x => ids.Contains(x.Id))
                     .ToListAsync();
                 if (copies.Any(x => x.BookId != request.BookId))
-                    return Result.Failure<Guid?>("COPY_BOOK_MISMATCH", "Selected copy does not belong to the requested book");
+                    return Result.Failure<Guid?>(ErrorCodes.CopyBookMismatch, "Selected copy does not belong to the requested book");
 
                 // The per-copy limit is cumulative across the subscriber's open
                 // rentals, otherwise approving several requests could stack far
@@ -369,20 +369,20 @@ namespace Infrastructure.IRepository.ServiceRepository
             {
                 if (transaction is not null)
                     await transaction.RollbackAsync();
-                return Result.Failure<Guid?>(RentalWriteErrors.Concurrency(ex, "STALE_REQUEST", "COPY_CHANGED"));
+                return Result.Failure<Guid?>(RentalWriteErrors.Concurrency(ex, ErrorCodes.StaleRequest, ErrorCodes.CopyChanged));
             }
             catch (Exception ex) when (RentalWriteErrors.IsUniqueViolation(ex))
             {
                 if (transaction is not null)
                     await transaction.RollbackAsync();
-                return Result.Failure<Guid?>(RentalWriteErrors.UniqueConflict(ex, "COPY_CHANGED"));
+                return Result.Failure<Guid?>(RentalWriteErrors.UniqueConflict(ex, ErrorCodes.CopyChanged));
             }
             catch (Exception ex)
             {
                 if (transaction is not null)
                     await transaction.RollbackAsync();
                 _logger.LogError(ex, "Error approving rental request {Id}", requestId);
-                return Result.Failure<Guid?>(RentalWriteErrors.Fallback(ex, "APPROVE_ERROR", "Failed to approve rental request"));
+                return Result.Failure<Guid?>(RentalWriteErrors.Fallback(ex, ErrorCodes.ApproveError, "Failed to approve rental request"));
             }
             finally
             {
@@ -401,9 +401,9 @@ namespace Infrastructure.IRepository.ServiceRepository
 
                 var request = await _context.RentalRequests.FirstOrDefaultAsync(x => x.Id == requestId);
                 if (request is null)
-                    return Result.Failure<bool>("NOT_FOUND", $"Rental request with id {requestId} not found");
+                    return Result.Failure<bool>(ErrorCodes.NotFound, $"Rental request with id {requestId} not found");
                 if (request.Status != RentalRequestStatus.Pending)
-                    return Result.Failure<bool>("INVALID_STATUS", "Rental request is not pending");
+                    return Result.Failure<bool>(ErrorCodes.InvalidStatus, "Rental request is not pending");
 
                 request.Status = RentalRequestStatus.Rejected;
                 request.ReviewedOn = DateTime.UtcNow;
@@ -418,14 +418,14 @@ namespace Infrastructure.IRepository.ServiceRepository
             {
                 if (transaction is not null)
                     await transaction.RollbackAsync();
-                return Result.Failure<bool>(RentalWriteErrors.Concurrency(ex, "STALE_REQUEST", "STALE_REQUEST"));
+                return Result.Failure<bool>(RentalWriteErrors.Concurrency(ex, ErrorCodes.StaleRequest, ErrorCodes.StaleRequest));
             }
             catch (Exception ex)
             {
                 if (transaction is not null)
                     await transaction.RollbackAsync();
                 _logger.LogError(ex, "Error rejecting rental request {Id}", requestId);
-                return Result.Failure<bool>(RentalWriteErrors.Fallback(ex, "REJECT_ERROR", "Failed to reject rental request"));
+                return Result.Failure<bool>(RentalWriteErrors.Fallback(ex, ErrorCodes.RejectError, "Failed to reject rental request"));
             }
             finally
             {
@@ -437,7 +437,7 @@ namespace Infrastructure.IRepository.ServiceRepository
         public async Task<Result<bool>> CancelAsync(Guid requestId, string applicationUserId)
         {
             if (string.IsNullOrWhiteSpace(applicationUserId))
-                return Result.Failure<bool>("USER_REQUIRED", "A linked user is required");
+                return Result.Failure<bool>(ErrorCodes.UserRequired, "A linked user is required");
 
             IDbContextTransaction? transaction = null;
             try
@@ -449,11 +449,11 @@ namespace Infrastructure.IRepository.ServiceRepository
                     .Include(x => x.Subscriber)
                     .FirstOrDefaultAsync(x => x.Id == requestId);
                 if (request is null)
-                    return Result.Failure<bool>("NOT_FOUND", $"Rental request with id {requestId} not found");
+                    return Result.Failure<bool>(ErrorCodes.NotFound, $"Rental request with id {requestId} not found");
                 if (request.Subscriber?.ApplicationUserId != applicationUserId)
-                    return Result.Failure<bool>("FORBIDDEN", "Request belongs to another user");
+                    return Result.Failure<bool>(ErrorCodes.Forbidden, "Request belongs to another user");
                 if (request.Status != RentalRequestStatus.Pending)
-                    return Result.Failure<bool>("INVALID_STATUS", "Rental request is not pending");
+                    return Result.Failure<bool>(ErrorCodes.InvalidStatus, "Rental request is not pending");
 
                 request.Status = RentalRequestStatus.Cancelled;
                 request.ReviewedOn = DateTime.UtcNow;
@@ -466,14 +466,14 @@ namespace Infrastructure.IRepository.ServiceRepository
             {
                 if (transaction is not null)
                     await transaction.RollbackAsync();
-                return Result.Failure<bool>(RentalWriteErrors.Concurrency(ex, "STALE_REQUEST", "STALE_REQUEST"));
+                return Result.Failure<bool>(RentalWriteErrors.Concurrency(ex, ErrorCodes.StaleRequest, ErrorCodes.StaleRequest));
             }
             catch (Exception ex)
             {
                 if (transaction is not null)
                     await transaction.RollbackAsync();
                 _logger.LogError(ex, "Error cancelling rental request {Id}", requestId);
-                return Result.Failure<bool>(RentalWriteErrors.Fallback(ex, "CANCEL_ERROR", "Failed to cancel rental request"));
+                return Result.Failure<bool>(RentalWriteErrors.Fallback(ex, ErrorCodes.CancelError, "Failed to cancel rental request"));
             }
             finally
             {

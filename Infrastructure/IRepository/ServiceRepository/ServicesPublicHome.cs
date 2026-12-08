@@ -33,7 +33,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             {
                 _logger.LogError(ex, "Error loading available books for the public home page");
                 return Result.Failure<List<AvailableBookCardDto>>(
-                    "PUBLIC_HOME_ERROR",
+                    ErrorCodes.PublicHomeError,
                     "Failed to load available books",
                     ex.Message);
             }

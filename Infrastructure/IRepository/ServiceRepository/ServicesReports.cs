@@ -29,7 +29,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error building the overdue-books report");
-                return Result.Failure<List<OverdueBookReport>>("REPORT_ERROR", "Failed to build the overdue-books report", ex.Message);
+                return Result.Failure<List<OverdueBookReport>>(ErrorCodes.ReportError, "Failed to build the overdue-books report", ex.Message);
             }
         }
 
@@ -46,7 +46,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error building the popular-books report");
-                return Result.Failure<List<PopularBookReport>>("REPORT_ERROR", "Failed to build the popular-books report", ex.Message);
+                return Result.Failure<List<PopularBookReport>>(ErrorCodes.ReportError, "Failed to build the popular-books report", ex.Message);
             }
         }
 
@@ -61,7 +61,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error building the active-subscribers report");
-                return Result.Failure<List<ActiveSubscriberReport>>("REPORT_ERROR", "Failed to build the active-subscribers report", ex.Message);
+                return Result.Failure<List<ActiveSubscriberReport>>(ErrorCodes.ReportError, "Failed to build the active-subscribers report", ex.Message);
             }
         }
 
@@ -82,7 +82,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error building the expiring-subscriptions report");
-                return Result.Failure<ExpiringSubscriptionsData>("REPORT_ERROR", "Failed to build the expiring-subscriptions report", ex.Message);
+                return Result.Failure<ExpiringSubscriptionsData>(ErrorCodes.ReportError, "Failed to build the expiring-subscriptions report", ex.Message);
             }
         }
 
@@ -106,7 +106,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error building the rental-history report");
-                return Result.Failure<RentalHistoryData>("REPORT_ERROR", "Failed to build the rental-history report", ex.Message);
+                return Result.Failure<RentalHistoryData>(ErrorCodes.ReportError, "Failed to build the rental-history report", ex.Message);
             }
         }
 
@@ -122,7 +122,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error building the books-by-category report");
-                return Result.Failure<List<BooksByCategoryReport>>("REPORT_ERROR", "Failed to build the books-by-category report", ex.Message);
+                return Result.Failure<List<BooksByCategoryReport>>(ErrorCodes.ReportError, "Failed to build the books-by-category report", ex.Message);
             }
         }
 
@@ -138,7 +138,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error building the books-by-author report");
-                return Result.Failure<List<BooksByAuthorReport>>("REPORT_ERROR", "Failed to build the books-by-author report", ex.Message);
+                return Result.Failure<List<BooksByAuthorReport>>(ErrorCodes.ReportError, "Failed to build the books-by-author report", ex.Message);
             }
         }
 
@@ -173,7 +173,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error building the books report");
-                return Result.Failure<BookInventoryReportData>("REPORT_ERROR", "Failed to build the books report", ex.Message);
+                return Result.Failure<BookInventoryReportData>(ErrorCodes.ReportError, "Failed to build the books report", ex.Message);
             }
         }
     }

@@ -44,7 +44,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             {
                 _logger.LogError(ex, "Error getting subscription expiry notifications for channel {Channel}", channel);
                 return Result.Failure<HashSet<string>>(
-                    "GET_EXPIRY_NOTIFICATIONS_ERROR",
+                    ErrorCodes.GetExpiryNotificationsError,
                     "Failed to get subscription expiry notifications",
                     ex.Message);
             }
@@ -58,11 +58,11 @@ namespace Infrastructure.IRepository.ServiceRepository
             string culture = "en")
         {
             if (subscriptionId == Guid.Empty)
-                return Result.Failure<bool>("INVALID_SUBSCRIPTION", "Invalid subscription id");
+                return Result.Failure<bool>(ErrorCodes.InvalidSubscription, "Invalid subscription id");
             if (stageDays <= 0)
-                return Result.Failure<bool>("INVALID_STAGE", "Invalid expiry stage");
+                return Result.Failure<bool>(ErrorCodes.InvalidStage, "Invalid expiry stage");
             if (string.IsNullOrWhiteSpace(recipientEmail))
-                return Result.Failure<bool>("INVALID_EMAIL", "Recipient email is required");
+                return Result.Failure<bool>(ErrorCodes.InvalidEmail, "Recipient email is required");
 
             try
             {
@@ -99,7 +99,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     "Error recording subscription expiry notification for subscription {SubscriptionId}",
                     subscriptionId);
                 return Result.Failure<bool>(
-                    "SAVE_EXPIRY_NOTIFICATION_ERROR",
+                    ErrorCodes.SaveExpiryNotificationError,
                     "Failed to record subscription expiry notification",
                     ex.Message);
             }
@@ -127,7 +127,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     "Error deleting subscription expiry notifications before {Cutoff}",
                     cutoffUtc);
                 return Result.Failure<int>(
-                    "DELETE_EXPIRY_NOTIFICATIONS_ERROR",
+                    ErrorCodes.DeleteExpiryNotificationsError,
                     "Failed to delete subscription expiry notifications",
                     ex.Message);
             }

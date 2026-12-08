@@ -30,14 +30,14 @@ namespace Infrastructure.IRepository.ServiceRepository
                 var governorate = await _context.Governorates
                     .FirstOrDefaultAsync(x => x.Id == id);
                 if (governorate is null)
-                    return Result.Failure<bool>("NOT_FOUND", $"Governorate with id {id} not found");
+                    return Result.Failure<bool>(ErrorCodes.NotFound, $"Governorate with id {id} not found");
 
                 // Check if governorate has areas or subscribers
                 var hasAreas = await _context.Areas.AnyAsync(a => a.GovernorateId == id);
                 var hasSubscribers = await _context.Subscribers.AnyAsync(s => s.GovernorateId == id);
 
                 if (hasAreas || hasSubscribers)
-                    return Result.Failure<bool>("REFERENCE_EXISTS", "Cannot delete governorate with associated areas or subscribers");
+                    return Result.Failure<bool>(ErrorCodes.ReferenceExists, "Cannot delete governorate with associated areas or subscribers");
 
                 _context.Governorates.Remove(governorate);
                 await _context.SaveChangesAsync();
@@ -46,7 +46,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting governorate {Id}", id);
-                return Result.Failure<bool>("DELETE_ERROR", "Failed to delete governorate", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.DeleteError, "Failed to delete governorate", ex.Message);
             }
         }
 
@@ -62,7 +62,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error finding governorate by name {Name}", name);
-                return Result.Failure<GovernorateDto?>("FIND_ERROR", "Failed to find governorate", ex.Message);
+                return Result.Failure<GovernorateDto?>(ErrorCodes.FindError, "Failed to find governorate", ex.Message);
             }
         }
 
@@ -78,7 +78,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error finding governorate by id {Id}", id);
-                return Result.Failure<GovernorateDto?>("FIND_ERROR", "Failed to find governorate", ex.Message);
+                return Result.Failure<GovernorateDto?>(ErrorCodes.FindError, "Failed to find governorate", ex.Message);
             }
         }
 
@@ -95,7 +95,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting all governorates");
-                return Result.Failure<List<GovernorateDto>>("GET_ALL_ERROR", "Failed to get governorates", ex.Message);
+                return Result.Failure<List<GovernorateDto>>(ErrorCodes.GetAllError, "Failed to get governorates", ex.Message);
             }
         }
 
@@ -117,7 +117,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     var governorate = await _context.Governorates
                         .FirstOrDefaultAsync(x => x.Id == id.Value);
                     if (governorate is null)
-                        return Result.Failure<bool>("NOT_FOUND", $"Governorate with id {id} not found");
+                        return Result.Failure<bool>(ErrorCodes.NotFound, $"Governorate with id {id} not found");
 
                     governorate.Name = command.Name;
                     _context.Governorates.Update(governorate);
@@ -129,7 +129,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error saving governorate {Id}", id);
-                return Result.Failure<bool>("SAVE_ERROR", "Failed to save governorate", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.SaveError, "Failed to save governorate", ex.Message);
             }
         }
     }

@@ -35,7 +35,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error finding payment intent by id {Id}", id);
-                return Result.Failure<PaymentIntentDto?>("FIND_ERROR", "Failed to find payment intent", ex.Message);
+                return Result.Failure<PaymentIntentDto?>(ErrorCodes.FindError, "Failed to find payment intent", ex.Message);
             }
         }
 
@@ -53,17 +53,17 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting payment intents for subscriber {SubscriberId}", subscriberId);
-                return Result.Failure<List<PaymentIntentDto>>("GET_BY_SUBSCRIBER_ERROR", "Failed to get payment intents", ex.Message);
+                return Result.Failure<List<PaymentIntentDto>>(ErrorCodes.GetBySubscriberError, "Failed to get payment intents", ex.Message);
             }
         }
 
         public async Task<Result<bool>> CreateAsync(PaymentIntentCommand command)
         {
             if (command.SubscriberId == Guid.Empty)
-                return Result.Failure<bool>("INVALID_SUBSCRIBER", "Subscriber is required");
+                return Result.Failure<bool>(ErrorCodes.InvalidSubscriber, "Subscriber is required");
 
             if (command.Amount < 0)
-                return Result.Failure<bool>("INVALID_AMOUNT", "Amount cannot be negative");
+                return Result.Failure<bool>(ErrorCodes.InvalidAmount, "Amount cannot be negative");
 
             try
             {
@@ -87,7 +87,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating payment intent for subscriber {SubscriberId}", command.SubscriberId);
-                return Result.Failure<bool>("CREATE_ERROR", "Failed to create payment intent", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.CreateError, "Failed to create payment intent", ex.Message);
             }
         }
 
@@ -99,7 +99,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     .FirstOrDefaultAsync(x => x.Id == id);
 
                 if (paymentIntent is null)
-                    return Result.Failure<bool>("NOT_FOUND", $"Payment intent with id {id} not found");
+                    return Result.Failure<bool>(ErrorCodes.NotFound, $"Payment intent with id {id} not found");
 
                 paymentIntent.Status = status;
                 if (completedOn.HasValue)
@@ -114,7 +114,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating payment intent status {Id}", id);
-                return Result.Failure<bool>("UPDATE_ERROR", "Failed to update payment intent status", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.UpdateError, "Failed to update payment intent status", ex.Message);
             }
         }
     }

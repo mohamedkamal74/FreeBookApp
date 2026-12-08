@@ -30,7 +30,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 var category = await _context.categories
                     .FirstOrDefaultAsync(x => x.Id == id && x.Currentstste > 0);
                 if (category is null)
-                    return Result.Failure<bool>("NOT_FOUND", $"Category with id {id} not found");
+                    return Result.Failure<bool>(ErrorCodes.NotFound, $"Category with id {id} not found");
 
                 category.Currentstste = (int)Helper.ECurrentState.Delete;
                 _context.categories.Update(category);
@@ -40,7 +40,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting category {Id}", id);
-                return Result.Failure<bool>("DELETE_ERROR", "Failed to delete category", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.DeleteError, "Failed to delete category", ex.Message);
             }
         }
 
@@ -56,7 +56,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error finding category by name {Name}", name);
-                return Result.Failure<CategoryDto?>("FIND_ERROR", "Failed to find category", ex.Message);
+                return Result.Failure<CategoryDto?>(ErrorCodes.FindError, "Failed to find category", ex.Message);
             }
         }
 
@@ -71,7 +71,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error finding category by id {Id}", id);
-                return Result.Failure<CategoryDto?>("FIND_ERROR", "Failed to find category", ex.Message);
+                return Result.Failure<CategoryDto?>(ErrorCodes.FindError, "Failed to find category", ex.Message);
             }
         }
 
@@ -88,7 +88,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting all categories");
-                return Result.Failure<List<CategoryDto>>("GET_ALL_ERROR", "Failed to get categories", ex.Message);
+                return Result.Failure<List<CategoryDto>>(ErrorCodes.GetAllError, "Failed to get categories", ex.Message);
             }
         }
 
@@ -112,7 +112,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     var category = await _context.categories
                         .FirstOrDefaultAsync(x => x.Id == id.Value && x.Currentstste > 0);
                     if (category is null)
-                        return Result.Failure<bool>("NOT_FOUND", $"Category with id {id} not found");
+                        return Result.Failure<bool>(ErrorCodes.NotFound, $"Category with id {id} not found");
 
                     category.Name = command.Name;
                     category.Description = command.Description;
@@ -126,7 +126,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error saving category {Id}", id);
-                return Result.Failure<bool>("SAVE_ERROR", "Failed to save category", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.SaveError, "Failed to save category", ex.Message);
             }
         }
     }

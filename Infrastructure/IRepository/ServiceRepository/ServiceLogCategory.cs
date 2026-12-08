@@ -35,7 +35,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 var logCategory = await _context.Logcategories
                     .FirstOrDefaultAsync(x => x.Id == id);
                 if (logCategory is null)
-                    return Result.Failure<bool>("NOT_FOUND", $"LogCategory with id {id} not found");
+                    return Result.Failure<bool>(ErrorCodes.NotFound, $"LogCategory with id {id} not found");
 
                 _context.Logcategories.Remove(logCategory);
                 await _context.SaveChangesAsync();
@@ -44,7 +44,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting log category {Id}", id);
-                return Result.Failure<bool>("DELETE_ERROR", "Failed to delete log category", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.DeleteError, "Failed to delete log category", ex.Message);
             }
         }
 
@@ -60,7 +60,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error finding log category by id {Id}", id);
-                return Result.Failure<LogCategoryDto?>("FIND_ERROR", "Failed to find log category", ex.Message);
+                return Result.Failure<LogCategoryDto?>(ErrorCodes.FindError, "Failed to find log category", ex.Message);
             }
         }
 
@@ -77,7 +77,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting all log categories");
-                return Result.Failure<List<LogCategoryDto>>("GET_ALL_ERROR", "Failed to get log categories", ex.Message);
+                return Result.Failure<List<LogCategoryDto>>(ErrorCodes.GetAllError, "Failed to get log categories", ex.Message);
             }
         }
 
@@ -110,7 +110,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error adding log category for category {CategoryId}", categoryId);
-                return Result.Failure<bool>("ADD_LOG_ERROR", "Failed to add log category", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.AddLogError, "Failed to add log category", ex.Message);
             }
         }
     }

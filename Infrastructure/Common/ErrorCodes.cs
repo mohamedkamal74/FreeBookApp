@@ -17,6 +17,33 @@ namespace Infrastructure.Common
         public const string DashboardError = "DASHBOARD_ERROR";
         public const string ReportError = "REPORT_ERROR";
 
+        // Read failures reported by repositories.
+        public const string GetAllError = "GET_ALL_ERROR";
+        public const string GetFilteredError = "GET_FILTERED_ERROR";
+        public const string GetActiveError = "GET_ACTIVE_ERROR";
+        public const string GetExpiringError = "GET_EXPIRING_ERROR";
+        public const string GetOverdueError = "GET_OVERDUE_ERROR";
+        public const string GetOutstandingFinesError = "GET_OUTSTANDING_FINES_ERROR";
+        public const string GetUserRentalsError = "GET_USER_RENTALS_ERROR";
+        public const string GetPendingError = "GET_PENDING_ERROR";
+        public const string GetUserRequestsError = "GET_USER_REQUESTS_ERROR";
+        public const string GetBySubscriberError = "GET_BY_SUBSCRIBER_ERROR";
+        public const string GetNotificationsError = "GET_NOTIFICATIONS_ERROR";
+        public const string GetNotifiedCopiesError = "GET_NOTIFIED_COPIES_ERROR";
+        public const string GetBlacklistedError = "GET_BLACKLISTED_ERROR";
+        public const string GetExpiryNotificationsError = "GET_EXPIRY_NOTIFICATIONS_ERROR";
+        public const string SaveExpiryNotificationError = "SAVE_EXPIRY_NOTIFICATION_ERROR";
+        public const string DeleteExpiryNotificationsError = "DELETE_EXPIRY_NOTIFICATIONS_ERROR";
+        public const string PublicHomeError = "PUBLIC_HOME_ERROR";
+
+        // Write failures for rental actions and requests.
+        public const string ApproveError = "APPROVE_ERROR";
+        public const string RejectError = "REJECT_ERROR";
+        public const string CancelError = "CANCEL_ERROR";
+        public const string ReturnError = "RETURN_ERROR";
+        public const string ExtendError = "EXTEND_ERROR";
+        public const string PayError = "PAY_ERROR";
+
         // Notifications.
         public const string CountNotificationsError = "COUNT_NOTIFICATIONS_ERROR";
         public const string SaveNotificationError = "SAVE_NOTIFICATION_ERROR";

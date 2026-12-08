@@ -30,7 +30,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 var bookCopy = await _context.BookCopies
                     .FirstOrDefaultAsync(x => x.Id == id);
                 if (bookCopy is null)
-                    return Result.Failure<bool>("NOT_FOUND", $"BookCopy with id {id} not found");
+                    return Result.Failure<bool>(ErrorCodes.NotFound, $"BookCopy with id {id} not found");
 
                 _context.BookCopies.Remove(bookCopy);
                 await _context.SaveChangesAsync();
@@ -39,7 +39,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting book copy {Id}", id);
-                return Result.Failure<bool>("DELETE_ERROR", "Failed to delete book copy", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.DeleteError, "Failed to delete book copy", ex.Message);
             }
         }
 
@@ -56,7 +56,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error finding book copy by name {Name}", name);
-                return Result.Failure<BookCopyDto?>("FIND_ERROR", "Failed to find book copy", ex.Message);
+                return Result.Failure<BookCopyDto?>(ErrorCodes.FindError, "Failed to find book copy", ex.Message);
             }
         }
 
@@ -72,7 +72,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error finding book copy by id {Id}", id);
-                return Result.Failure<BookCopyDto?>("FIND_ERROR", "Failed to find book copy", ex.Message);
+                return Result.Failure<BookCopyDto?>(ErrorCodes.FindError, "Failed to find book copy", ex.Message);
             }
         }
 
@@ -89,7 +89,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting all book copies");
-                return Result.Failure<List<BookCopyDto>>("GET_ALL_ERROR", "Failed to get book copies", ex.Message);
+                return Result.Failure<List<BookCopyDto>>(ErrorCodes.GetAllError, "Failed to get book copies", ex.Message);
             }
         }
 
@@ -116,7 +116,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting filtered book copies");
-                return Result.Failure<List<BookCopyDto>>("GET_FILTERED_ERROR", "Failed to get filtered book copies", ex.Message);
+                return Result.Failure<List<BookCopyDto>>(ErrorCodes.GetFilteredError, "Failed to get filtered book copies", ex.Message);
             }
         }
 
@@ -141,7 +141,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     var bookCopy = await _context.BookCopies
                         .FirstOrDefaultAsync(x => x.Id == id.Value);
                     if (bookCopy is null)
-                        return Result.Failure<bool>("NOT_FOUND", $"BookCopy with id {id} not found");
+                        return Result.Failure<bool>(ErrorCodes.NotFound, $"BookCopy with id {id} not found");
 
                     bookCopy.BookId = command.BookId;
                     bookCopy.IsAvailableForRental = command.IsAvailableForRental;
@@ -156,7 +156,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error saving book copy {Id}", id);
-                return Result.Failure<bool>("SAVE_ERROR", "Failed to save book copy", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.SaveError, "Failed to save book copy", ex.Message);
             }
         }
     }

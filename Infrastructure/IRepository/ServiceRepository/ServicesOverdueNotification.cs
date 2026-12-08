@@ -36,16 +36,16 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting notified copy ids for channel {Channel}", channel);
-                return Result.Failure<HashSet<Guid>>("GET_NOTIFIED_COPIES_ERROR", "Failed to get notified copy ids", ex.Message);
+                return Result.Failure<HashSet<Guid>>(ErrorCodes.GetNotifiedCopiesError, "Failed to get notified copy ids", ex.Message);
             }
         }
 
         public async Task<Result<bool>> RecordAsync(Guid rentalCopyId, string recipientEmail, string channel = "Email", string culture = "en")
         {
             if (rentalCopyId == Guid.Empty)
-                return Result.Failure<bool>("INVALID_COPY", "Invalid rental copy id");
+                return Result.Failure<bool>(ErrorCodes.InvalidCopy, "Invalid rental copy id");
             if (string.IsNullOrWhiteSpace(recipientEmail))
-                return Result.Failure<bool>("INVALID_EMAIL", "Recipient email is required");
+                return Result.Failure<bool>(ErrorCodes.InvalidEmail, "Recipient email is required");
 
             try
             {
@@ -71,7 +71,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error recording overdue notification for copy {CopyId}", rentalCopyId);
-                return Result.Failure<bool>("SAVE_NOTIFICATION_ERROR", "Failed to record overdue notification", ex.Message);
+                return Result.Failure<bool>(ErrorCodes.SaveNotificationError, "Failed to record overdue notification", ex.Message);
             }
         }
 
@@ -92,7 +92,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting old overdue notifications before {Cutoff}", cutoffUtc);
-                return Result.Failure<int>("DELETE_NOTIFICATIONS_ERROR", "Failed to delete old notifications", ex.Message);
+                return Result.Failure<int>(ErrorCodes.DeleteNotificationsError, "Failed to delete old notifications", ex.Message);
             }
         }
 
