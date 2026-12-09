@@ -2,105 +2,108 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Domin.Entity;
+using FreeBook.Resources;
 using FreeBook.Services.Application;
 using Infrastructure.Common;
+using Infrastructure.Common.Interfaces;
 using Infrastructure.IRepository;
 using Infrastructure.ViewModel;
+using Microsoft.Extensions.Localization;
 using Moq;
 
 namespace FreeBook.Tests;
 
 /// <summary>
-/// Covers the validation order and the error codes the admin rentals screen relies
-/// on. The controller only reports these codes, so a silent change here changes the
-/// message an administrator sees.
+/// Covers the validation order, the error-code mapping and the flash message the
+/// admin rentals screen produces. The controller only redirects, so a silent
+/// change here changes what an administrator sees after each action.
 /// </summary>
 public class RentalAdminServiceTests
 {
     [Fact]
-    public async Task CreateAsync_WithoutSubscriber_ReturnsSubscriberRequired()
+    public async Task CreateAsync_WithoutSubscriber_ReportsSubscriberRequired()
     {
-        var (service, rentals, _, subscribers, _) = Create();
+        var (service, rentals, _, subscribers, _, flash) = Create();
 
-        var result = await service.CreateAsync(new RentalViewModel());
+        await service.CreateAsync(new RentalViewModel());
 
-        Assert.Equal(ErrorCodes.SubscriberRequired, result.Error?.Code);
+        flash.Verify(x => x.Error("lbNotSave", "msgRentalSelectSubscriber"), Times.Once);
         subscribers.Verify(x => x.FindByIdAsync(It.IsAny<Guid>()), Times.Never);
         rentals.Verify(x => x.CreateForAdminAsync(It.IsAny<RentalCommand>()), Times.Never);
     }
 
     [Fact]
-    public async Task CreateAsync_WithoutCopies_ReturnsRuleErrorBeforeLoadingAnything()
+    public async Task CreateAsync_WithoutCopies_ReportsRuleErrorBeforeLoadingAnything()
     {
-        var (service, _, _, subscribers, copies) = Create();
+        var (service, _, _, subscribers, copies, flash) = Create();
         var model = new RentalViewModel
         {
             NewRental = new NewRental { SubscriberId = Guid.NewGuid() }
         };
 
-        var result = await service.CreateAsync(model);
+        await service.CreateAsync(model);
 
-        Assert.Equal($"{ErrorCodes.RulePrefix}{RentalRuleError.NoCopiesSelected}", result.Error?.Code);
+        flash.Verify(x => x.Error("lbNotSave", "msgRentalSelectCopy"), Times.Once);
         subscribers.Verify(x => x.FindByIdAsync(It.IsAny<Guid>()), Times.Never);
         copies.Verify(x => x.GetAllAsync(), Times.Never);
     }
 
     [Fact]
-    public async Task CreateAsync_WithTooManyCopies_ReturnsTooManyCopies()
+    public async Task CreateAsync_WithTooManyCopies_ReportsTooManyCopies()
     {
-        var (service, rentals, _, _, _) = Create();
+        var (service, rentals, _, _, _, flash) = Create();
         var copyIds = new Guid[(int)RentalsConfigurations.MaxAllowedCopies + 1];
         for (var index = 0; index < copyIds.Length; index++)
             copyIds[index] = Guid.NewGuid();
 
-        var result = await service.CreateAsync(new RentalViewModel
+        await service.CreateAsync(new RentalViewModel
         {
             NewRental = new NewRental { SubscriberId = Guid.NewGuid() },
             SelectedCopyIds = copyIds
         });
 
-        Assert.Equal(ErrorCodes.TooManyCopies, result.Error?.Code);
+        flash.Verify(x => x.Error("lbNotSave", "msgRentalMaxCopies"), Times.Once);
         rentals.Verify(x => x.CreateForAdminAsync(It.IsAny<RentalCommand>()), Times.Never);
     }
 
     [Fact]
-    public async Task CreateAsync_WhenSubscriberIsMissing_ReturnsSubscriberUnavailable()
+    public async Task CreateAsync_WhenSubscriberIsMissing_ReportsSubscriberUnavailable()
     {
-        var (service, _, _, subscribers, _) = Create();
+        var (service, _, _, subscribers, _, flash) = Create();
         subscribers.Setup(x => x.FindByIdAsync(It.IsAny<Guid>()))
             .ReturnsAsync(Result.Success<SubscriberDto?>(null));
 
-        var result = await service.CreateAsync(new RentalViewModel
+        await service.CreateAsync(new RentalViewModel
         {
             NewRental = new NewRental { SubscriberId = Guid.NewGuid() },
             SelectedCopyIds = new[] { Guid.NewGuid() }
         });
 
-        Assert.Equal(ErrorCodes.SubscriberUnavailable, result.Error?.Code);
+        flash.Verify(x => x.Error("lbNotSave", "msgRentalSubscriberUnavailable"), Times.Once);
     }
 
     [Fact]
-    public async Task CreateAsync_WhenCopyLoadFails_ReturnsCopiesLoadFailed()
+    public async Task CreateAsync_WhenCopyLoadFails_ReportsCopiesLoadFailed()
     {
-        var (service, _, _, subscribers, copies) = Create();
+        var (service, _, _, subscribers, copies, flash) = Create();
         subscribers.Setup(x => x.FindByIdAsync(It.IsAny<Guid>()))
             .ReturnsAsync(Result.Success<SubscriberDto?>(ActiveSubscriber()));
         copies.Setup(x => x.GetAllAsync())
             .ReturnsAsync(Result.Failure<List<BookCopyDto>>(ErrorCodes.FindError, "boom"));
 
-        var result = await service.CreateAsync(new RentalViewModel
+        await service.CreateAsync(new RentalViewModel
         {
             NewRental = new NewRental { SubscriberId = Guid.NewGuid() },
             SelectedCopyIds = new[] { Guid.NewGuid() }
         });
 
-        Assert.Equal(ErrorCodes.CopiesLoadFailed, result.Error?.Code);
+        flash.Verify(x => x.Error("lbNotSave", "msgRentalCopiesLoadFailed"), Times.Once);
     }
 
     [Fact]
-    public async Task CreateAsync_WhenRentalRuleRejects_ReturnsPrefixedRuleError()
+    public async Task CreateAsync_WhenRentalRuleRejects_ReportsTheMappedRuleMessage()
     {
-        var (service, rentals, _, subscribers, copies) = Create();
+        var (service, rentals, _, subscribers, copies, flash) = Create();
         var copy = new BookCopyDto { Id = Guid.NewGuid(), IsAvailableForRental = true };
         subscribers.Setup(x => x.FindByIdAsync(It.IsAny<Guid>()))
             .ReturnsAsync(Result.Success<SubscriberDto?>(new SubscriberDto
@@ -112,22 +115,20 @@ public class RentalAdminServiceTests
         copies.Setup(x => x.GetAllAsync())
             .ReturnsAsync(Result.Success(new List<BookCopyDto> { copy }));
 
-        var result = await service.CreateAsync(new RentalViewModel
+        await service.CreateAsync(new RentalViewModel
         {
             NewRental = new NewRental { SubscriberId = Guid.NewGuid() },
             SelectedCopyIds = new[] { copy.Id }
         });
 
-        Assert.Equal(
-            $"{ErrorCodes.RulePrefix}{RentalRuleError.NoActiveSubscription}",
-            result.Error?.Code);
+        flash.Verify(x => x.Error("lbNotSave", "msgRentalNoActiveSubscription"), Times.Once);
         rentals.Verify(x => x.CreateForAdminAsync(It.IsAny<RentalCommand>()), Times.Never);
     }
 
     [Fact]
-    public async Task CreateAsync_WhenRepositoryFails_PropagatesTheError()
+    public async Task CreateAsync_WhenRepositoryFails_ReportsTheRepositoryError()
     {
-        var (service, rentals, _, subscribers, copies) = Create();
+        var (service, rentals, _, subscribers, copies, flash) = Create();
         var copy = new BookCopyDto { Id = Guid.NewGuid(), IsAvailableForRental = true };
         subscribers.Setup(x => x.FindByIdAsync(It.IsAny<Guid>()))
             .ReturnsAsync(Result.Success<SubscriberDto?>(ActiveSubscriber()));
@@ -136,19 +137,19 @@ public class RentalAdminServiceTests
         rentals.Setup(x => x.CreateForAdminAsync(It.IsAny<RentalCommand>()))
             .ReturnsAsync(Result.Failure<Guid>(ErrorCodes.BookUnavailable, "no longer available"));
 
-        var result = await service.CreateAsync(new RentalViewModel
+        await service.CreateAsync(new RentalViewModel
         {
             NewRental = new NewRental { SubscriberId = Guid.NewGuid() },
             SelectedCopyIds = new[] { copy.Id }
         });
 
-        Assert.Equal(ErrorCodes.BookUnavailable, result.Error?.Code);
+        flash.Verify(x => x.Error("lbNotSave", "msgRentalBookUnavailable"), Times.Once);
     }
 
     [Fact]
-    public async Task CreateAsync_WhenEverythingIsValid_SavesTheCommand()
+    public async Task CreateAsync_WhenEverythingIsValid_SavesTheCommandAndReportsSuccess()
     {
-        var (service, rentals, _, subscribers, copies) = Create();
+        var (service, rentals, _, subscribers, copies, flash) = Create();
         var copy = new BookCopyDto { Id = Guid.NewGuid(), IsAvailableForRental = true };
         RentalCommand? saved = null;
         subscribers.Setup(x => x.FindByIdAsync(It.IsAny<Guid>()))
@@ -159,25 +160,25 @@ public class RentalAdminServiceTests
             .Callback<RentalCommand>(command => saved = command)
             .ReturnsAsync(Result.Success(Guid.NewGuid()));
 
-        var result = await service.CreateAsync(new RentalViewModel
+        await service.CreateAsync(new RentalViewModel
         {
             NewRental = new NewRental { SubscriberId = Guid.NewGuid() },
             SelectedCopyIds = new[] { copy.Id }
         });
 
-        Assert.True(result.IsSuccess);
+        flash.Verify(x => x.Success("lbSave", "msgRentalCreated"), Times.Once);
         Assert.NotNull(saved);
         Assert.Single(saved!.RentalCopies);
     }
 
     [Fact]
-    public async Task ReturnAsync_WithoutIds_ReturnsInvalidCopy()
+    public async Task ReturnAsync_WithoutIds_ReportsInvalidCopy()
     {
-        var (service, rentals, _, _, _) = Create();
+        var (service, rentals, _, _, _, flash) = Create();
 
-        var result = await service.ReturnAsync(Guid.Empty, Guid.NewGuid());
+        await service.ReturnAsync(Guid.Empty, Guid.NewGuid());
 
-        Assert.Equal(ErrorCodes.InvalidCopy, result.Error?.Code);
+        flash.Verify(x => x.Error("lbNotSave", "msgRentalInvalidCopy"), Times.Once);
         rentals.Verify(x => x.ReturnCopyAsync(
             It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<string?>(), It.IsAny<DateTime?>()),
             Times.Never);
@@ -186,7 +187,7 @@ public class RentalAdminServiceTests
     [Fact]
     public async Task ExtendAsync_SendsTheEndOfTheSelectedDayInUtc()
     {
-        var (service, rentals, _, _, _) = Create();
+        var (service, rentals, _, _, _, flash) = Create();
         var rentalId = Guid.NewGuid();
         var copyId = Guid.NewGuid();
         DateTime? captured = null;
@@ -198,9 +199,9 @@ public class RentalAdminServiceTests
             .Callback<Guid, Guid, DateTime?, string?>((_, _, end, _) => captured = end)
             .ReturnsAsync(Result.Success(true));
 
-        var result = await service.ExtendAsync(rentalId, copyId, new DateTime(2026, 3, 4));
+        await service.ExtendAsync(rentalId, copyId, new DateTime(2026, 3, 4));
 
-        Assert.True(result.IsSuccess);
+        flash.Verify(x => x.Success("lbSave", "msgRentalExtended"), Times.Once);
         Assert.NotNull(captured);
         Assert.Equal(DateTimeKind.Utc, captured!.Value.Kind);
         Assert.Equal(new DateTime(2026, 3, 4), captured.Value.Date);
@@ -208,35 +209,47 @@ public class RentalAdminServiceTests
     }
 
     [Fact]
-    public async Task ApproveAsync_WithoutCopies_ReturnsRequestSelectCopy()
+    public async Task ApproveAsync_WithoutCopies_ReportsRequestSelectCopy()
     {
-        var (service, _, requests, _, _) = Create();
+        var (service, _, requests, _, _, flash) = Create();
 
-        var result = await service.ApproveAsync(Guid.NewGuid(), Array.Empty<Guid>(), "admin");
+        await service.ApproveAsync(Guid.NewGuid(), Array.Empty<Guid>(), "admin");
 
-        Assert.Equal(ErrorCodes.RequestSelectCopy, result.Error?.Code);
+        flash.Verify(x => x.Error("lbNotSave", "msgRentalRequestSelectCopy"), Times.Once);
         requests.Verify(x => x.ApproveAsync(
             It.IsAny<Guid>(), It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<string?>()),
             Times.Never);
     }
 
     [Fact]
-    public async Task RejectAsync_WithoutRequest_ReturnsNotFound()
+    public async Task RejectAsync_WithoutRequest_ReportsRequestNotFound()
     {
-        var (service, _, requests, _, _) = Create();
+        var (service, _, requests, _, _, flash) = Create();
 
-        var result = await service.RejectAsync(Guid.Empty, "admin", "reason");
+        await service.RejectAsync(Guid.Empty, "admin", "reason");
 
-        Assert.Equal(ErrorCodes.NotFound, result.Error?.Code);
+        flash.Verify(x => x.Error("lbNotUpdate", "msgRentalRequestNotFound"), Times.Once);
         requests.Verify(x => x.RejectAsync(
             It.IsAny<Guid>(), It.IsAny<string?>(), It.IsAny<string?>()),
             Times.Never);
     }
 
     [Fact]
+    public async Task DeleteAsync_ReportsTheStoredOutcome()
+    {
+        var (service, rentals, _, _, _, flash) = Create();
+        rentals.Setup(x => x.DeleteAsync(It.IsAny<Guid>()))
+            .ReturnsAsync(Result.Success(true));
+
+        await service.DeleteAsync(Guid.NewGuid());
+
+        flash.Verify(x => x.Success("lbUpdate", "msgRentalDeleted"), Times.Once);
+    }
+
+    [Fact]
     public async Task GetPageAsync_ReturnsEmptyListsWhenEveryQueryFails()
     {
-        var (service, rentals, requests, subscribers, copies) = Create();
+        var (service, rentals, requests, subscribers, copies, _) = Create();
         rentals.Setup(x => x.GetFilteredAsync(It.IsAny<string?>()))
             .ReturnsAsync(Result.Failure<List<RentalDto>>(ErrorCodes.FindError, "boom"));
         subscribers.Setup(x => x.GetAllAsync())
@@ -275,18 +288,37 @@ public class RentalAdminServiceTests
         Mock<IRentalRepository> Rentals,
         Mock<IRentalRequestRepository> Requests,
         Mock<IServiceRepository<SubscriberDto, SubscriberCommand>> Subscribers,
-        Mock<IServiceRepository<BookCopyDto, BookCopyCommand>> Copies) Create()
+        Mock<IServiceRepository<BookCopyDto, BookCopyCommand>> Copies,
+        Mock<IFlashMessageService> Flash) Create()
     {
         var rentals = new Mock<IRentalRepository>();
         var requests = new Mock<IRentalRequestRepository>();
         var subscribers = new Mock<IServiceRepository<SubscriberDto, SubscriberCommand>>();
         var copies = new Mock<IServiceRepository<BookCopyDto, BookCopyCommand>>();
+        var flash = new Mock<IFlashMessageService>();
+        var localizer = new KeyLocalizer();
+        var presenter = new FlashPresenter(flash.Object, localizer);
+        var messages = new RentalErrorMessageLocalizer(localizer);
 
         return (
-            new RentalAdminService(rentals.Object, requests.Object, subscribers.Object, copies.Object),
+            new RentalAdminService(
+                rentals.Object,
+                requests.Object,
+                subscribers.Object,
+                copies.Object,
+                presenter,
+                messages),
             rentals,
             requests,
             subscribers,
-            copies);
+            copies,
+            flash);
+    }
+
+    private sealed class KeyLocalizer : IStringLocalizer<ResourceWeb>
+    {
+        public LocalizedString this[string name] => new(name, name);
+        public LocalizedString this[string name, params object[] arguments] => new(name, name);
+        public IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures) => Array.Empty<LocalizedString>();
     }
 }

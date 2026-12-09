@@ -10,26 +10,34 @@ namespace FreeBook.Services.Application
 {
     /// <summary>
     /// Use-case orchestration for the admin rentals screen. The controller only
-    /// binds input, calls one method here and reports the result; validation order
-    /// and the messages each failure maps to stay unchanged.
+    /// binds input and redirects; validation order, error-code mapping and the
+    /// flash message each outcome produces live here.
     /// </summary>
     public sealed class RentalAdminService
     {
+        private const string FailureFallbackKey = "msgRentalCreateFailed";
+
         private readonly IRentalRepository _rentals;
         private readonly IRentalRequestRepository _rentalRequests;
         private readonly IServiceRepository<SubscriberDto, SubscriberCommand> _subscribers;
         private readonly IServiceRepository<BookCopyDto, BookCopyCommand> _bookCopies;
+        private readonly FlashPresenter _feedback;
+        private readonly RentalErrorMessageLocalizer _messages;
 
         public RentalAdminService(
             IRentalRepository rentals,
             IRentalRequestRepository rentalRequests,
             IServiceRepository<SubscriberDto, SubscriberCommand> subscribers,
-            IServiceRepository<BookCopyDto, BookCopyCommand> bookCopies)
+            IServiceRepository<BookCopyDto, BookCopyCommand> bookCopies,
+            FlashPresenter feedback,
+            RentalErrorMessageLocalizer messages)
         {
             _rentals = rentals;
             _rentalRequests = rentalRequests;
             _subscribers = subscribers;
             _bookCopies = bookCopies;
+            _feedback = feedback;
+            _messages = messages;
         }
 
         public async Task<RentalViewModel> GetPageAsync(string? filter = null)
@@ -57,10 +65,88 @@ namespace FreeBook.Services.Application
             };
         }
 
-        public async Task<Result> DeleteAsync(Guid rentalId) =>
-            await _rentals.DeleteAsync(rentalId);
+        public async Task DeleteAsync(Guid rentalId)
+        {
+            var result = await _rentals.DeleteAsync(rentalId);
+            _feedback.Report(result, "lbUpdate", "msgRentalDeleted", "lbNotUpdate", ActionError);
+        }
 
-        public async Task<Result> CreateAsync(RentalViewModel model)
+        public async Task CreateAsync(RentalViewModel model)
+        {
+            var result = await EvaluateCreateAsync(model);
+            _feedback.Report(result, "lbSave", "msgRentalCreated", "lbNotSave", ActionError);
+        }
+
+        public async Task ReturnAsync(Guid rentalId, Guid copyId)
+        {
+            Result result;
+            if (rentalId == Guid.Empty || copyId == Guid.Empty)
+            {
+                result = Result.Failure(ErrorCodes.InvalidCopy, "Invalid rental copy");
+            }
+            else
+            {
+                result = await _rentals.ReturnCopyAsync(rentalId, copyId, returnedOnUtc: DateTime.UtcNow);
+            }
+
+            _feedback.Report(result, "lbSave", "msgRentalReturned", "lbNotSave", ActionError);
+        }
+
+        public async Task ExtendAsync(Guid rentalId, Guid copyId, DateTime newEndDate)
+        {
+            Result result;
+            if (rentalId == Guid.Empty || copyId == Guid.Empty)
+            {
+                result = Result.Failure(ErrorCodes.InvalidCopy, "Invalid rental copy");
+            }
+            else
+            {
+                var requestedEndDate = DateTime.SpecifyKind(
+                    newEndDate.Date.AddDays(1).AddTicks(-1),
+                    DateTimeKind.Utc);
+                result = await _rentals.ExtendCopyAsync(rentalId, copyId, requestedEndDate);
+            }
+
+            _feedback.Report(result, "lbSave", "msgRentalExtended", "lbNotSave", ActionError);
+        }
+
+        public async Task PayPenaltyAsync(Guid rentalId)
+        {
+            var result = await _rentals.PayPenaltyAsync(rentalId);
+            _feedback.Report(result, "lbSave", "msgRentalPenaltyPaid", "lbNotSave", ActionError);
+        }
+
+        public async Task ApproveAsync(Guid requestId, Guid[]? copyIds, string? adminUserId)
+        {
+            Result result;
+            if (requestId == Guid.Empty || copyIds is null || copyIds.Length == 0)
+            {
+                result = Result.Failure(ErrorCodes.RequestSelectCopy, "Select at least one copy");
+            }
+            else
+            {
+                result = await _rentalRequests.ApproveAsync(requestId, copyIds, adminUserId);
+            }
+
+            _feedback.Report(result, "lbSave", "msgRentalRequestApproved", "lbNotSave", AdminError);
+        }
+
+        public async Task RejectAsync(Guid requestId, string? adminUserId, string? reason)
+        {
+            Result result;
+            if (requestId == Guid.Empty)
+            {
+                result = Result.Failure(ErrorCodes.NotFound, "Rental request not found");
+            }
+            else
+            {
+                result = await _rentalRequests.RejectAsync(requestId, adminUserId, reason);
+            }
+
+            _feedback.Report(result, "lbUpdate", "msgRentalRequestRejected", "lbNotUpdate", AdminError);
+        }
+
+        private async Task<Result> EvaluateCreateAsync(RentalViewModel model)
         {
             var input = model?.NewRental ?? new NewRental();
             var selectedCopyIds = model?.SelectedCopyIds ?? Array.Empty<Guid>();
@@ -99,42 +185,8 @@ namespace FreeBook.Services.Application
                 : Result.Failure(createResult.Error!);
         }
 
-        public async Task<Result> ReturnAsync(Guid rentalId, Guid copyId)
-        {
-            if (rentalId == Guid.Empty || copyId == Guid.Empty)
-                return Result.Failure(ErrorCodes.InvalidCopy, "Invalid rental copy");
+        private string ActionError(string? code) => _messages.Action(code, FailureFallbackKey);
 
-            return await _rentals.ReturnCopyAsync(rentalId, copyId, returnedOnUtc: DateTime.UtcNow);
-        }
-
-        public async Task<Result> ExtendAsync(Guid rentalId, Guid copyId, DateTime newEndDate)
-        {
-            if (rentalId == Guid.Empty || copyId == Guid.Empty)
-                return Result.Failure(ErrorCodes.InvalidCopy, "Invalid rental copy");
-
-            var requestedEndDate = DateTime.SpecifyKind(
-                newEndDate.Date.AddDays(1).AddTicks(-1),
-                DateTimeKind.Utc);
-            return await _rentals.ExtendCopyAsync(rentalId, copyId, requestedEndDate);
-        }
-
-        public async Task<Result> PayPenaltyAsync(Guid rentalId) =>
-            await _rentals.PayPenaltyAsync(rentalId);
-
-        public async Task<Result> ApproveAsync(Guid requestId, Guid[]? copyIds, string? adminUserId)
-        {
-            if (requestId == Guid.Empty || copyIds is null || copyIds.Length == 0)
-                return Result.Failure(ErrorCodes.RequestSelectCopy, "Select at least one copy");
-
-            return await _rentalRequests.ApproveAsync(requestId, copyIds, adminUserId);
-        }
-
-        public async Task<Result> RejectAsync(Guid requestId, string? adminUserId, string? reason)
-        {
-            if (requestId == Guid.Empty)
-                return Result.Failure(ErrorCodes.NotFound, "Rental request not found");
-
-            return await _rentalRequests.RejectAsync(requestId, adminUserId, reason);
-        }
+        private string AdminError(string? code) => _messages.AdminRequest(code);
     }
 }
