@@ -1,80 +1,56 @@
-using Domin.Entity;
-using Infrastructure.Common;
-using Infrastructure.IRepository;
+using System;
+using System.Threading.Tasks;
+using FreeBook.Services.Application;
 using Infrastructure.ViewModel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FreeBook.Areas.Admin.Controllers
 {
-    [Area(Helper.Admin)]
+    [Area(Domin.Entity.Helper.Admin)]
     [Authorize(Roles = "Admin")]
     public class ReportsController : Controller
     {
-        private readonly IReportRepository _reportRepository;
+        private readonly ReportAdminService _reports;
 
-        public ReportsController(IReportRepository reportRepository)
+        public ReportsController(ReportAdminService reports)
         {
-            _reportRepository = reportRepository;
+            _reports = reports;
         }
 
-        public IActionResult Index()
-        {
-            return View();
-        }
+        public IActionResult Index() => View();
 
-        public async Task<IActionResult> OverdueBooks()
-        {
-            var result = await _reportRepository.GetOverdueBooksAsync();
-            return View(result.ValueOr(new List<OverdueBookReport>()));
-        }
+        public async Task<IActionResult> OverdueBooks() =>
+            View(await _reports.GetOverdueBooksAsync());
 
-        public async Task<IActionResult> PopularBooks()
-        {
-            var result = await _reportRepository.GetPopularBooksAsync();
-            return View(result.ValueOr(new List<PopularBookReport>()));
-        }
+        public async Task<IActionResult> PopularBooks() =>
+            View(await _reports.GetPopularBooksAsync());
 
-        public async Task<IActionResult> ActiveSubscribers()
-        {
-            var result = await _reportRepository.GetActiveSubscribersAsync();
-            return View(result.ValueOr(new List<ActiveSubscriberReport>()));
-        }
+        public async Task<IActionResult> ActiveSubscribers() =>
+            View(await _reports.GetActiveSubscribersAsync());
 
-        public async Task<IActionResult> ExpiringSubscriptions(int days = Helper.ExpiringSubscriptionWindowDays)
-        {
-            var result = await _reportRepository.GetExpiringSubscriptionsAsync(days);
-            return View(result.ValueOr(new ExpiringSubscriptionsData { Days = days }));
-        }
+        public async Task<IActionResult> ExpiringSubscriptions(
+            int days = Domin.Entity.Helper.ExpiringSubscriptionWindowDays) =>
+            View(await _reports.GetExpiringSubscriptionsAsync(days));
 
-        public async Task<IActionResult> RentalHistory(Guid? subscriberId = null)
-        {
-            var result = await _reportRepository.GetRentalHistoryAsync(subscriberId);
-            return View(result.ValueOr(new RentalHistoryData { SelectedSubscriberId = subscriberId }));
-        }
+        public async Task<IActionResult> RentalHistory(Guid? subscriberId = null) =>
+            View(await _reports.GetRentalHistoryAsync(subscriberId));
 
-        public async Task<IActionResult> BooksByCategory()
-        {
-            var result = await _reportRepository.GetBooksByCategoryAsync();
-            return View(result.ValueOr(new List<BooksByCategoryReport>()));
-        }
+        public async Task<IActionResult> BooksByCategory() =>
+            View(await _reports.GetBooksByCategoryAsync());
 
-        public async Task<IActionResult> BooksByAuthor()
-        {
-            var result = await _reportRepository.GetBooksByAuthorAsync();
-            return View(result.ValueOr(new List<BooksByAuthorReport>()));
-        }
+        public async Task<IActionResult> BooksByAuthor() =>
+            View(await _reports.GetBooksByAuthorAsync());
 
-        public async Task<IActionResult> Books(Guid? authorId = null, Guid? categoryId = null, bool availableOnly = false)
-        {
-            var result = await _reportRepository.GetBooksAsync(new BookInventoryQuery
+        public async Task<IActionResult> Books(
+            Guid? authorId = null,
+            Guid? categoryId = null,
+            bool availableOnly = false) =>
+            View(await _reports.GetBooksAsync(new BookInventoryQuery
             {
                 AuthorId = authorId,
                 CategoryId = categoryId,
                 AvailableOnly = availableOnly
-            });
-
-            return View(result.ValueOr(new BookInventoryReportData()));
-        }
+            }));
     }
 }
