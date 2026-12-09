@@ -24,19 +24,25 @@ namespace FreeBook.Services.Application
         private readonly IServiceRepository<CategoryDto, CategoryCommand> _categories;
         private readonly IServiceRepository<SubCategoryDto, SubCategoryCommand> _subCategories;
         private readonly IImageService _imageService;
+        private readonly FlashPresenter _feedback;
+        private readonly BookErrorMessageLocalizer _messages;
 
         public BookAdminService(
             IBookRepository books,
             IServiceRepository<AuthorDto, AuthorCommand> authors,
             IServiceRepository<CategoryDto, CategoryCommand> categories,
             IServiceRepository<SubCategoryDto, SubCategoryCommand> subCategories,
-            IImageService imageService)
+            IImageService imageService,
+            FlashPresenter feedback,
+            BookErrorMessageLocalizer messages)
         {
             _books = books;
             _authors = authors;
             _categories = categories;
             _subCategories = subCategories;
             _imageService = imageService;
+            _feedback = feedback;
+            _messages = messages;
         }
 
         public async Task<BookViewModel> GetPageAsync(
@@ -69,12 +75,45 @@ namespace FreeBook.Services.Application
 
         public async Task<Result> DeleteAsync(Guid bookId) => await _books.DeleteAsync(bookId);
 
-        /// <returns>True when a book was created, false when one was updated.</returns>
-        public async Task<Result<bool>> SaveAsync(NewBook? input)
+        /// <summary>
+        /// Reports the model-binding failure the same way the controller used to.
+        /// </summary>
+        public void ReportInvalidForm() =>
+            _feedback.Failure(
+                Result.Failure(ErrorCodes.InvalidBook, "Invalid book"),
+                "lbNotSave",
+                "lbMsgNotSavedOk");
+
+        /// <summary>
+        /// Saves and reports the outcome. The edit/create split decides the flash
+        /// titles and fallback messages, so it is derived here.
+        /// </summary>
+        public async Task SaveAsync(NewBook? input)
         {
             input ??= new NewBook();
             var isEdit = Guid.TryParse(input.BookId, out var bookId) && bookId != Guid.Empty;
+            var result = await EvaluateSaveAsync(input, isEdit, bookId);
 
+            if (result.IsSuccess)
+            {
+                var created = result.Value;
+                _feedback.Success(
+                    created ? "lbSave" : "lbUpdate",
+                    created ? "lbMsgSavedOk" : "lbMsgUpdatedOk");
+                return;
+            }
+
+            _feedback.Failure(
+                result,
+                isEdit ? "lbNotUpdate" : "lbNotSave",
+                code => _messages.Save(
+                    code,
+                    isEdit ? "lbMsgNotUpdatedOk" : "lbMsgNotSavedOk"));
+        }
+
+        /// <returns>True when a book was created, false when one was updated.</returns>
+        private async Task<Result<bool>> EvaluateSaveAsync(NewBook input, bool isEdit, Guid bookId)
+        {
             if ((!string.IsNullOrWhiteSpace(input.BookId) && !isEdit) ||
                 string.IsNullOrWhiteSpace(input.Name) ||
                 input.AuthorId is null ||

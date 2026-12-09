@@ -12,14 +12,10 @@ namespace FreeBook.Areas.Admin.Controllers
     public class BookCopiesController : Controller
     {
         private readonly BookCopyAdminService _bookCopies;
-        private readonly FlashPresenter _feedback;
 
-        public BookCopiesController(
-            BookCopyAdminService bookCopies,
-            FlashPresenter feedback)
+        public BookCopiesController(BookCopyAdminService bookCopies)
         {
             _bookCopies = bookCopies;
-            _feedback = feedback;
         }
 
         public async Task<IActionResult> BookCopies(
@@ -40,28 +36,8 @@ namespace FreeBook.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Save(BookCopyViewModel model)
         {
-            var isUpdate = IsUpdate(model.NewBookCopy.BookCopyId);
-            var result = await _bookCopies.SaveAsync(model.NewBookCopy);
-
-            if (result.IsSuccess)
-            {
-                var created = result.Value;
-                _feedback.Success(
-                    created ? "lbSave" : "lbUpdate",
-                    created ? "lbMsgSavedOk" : "lbMsgUpdatedOk");
-            }
-            else
-            {
-                _feedback.Failure(
-                    result,
-                    isUpdate ? "lbNotUpdate" : "lbNotSave",
-                    isUpdate ? "lbMsgNotUpdatedOk" : "lbMsgNotSavedOk");
-            }
-
+            await _bookCopies.SaveAsync(model.NewBookCopy);
             return RedirectToAction(nameof(BookCopies));
         }
-
-        private static bool IsUpdate(string? id) =>
-            !string.IsNullOrWhiteSpace(id) && id != Guid.Empty.ToString();
     }
 }

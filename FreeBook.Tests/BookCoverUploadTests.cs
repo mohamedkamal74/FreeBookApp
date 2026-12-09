@@ -232,12 +232,11 @@ public class BookCoverUploadTests
             Mock.Of<IServiceRepository<AuthorDto, AuthorCommand>>(),
             Mock.Of<IServiceRepository<CategoryDto, CategoryCommand>>(),
             Mock.Of<IServiceRepository<SubCategoryDto, SubCategoryCommand>>(),
-            images.Object);
+            images.Object,
+            new FlashPresenter(flash.Object, localizer.Object),
+            new BookErrorMessageLocalizer(localizer.Object));
 
-        return new BooksController(
-            service,
-            new BookErrorMessageLocalizer(localizer.Object),
-            new FlashPresenter(flash.Object, localizer.Object))
+        return new BooksController(service)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };

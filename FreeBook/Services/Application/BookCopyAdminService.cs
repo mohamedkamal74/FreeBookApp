@@ -12,13 +12,16 @@ namespace FreeBook.Services.Application
     {
         private readonly IBookCopyRepository _bookCopies;
         private readonly IServiceRepository<BookDto, BookCommand> _books;
+        private readonly FlashPresenter _feedback;
 
         public BookCopyAdminService(
             IBookCopyRepository bookCopies,
-            IServiceRepository<BookDto, BookCommand> books)
+            IServiceRepository<BookDto, BookCommand> books,
+            FlashPresenter feedback)
         {
             _bookCopies = bookCopies;
             _books = books;
+            _feedback = feedback;
         }
 
         public async Task<BookCopyViewModel> GetPageAsync(
@@ -41,12 +44,38 @@ namespace FreeBook.Services.Application
             };
         }
 
+        /// <summary>
+        /// Saves and reports the outcome. The create/update split decides the flash
+        /// titles and fallback messages, so it is derived here.
+        /// </summary>
+        public async Task SaveAsync(NewBookCopy? input)
+        {
+            var isUpdate = IsUpdate(input?.BookCopyId);
+            var result = await EvaluateSaveAsync(input);
+
+            if (result.IsSuccess)
+            {
+                var created = result.Value;
+                _feedback.Success(
+                    created ? "lbSave" : "lbUpdate",
+                    created ? "lbMsgSavedOk" : "lbMsgUpdatedOk");
+                return;
+            }
+
+            _feedback.Failure(
+                result,
+                isUpdate ? "lbNotUpdate" : "lbNotSave",
+                isUpdate ? "lbMsgNotUpdatedOk" : "lbMsgNotSavedOk");
+        }
+
+        public async Task<Result> DeleteAsync(Guid bookCopyId) =>
+            await _bookCopies.DeleteAsync(bookCopyId);
+
         /// <returns>True when a copy was created, false when one was updated.</returns>
-        public async Task<Result<bool>> SaveAsync(NewBookCopy? input)
+        private async Task<Result<bool>> EvaluateSaveAsync(NewBookCopy? input)
         {
             input ??= new NewBookCopy();
-            var isUpdate = !string.IsNullOrWhiteSpace(input.BookCopyId) &&
-                input.BookCopyId != Guid.Empty.ToString();
+            var isUpdate = IsUpdate(input.BookCopyId);
 
             var command = new BookCopyCommand
             {
@@ -78,7 +107,7 @@ namespace FreeBook.Services.Application
                 : Result.Failure<bool>(updated.Error!);
         }
 
-        public async Task<Result> DeleteAsync(Guid bookCopyId) =>
-            await _bookCopies.DeleteAsync(bookCopyId);
+        private static bool IsUpdate(string? id) =>
+            !string.IsNullOrWhiteSpace(id) && id != Guid.Empty.ToString();
     }
 }
