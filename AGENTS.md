@@ -76,6 +76,8 @@ Never commit real credentials in this file. Docker uses `GOOGLE_CLIENT_ID` and `
 - Project references: `FreeBook` → `Infrastructure` → `Domin`.
 - `FreeBook.Tests` references `FreeBook` and `Infrastructure`; tests use EF Core InMemory + `WebApplicationFactory` (no LocalDB needed).
 - Repository/service contracts (`IServiceRepository<T>`, `IServiceRepositoryLog<T>`) are async (`*Async`) and use EF Core async APIs.
+- Admin controllers stay thin: bind the form, call one method on a service in `FreeBook/Services/Application`, then redirect. Validation order, create/update wording, and flash messages live in the service; services that report inject `FlashPresenter`.
+- Localization: `FreeBook/Resources/ResourceWeb.resx` is the neutral file and its values are Arabic; `ResourceWeb.en.resx` and `ResourceWeb.ar.resx` are satellites. Every `lb*`/`msg*` key used in `FreeBook` must exist in all three files — `ResourceKeyContractTests` enforces this.
 - `Program.cs` ends with `public partial class Program { }` so `WebApplicationFactory<Program>` can boot the app.
 - Areas: `Admin` (`Accounts`, `Categories`, `Home`); public `Home`.
 - Auth: cookie auth via ASP.NET Identity; login path is `/Admin` (`Accounts/Login`).
