@@ -1,114 +1,116 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using FreeBook.Resources;
 using FreeBook.Services.Application;
 using Infrastructure.Common;
+using Infrastructure.Common.Interfaces;
 using Infrastructure.IRepository;
 using Infrastructure.ViewModel;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Localization;
 using Moq;
 
 namespace FreeBook.Tests;
 
 /// <summary>
 /// Covers the subscriber screen rules that are not about persistence: the Identity
-/// link must be an eligible member, update targets the stored id, and the blacklist
-/// toggle flips the current value instead of trusting the posted form.
+/// link must be an eligible member, update targets the stored id, the flash wording
+/// follows the create/update split, and the blacklist toggle flips the current value
+/// instead of trusting the posted form.
 /// </summary>
 public class SubscriberAdminServiceTests
 {
     [Fact]
-    public async Task SaveAsync_WhenLinkedUserIsNotEligible_RejectsBeforeSaving()
+    public async Task SaveAsync_WhenLinkedUserIsNotEligible_ReportsInvalidUserBeforeSaving()
     {
-        var (service, subscribers, users) = Create();
+        var (service, subscribers, users, flash) = Create();
         users.Setup(x => x.GetUsersInRoleAsync("User"))
             .ReturnsAsync(new List<ApplicationUser>());
 
-        var result = await service.SaveAsync(new NewSubscriber
+        await service.SaveAsync(new NewSubscriber
         {
             FirstName = "Test",
             LastName = "Member",
             ApplicationUserId = "someone-else"
         });
 
-        Assert.Equal(ErrorCodes.UserNotEligible, result.Error?.Code);
+        flash.Verify(x => x.Error("lbNotSave", "msgSubscriberUserInvalid"), Times.Once);
         subscribers.Verify(x => x.SaveAsync(
             It.IsAny<SubscriberCommand>(), It.IsAny<Guid?>()), Times.Never);
     }
 
     [Fact]
-    public async Task SaveAsync_WithEligibleUser_CreatesAndReturnsTrue()
+    public async Task SaveAsync_WithEligibleUser_CreatesAndReportsSave()
     {
-        var (service, subscribers, users) = Create();
+        var (service, subscribers, users, flash) = Create();
         users.Setup(x => x.GetUsersInRoleAsync("User"))
             .ReturnsAsync(new List<ApplicationUser> { new() { Id = "member-1" } });
         subscribers.Setup(x => x.SaveAsync(It.IsAny<SubscriberCommand>(), It.IsAny<Guid?>()))
             .ReturnsAsync(Result.Success(true));
 
-        var result = await service.SaveAsync(new NewSubscriber
+        await service.SaveAsync(new NewSubscriber
         {
             FirstName = "Test",
             LastName = "Member",
             ApplicationUserId = "member-1"
         });
 
-        Assert.True(result.IsSuccess);
-        Assert.True(result.Value);
+        flash.Verify(x => x.Success("lbSave", "lbMsgSavedOk"), Times.Once);
     }
 
     [Fact]
-    public async Task SaveAsync_WithMalformedId_ReturnsInvalidRequest()
+    public async Task SaveAsync_WithMalformedId_ReportsInvalidRequestWithoutSaving()
     {
-        var (service, subscribers, _) = Create();
+        var (service, subscribers, _, flash) = Create();
 
-        var result = await service.SaveAsync(new NewSubscriber
+        await service.SaveAsync(new NewSubscriber
         {
             SubscriberId = "not-a-guid"
         });
 
-        Assert.Equal(ErrorCodes.InvalidRequest, result.Error?.Code);
+        flash.Verify(x => x.Error("lbNotUpdate", "lbMsgNotUpdatedOk"), Times.Once);
         subscribers.Verify(x => x.SaveAsync(
             It.IsAny<SubscriberCommand>(), It.IsAny<Guid?>()), Times.Never);
     }
 
     [Fact]
-    public async Task SaveAsync_WhenUpdatingAMissingSubscriber_ReturnsNotFound()
+    public async Task SaveAsync_WhenUpdatingAMissingSubscriber_ReportsNotFound()
     {
-        var (service, subscribers, _) = Create();
+        var (service, subscribers, _, flash) = Create();
         subscribers.Setup(x => x.FindByIdAsync(It.IsAny<Guid>()))
             .ReturnsAsync(Result.Success<SubscriberDto?>(null));
 
-        var result = await service.SaveAsync(new NewSubscriber
+        await service.SaveAsync(new NewSubscriber
         {
             SubscriberId = Guid.NewGuid().ToString()
         });
 
-        Assert.Equal(ErrorCodes.NotFound, result.Error?.Code);
+        flash.Verify(x => x.Error("lbNotUpdate", "lbMsgNotUpdatedOk"), Times.Once);
     }
 
     [Fact]
-    public async Task SaveAsync_WhenUpdating_ReturnsFalse()
+    public async Task SaveAsync_WhenUpdating_TargetsTheStoredIdAndReportsUpdate()
     {
-        var (service, subscribers, _) = Create();
+        var (service, subscribers, _, flash) = Create();
         var id = Guid.NewGuid();
         subscribers.Setup(x => x.FindByIdAsync(id))
             .ReturnsAsync(Result.Success<SubscriberDto?>(new SubscriberDto { Id = id }));
         subscribers.Setup(x => x.SaveAsync(It.IsAny<SubscriberCommand>(), id))
             .ReturnsAsync(Result.Success(true));
 
-        var result = await service.SaveAsync(new NewSubscriber
+        await service.SaveAsync(new NewSubscriber
         {
             SubscriberId = id.ToString()
         });
 
-        Assert.True(result.IsSuccess);
-        Assert.False(result.Value);
+        flash.Verify(x => x.Success("lbUpdate", "lbMsgUpdatedOk"), Times.Once);
     }
 
     [Fact]
     public async Task ToggleBlacklistAsync_FlipsTheStoredValue()
     {
-        var (service, subscribers, _) = Create();
+        var (service, subscribers, _, _) = Create();
         var id = Guid.NewGuid();
         SubscriberCommand? saved = null;
         subscribers.Setup(x => x.FindByIdAsync(id))
@@ -132,7 +134,7 @@ public class SubscriberAdminServiceTests
     [Fact]
     public async Task ToggleBlacklistAsync_WhenMissing_ReturnsNotFound()
     {
-        var (service, subscribers, _) = Create();
+        var (service, subscribers, _, _) = Create();
         subscribers.Setup(x => x.FindByIdAsync(It.IsAny<Guid>()))
             .ReturnsAsync(Result.Success<SubscriberDto?>(null));
 
@@ -144,7 +146,7 @@ public class SubscriberAdminServiceTests
     [Fact]
     public async Task PopulateAsync_KeepsTheBoundFormValues()
     {
-        var (service, subscribers, users) = Create();
+        var (service, subscribers, users, _) = Create();
         subscribers.Setup(x => x.GetFilteredAsync(It.IsAny<string?>()))
             .ReturnsAsync(Result.Success(new List<SubscriberDto>()));
         users.Setup(x => x.GetUsersInRoleAsync("User"))
@@ -164,7 +166,7 @@ public class SubscriberAdminServiceTests
     [Fact]
     public async Task PopulateAsync_ReturnsEmptyListsWhenRepositoriesFail()
     {
-        var (service, subscribers, users) = Create();
+        var (service, subscribers, users, _) = Create();
         subscribers.Setup(x => x.GetFilteredAsync(It.IsAny<string?>()))
             .ReturnsAsync(Result.Failure<List<SubscriberDto>>(ErrorCodes.FindError, "boom"));
         users.Setup(x => x.GetUsersInRoleAsync("User"))
@@ -181,7 +183,8 @@ public class SubscriberAdminServiceTests
     private static (
         SubscriberAdminService Service,
         Mock<ISubscriberRepository> Subscribers,
-        Mock<UserManager<ApplicationUser>> Users) Create()
+        Mock<UserManager<ApplicationUser>> Users,
+        Mock<IFlashMessageService> Flash) Create()
     {
         var subscribers = new Mock<ISubscriberRepository>();
         var areas = new Mock<IServiceRepository<AreaDto, AreaCommand>>();
@@ -201,13 +204,28 @@ public class SubscriberAdminServiceTests
         governorates.Setup(x => x.GetAllAsync())
             .ReturnsAsync(Result.Success(new List<GovernorateDto>()));
 
+        var flash = new Mock<IFlashMessageService>();
+        var localizer = new KeyLocalizer();
+        var presenter = new FlashPresenter(flash.Object, localizer);
+        var messages = new SubscriberErrorMessageLocalizer(localizer);
+
         return (
             new SubscriberAdminService(
                 subscribers.Object,
                 areas.Object,
                 governorates.Object,
-                users.Object),
+                users.Object,
+                presenter,
+                messages),
             subscribers,
-            users);
+            users,
+            flash);
+    }
+
+    private sealed class KeyLocalizer : IStringLocalizer<ResourceWeb>
+    {
+        public LocalizedString this[string name] => new(name, name);
+        public LocalizedString this[string name, params object[] arguments] => new(name, name);
+        public IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures) => Array.Empty<LocalizedString>();
     }
 }

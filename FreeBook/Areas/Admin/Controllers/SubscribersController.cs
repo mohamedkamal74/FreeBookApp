@@ -12,17 +12,10 @@ namespace FreeBook.Areas.Admin.Controllers
     public class SubscribersController : Controller
     {
         private readonly SubscriberAdminService _subscribers;
-        private readonly SubscriberErrorMessageLocalizer _messages;
-        private readonly FlashPresenter _feedback;
 
-        public SubscribersController(
-            SubscriberAdminService subscribers,
-            SubscriberErrorMessageLocalizer messages,
-            FlashPresenter feedback)
+        public SubscribersController(SubscriberAdminService subscribers)
         {
             _subscribers = subscribers;
-            _messages = messages;
-            _feedback = feedback;
         }
 
         public async Task<IActionResult> Subscribers(string? filter = null) =>
@@ -54,30 +47,8 @@ namespace FreeBook.Areas.Admin.Controllers
                 return View("Subscribers", model);
             }
 
-            var isUpdate = IsUpdate(model.NewSubscriber.SubscriberId);
-            var result = await _subscribers.SaveAsync(model.NewSubscriber);
-
-            if (result.IsSuccess)
-            {
-                var created = result.Value;
-                _feedback.Success(
-                    created ? "lbSave" : "lbUpdate",
-                    created ? "lbMsgSavedOk" : "lbMsgUpdatedOk");
-            }
-            else
-            {
-                _feedback.Failure(
-                    result,
-                    isUpdate ? "lbNotUpdate" : "lbNotSave",
-                    code => _messages.Save(
-                        code,
-                        isUpdate ? "lbMsgNotUpdatedOk" : "lbMsgNotSavedOk"));
-            }
-
+            await _subscribers.SaveAsync(model.NewSubscriber);
             return RedirectToAction(nameof(Subscribers));
         }
-
-        private static bool IsUpdate(string? id) =>
-            !string.IsNullOrWhiteSpace(id) && id != Guid.Empty.ToString();
     }
 }

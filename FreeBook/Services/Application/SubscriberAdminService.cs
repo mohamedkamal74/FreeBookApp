@@ -21,17 +21,23 @@ namespace FreeBook.Services.Application
         private readonly IServiceRepository<AreaDto, AreaCommand> _areas;
         private readonly IServiceRepository<GovernorateDto, GovernorateCommand> _governorates;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly FlashPresenter _feedback;
+        private readonly SubscriberErrorMessageLocalizer _messages;
 
         public SubscriberAdminService(
             ISubscriberRepository subscribers,
             IServiceRepository<AreaDto, AreaCommand> areas,
             IServiceRepository<GovernorateDto, GovernorateCommand> governorates,
-            UserManager<ApplicationUser> userManager)
+            UserManager<ApplicationUser> userManager,
+            FlashPresenter feedback,
+            SubscriberErrorMessageLocalizer messages)
         {
             _subscribers = subscribers;
             _areas = areas;
             _governorates = governorates;
             _userManager = userManager;
+            _feedback = feedback;
+            _messages = messages;
         }
 
         public async Task<SubscriberViewModel> GetPageAsync(string? filter = null)
@@ -67,8 +73,35 @@ namespace FreeBook.Services.Application
                 .ToList();
         }
 
+        /// <summary>
+        /// Saves and reports the outcome. The create/update split decides the flash
+        /// titles and fallback messages, so it is derived here instead of in the
+        /// controller.
+        /// </summary>
+        public async Task SaveAsync(NewSubscriber? input)
+        {
+            var isUpdate = IsUpdate(input?.SubscriberId);
+            var result = await EvaluateSaveAsync(input);
+
+            if (result.IsSuccess)
+            {
+                var created = result.Value;
+                _feedback.Success(
+                    created ? "lbSave" : "lbUpdate",
+                    created ? "lbMsgSavedOk" : "lbMsgUpdatedOk");
+                return;
+            }
+
+            _feedback.Failure(
+                result,
+                isUpdate ? "lbNotUpdate" : "lbNotSave",
+                code => _messages.Save(
+                    code,
+                    isUpdate ? "lbMsgNotUpdatedOk" : "lbMsgNotSavedOk"));
+        }
+
         /// <returns>True when a subscriber was created, false when one was updated.</returns>
-        public async Task<Result<bool>> SaveAsync(NewSubscriber input)
+        private async Task<Result<bool>> EvaluateSaveAsync(NewSubscriber? input)
         {
             if (input is null)
                 return Result.Failure<bool>(ErrorCodes.InvalidRequest, "Invalid subscriber");
@@ -85,10 +118,8 @@ namespace FreeBook.Services.Application
             }
 
             var command = SubscriberMapping.ToCommand(input);
-            var isUpdate = !string.IsNullOrWhiteSpace(input.SubscriberId) &&
-                input.SubscriberId != Guid.Empty.ToString();
 
-            if (!isUpdate)
+            if (!IsUpdate(input.SubscriberId))
             {
                 var created = await _subscribers.SaveAsync(command);
                 return created.IsSuccess
@@ -122,5 +153,8 @@ namespace FreeBook.Services.Application
 
         public async Task<Result> DeleteAsync(Guid subscriberId) =>
             await _subscribers.DeleteAsync(subscriberId);
+
+        private static bool IsUpdate(string? id) =>
+            !string.IsNullOrWhiteSpace(id) && id != Guid.Empty.ToString();
     }
 }
