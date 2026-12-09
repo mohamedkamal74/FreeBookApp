@@ -211,7 +211,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 if (!rule.IsSuccess)
                     return Result.Failure<Guid>($"RULE_{rule.Error}", rule.Error.ToString());
 
-                var rental = CreateRentalEntity(rule.Command!);
+                var rental = RentalEntityFactory.Create(rule.Command!);
                 _context.Rentals.Add(rental);
                 foreach (var copy in copies)
                     copy.IsAvailableForRental = false;
@@ -444,28 +444,6 @@ namespace Infrastructure.IRepository.ServiceRepository
             .Include(x => x.RentalCopies)
                 .ThenInclude(rc => rc.BookCopy)
                     .ThenInclude(bc => bc.Book);
-
-        private static Rental CreateRentalEntity(RentalCommand command)
-        {
-            var rentalId = Guid.NewGuid();
-            return new Rental
-            {
-                Id = rentalId,
-                SubscriberId = command.SubscriberId,
-                StartDate = command.StartDate,
-                PenaltyPaid = command.PenaltyPaid,
-                TotalFine = command.TotalFine,
-                RentalCopies = command.RentalCopies.Select(copy => new RentalCopy
-                {
-                    RentalId = rentalId,
-                    BookCopyId = copy.BookCopyId,
-                    RentalDate = copy.RentalDate,
-                    EndDate = copy.EndDate,
-                    ReturnDate = copy.ReturnDate,
-                    ExtendedOn = copy.ExtendedOn
-                }).ToList()
-            };
-        }
 
         private static async Task RollbackAsync(IDbContextTransaction? transaction)
         {
