@@ -1,5 +1,6 @@
+using System;
+using System.Threading.Tasks;
 using FreeBook.Services.Application;
-using Infrastructure.ViewModel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -9,25 +10,28 @@ namespace FreeBook.Areas.Admin.Controllers
     [Authorize(Roles = "Admin")]
     public class NotificationsController : Controller
     {
-        private readonly NotificationAdminService _notificationAdmin;
+        private readonly NotificationAdminService _notifications;
 
-        public NotificationsController(NotificationAdminService notificationAdmin)
+        public NotificationsController(NotificationAdminService notifications)
         {
-            _notificationAdmin = notificationAdmin;
+            _notifications = notifications;
         }
 
         [HttpGet]
         public async Task<IActionResult> Index()
         {
-            var model = await _notificationAdmin.GetRecentAsync(100);
-            return View(model);
+            var page = await _notifications.GetPageAsync(100);
+            if (page.LoadFailed)
+                TempData["NotificationError"] = page.ErrorMessage;
+
+            return View(page.Items);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> MarkRead(Guid id)
         {
-            await _notificationAdmin.MarkReadAsync(id);
+            await _notifications.MarkReadAsync(id);
             return RedirectToAction(nameof(Index));
         }
 
@@ -35,7 +39,7 @@ namespace FreeBook.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> MarkAllRead()
         {
-            await _notificationAdmin.MarkAllReadAsync();
+            await _notifications.MarkAllReadAsync();
             return RedirectToAction(nameof(Index));
         }
 
@@ -43,7 +47,7 @@ namespace FreeBook.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteRead()
         {
-            await _notificationAdmin.DeleteReadAsync();
+            await _notifications.DeleteReadAsync();
             return RedirectToAction(nameof(Index));
         }
     }
