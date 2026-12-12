@@ -985,15 +985,13 @@ a, button, .btn, .card, .form-control, .badge, .dropdown-item,
 
 /* ============================================================
    20) CONTENT WRAPPER
+   ------------------------------------------------------------
+   Background only. The sidebar offset is owned exclusively by
+   .admin-content (section 22); a margin here would be a second
+   owner and double-indent the content.
    ============================================================ */
 .content-wrapper {
   background: var(--bk-bg) !important;
-}
-
-@media (min-width: 992px) {
-  .content-wrapper {
-    margin-left: 250px;
-  }
 }
 
 /* ============================================================
@@ -1102,34 +1100,45 @@ a, button, .btn, .card, .form-control, .badge, .dropdown-item,
    offset correctly too, and the footer lines up with the cards.
    ============================================================ */
 .admin-content {
+  /* .admin-content is also a .container-fluid, which is width: 100%.
+     Adding a margin on top of that would lay the page out wider than the
+     viewport (permanent horizontal scrollbar), so the width is handed back
+     to the block layout and the margin shrinks it instead. */
+  width: auto;
   padding: 0 1rem 1rem;
   background: var(--bk-bg);
   min-height: calc(100vh - 3.5rem);
 }
 
-.admin-content > .content-wrapper {
+/* The wrapper is inert in every state. The second selector exists only to
+   out-specify AdminLTE's `.sidebar-mini.sidebar-collapse .content-wrapper
+   { margin-left: 4.6rem !important }` and custom.css's margin-right twin;
+   at equal-or-lower specificity those rules win and indent the content
+   twice when the sidebar is collapsed. */
+.admin-content > .content-wrapper,
+body.sidebar-mini.sidebar-collapse .admin-content > .content-wrapper {
   margin-left: 0 !important;
   margin-right: 0 !important;
   min-height: 0;
   background: transparent !important;
 }
 
-@media (min-width: 992px) {
+/* Custom.css is the real owner of this shell: it pins .main-sidebar to the
+   inline-start edge (right: 0, which beats AdminLTE's left: 0 when the
+   document is RTL) and offsets content from 768px. A logical margin follows
+   that same edge in both directions; a physical one slides the content under
+   the sidebar in Arabic. The collapsed value mirrors custom.css's 4.6rem
+   rail. The footer keeps its own offsets from custom.css / responsive-rtl.css,
+   so none are repeated here. */
+@media (min-width: 768px) {
   .admin-content {
-    margin-left: 250px;
+    margin-inline-start: 250px;
   }
+}
 
-  [dir="rtl"] .admin-content {
-    margin-left: 0;
-    margin-right: 250px;
-  }
-
+@media (min-width: 992px) {
   body.sidebar-collapse .admin-content {
-    margin-left: 0;
-  }
-
-  [dir="rtl"] body.sidebar-collapse .admin-content {
-    margin-right: 0;
+    margin-inline-start: 4.6rem;
   }
 }
 
