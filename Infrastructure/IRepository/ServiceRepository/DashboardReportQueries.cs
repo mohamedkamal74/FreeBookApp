@@ -100,33 +100,13 @@ namespace Infrastructure.IRepository.ServiceRepository
                 });
 
         internal static IQueryable<ReportFilterOption> AuthorOptions(FreeBookDbContext context) =>
-            context.Authors.AsNoTracking()
-                .Where(author => !author.IsDeleted)
-                .OrderBy(author => author.Name)
-                .Select(author => new ReportFilterOption
-                {
-                    Id = author.Id,
-                    Name = author.Name
-                });
+            ReportFilterQueries.AuthorOptions(context);
 
         internal static IQueryable<ReportFilterOption> CategoryOptions(FreeBookDbContext context) =>
-            context.categories.AsNoTracking()
-                .Where(category => category.Currentstste > 0)
-                .OrderBy(category => category.Name)
-                .Select(category => new ReportFilterOption
-                {
-                    Id = category.Id,
-                    Name = category.Name
-                });
+            ReportFilterQueries.CategoryOptions(context);
 
         internal static IQueryable<ReportFilterOption> GovernorateOptions(FreeBookDbContext context) =>
-            context.Governorates.AsNoTracking()
-                .OrderBy(governorate => governorate.Name)
-                .Select(governorate => new ReportFilterOption
-                {
-                    Id = governorate.Id,
-                    Name = governorate.Name
-                });
+            ReportFilterQueries.GovernorateOptions(context);
 
         internal static IQueryable<NamedCount> TopRentedBooks(FreeBookDbContext context) =>
             from rentalCopy in context.RentalCopies.AsNoTracking()

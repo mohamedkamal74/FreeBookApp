@@ -7,6 +7,7 @@ using Infrastructure.Common;
 using Infrastructure.Data;
 using Infrastructure.IRepository;
 using Infrastructure.ViewModel;
+using Mapster;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -30,7 +31,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 var paymentIntent = await _context.PaymentIntents
                     .AsNoTracking()
                     .FirstOrDefaultAsync(x => x.Id == id);
-                return Result.Success<PaymentIntentDto?>(paymentIntent is null ? null : CrudMapping.ToDto(paymentIntent));
+                return Result.Success<PaymentIntentDto?>(paymentIntent is null ? null : paymentIntent.Adapt<PaymentIntentDto>());
             }
             catch (Exception ex)
             {
@@ -48,7 +49,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     .Where(x => x.SubscriberId == subscriberId)
                     .OrderByDescending(x => x.CreatedOn)
                     .ToListAsync();
-                return Result.Success(paymentIntents.Select(CrudMapping.ToDto).ToList());
+                return Result.Success(paymentIntents.Select(p => p.Adapt<PaymentIntentDto>()).ToList());
             }
             catch (Exception ex)
             {

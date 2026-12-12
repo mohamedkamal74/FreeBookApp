@@ -188,6 +188,9 @@ try
     builder.Services.AddScoped<Infrastructure.Common.Interfaces.IImageService, Infrastructure.Services.CloudinaryImageService>();
     builder.Services.AddScoped<Infrastructure.Common.Interfaces.ISmsService, Infrastructure.Services.TwilioSmsService>();
 
+    // Mapster configuration
+    Infrastructure.IRepository.ServiceRepository.MappingConfig.Register();
+
     // Background jobs
     builder.Services.AddScoped<FreeBook.Jobs.FineCalculationJob>();
     builder.Services.AddScoped<FreeBook.Jobs.ExpiryCheckJob>();

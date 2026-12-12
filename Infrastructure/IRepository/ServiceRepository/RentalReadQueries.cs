@@ -6,6 +6,7 @@ using Domin.Entity;
 using Infrastructure.Common;
 using Infrastructure.Data;
 using Infrastructure.ViewModel;
+using Mapster;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
@@ -39,7 +40,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             try
             {
                 var rental = await RentalsWithDetails().FirstOrDefaultAsync(x => x.Id == id);
-                return Result.Success<RentalDto?>(rental is null ? null : CrudMapping.ToDto(rental));
+                return Result.Success<RentalDto?>(rental is null ? null : rental.Adapt<RentalDto>());
             }
             catch (Exception ex)
             {
@@ -55,7 +56,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 var rentals = await RentalsWithDetails()
                     .OrderByDescending(x => x.StartDate)
                     .ToListAsync();
-                return Result.Success(rentals.Select(CrudMapping.ToDto).ToList());
+                return Result.Success(rentals.Select(r => r.Adapt<RentalDto>()).ToList());
             }
             catch (Exception ex)
             {
@@ -72,7 +73,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     .Where(x => x.RentalCopies.Any(rc => rc.ReturnDate == null))
                     .OrderByDescending(x => x.StartDate)
                     .ToListAsync();
-                return Result.Success(rentals.Select(CrudMapping.ToDto).ToList());
+                return Result.Success(rentals.Select(r => r.Adapt<RentalDto>()).ToList());
             }
             catch (Exception ex)
             {
@@ -99,7 +100,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 var rental = await RentalsWithDetails()
                     .FirstOrDefaultAsync(x => x.SubscriberId == subscriberId &&
                         x.RentalCopies.Any(rc => rc.ReturnDate == null));
-                return Result.Success<RentalDto?>(rental is null ? null : CrudMapping.ToDto(rental));
+                return Result.Success<RentalDto?>(rental is null ? null : rental.Adapt<RentalDto>());
             }
             catch (Exception ex)
             {
@@ -118,7 +119,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 var rentals = await OwnedRentalsQuery(applicationUserId)
                     .OrderByDescending(x => x.StartDate)
                     .ToListAsync();
-                return Result.Success(rentals.Select(CrudMapping.ToDto).ToList());
+                return Result.Success(rentals.Select(r => r.Adapt<RentalDto>()).ToList());
             }
             catch (Exception ex)
             {
@@ -136,7 +137,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     .Where(x => x.RentalCopies.Any(rc => rc.ReturnDate == null && rc.EndDate < now))
                     .OrderBy(x => x.StartDate)
                     .ToListAsync();
-                return Result.Success(rentals.Select(CrudMapping.ToDto).ToList());
+                return Result.Success(rentals.Select(r => r.Adapt<RentalDto>()).ToList());
             }
             catch (Exception ex)
             {
@@ -157,7 +158,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                             (rc.ReturnDate != null && rc.ReturnDate > rc.EndDate)))
                     .OrderBy(x => x.StartDate)
                     .ToListAsync();
-                return Result.Success(rentals.Select(CrudMapping.ToDto).ToList());
+                return Result.Success(rentals.Select(r => r.Adapt<RentalDto>()).ToList());
             }
             catch (Exception ex)
             {

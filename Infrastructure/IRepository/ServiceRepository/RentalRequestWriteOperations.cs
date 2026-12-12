@@ -6,6 +6,7 @@ using Domin.Entity;
 using Infrastructure.Common;
 using Infrastructure.Data;
 using Infrastructure.ViewModel;
+using Mapster;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
@@ -126,7 +127,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 if (subscriber is null)
                     return Result.Failure<Guid>(ErrorCodes.SubscriberNotLinked, "User is not linked to a subscriber");
 
-                var ruleError = RentalRules.ValidateSubscriber(CrudMapping.ToDto(subscriber));
+                var ruleError = RentalRules.ValidateSubscriber(subscriber.Adapt<SubscriberDto>());
                 if (ruleError != RentalRuleError.None)
                     return Result.Failure<Guid>($"RULE_{ruleError}", ruleError.ToString());
 
@@ -240,9 +241,9 @@ namespace Infrastructure.IRepository.ServiceRepository
                         x.Rental.SubscriberId == request.SubscriberId);
 
                 var rule = RentalRules.BuildCommand(
-                    CrudMapping.ToDto(request.Subscriber),
+                    request.Subscriber.Adapt<SubscriberDto>(),
                     ids,
-                    copies.Select(CrudMapping.ToDto).ToList(),
+                    copies.Select(c => c.Adapt<BookCopyDto>()).ToList(),
                     activeCopyCount: activeCopyCount);
                 if (!rule.IsSuccess)
                     return Result.Failure<Guid?>($"RULE_{rule.Error}", rule.Error.ToString());

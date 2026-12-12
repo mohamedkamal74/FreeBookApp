@@ -7,6 +7,7 @@ using Infrastructure.Common;
 using Infrastructure.Data;
 using Infrastructure.IRepository;
 using Infrastructure.ViewModel;
+using Mapster;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -55,7 +56,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 var logCategory = await _context.Logcategories
                     .Include(x => x.category)
                     .FirstOrDefaultAsync(x => x.Id == id);
-                return Result.Success<LogCategoryDto?>(logCategory is null ? null : CrudMapping.ToDto(logCategory));
+                return Result.Success<LogCategoryDto?>(logCategory is null ? null : logCategory.Adapt<LogCategoryDto>());
             }
             catch (Exception ex)
             {
@@ -72,7 +73,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     .Include(x => x.category)
                     .OrderByDescending(x => x.Date)
                     .ToListAsync();
-                return Result.Success(logCategories.Select(CrudMapping.ToDto).ToList());
+                return Result.Success(logCategories.Select(l => l.Adapt<LogCategoryDto>()).ToList());
             }
             catch (Exception ex)
             {

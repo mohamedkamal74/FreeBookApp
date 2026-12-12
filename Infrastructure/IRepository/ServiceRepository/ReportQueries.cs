@@ -111,13 +111,7 @@ namespace Infrastructure.IRepository.ServiceRepository
             };
 
         internal static IQueryable<ReportFilterOption> RentalHistoryOptions(FreeBookDbContext context) =>
-            from subscriber in context.Subscribers.AsNoTracking()
-            orderby subscriber.FirstName, subscriber.LastName
-            select new ReportFilterOption
-            {
-                Id = subscriber.Id,
-                Name = subscriber.FirstName + " " + subscriber.LastName
-            };
+            ReportFilterQueries.SubscriberOptions(context);
 
         internal static IQueryable<BooksByCategoryReport> BooksByCategoryRows(FreeBookDbContext context) =>
             from book in context.books.AsNoTracking()
@@ -173,23 +167,9 @@ namespace Infrastructure.IRepository.ServiceRepository
             };
 
         internal static IQueryable<ReportFilterOption> AuthorOptions(FreeBookDbContext context) =>
-            context.Authors.AsNoTracking()
-                .Where(author => !author.IsDeleted)
-                .OrderBy(author => author.Name)
-                .Select(author => new ReportFilterOption
-                {
-                    Id = author.Id,
-                    Name = author.Name
-                });
+            ReportFilterQueries.AuthorOptions(context);
 
         internal static IQueryable<ReportFilterOption> CategoryOptions(FreeBookDbContext context) =>
-            context.categories.AsNoTracking()
-                .Where(category => category.Currentstste > 0)
-                .OrderBy(category => category.Name)
-                .Select(category => new ReportFilterOption
-                {
-                    Id = category.Id,
-                    Name = category.Name
-                });
+            ReportFilterQueries.CategoryOptions(context);
     }
 }

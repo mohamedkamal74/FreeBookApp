@@ -6,6 +6,7 @@ using Domin.Entity;
 using Infrastructure.Common;
 using Infrastructure.Data;
 using Infrastructure.ViewModel;
+using Mapster;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
@@ -204,9 +205,9 @@ namespace Infrastructure.IRepository.ServiceRepository
                         x.Rental.SubscriberId == subscriber.Id);
 
                 var rule = RentalRules.BuildCommand(
-                    CrudMapping.ToDto(subscriber),
+                    subscriber.Adapt<SubscriberDto>(),
                     ids,
-                    copies.Select(CrudMapping.ToDto).ToList(),
+                    copies.Select(c => c.Adapt<BookCopyDto>()).ToList(),
                     activeCopyCount: activeCopyCount);
                 if (!rule.IsSuccess)
                     return Result.Failure<Guid>($"RULE_{rule.Error}", rule.Error.ToString());

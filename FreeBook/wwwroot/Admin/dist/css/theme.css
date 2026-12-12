@@ -1075,19 +1075,79 @@ a, button, .btn, .card, .form-control, .badge, .dropdown-item,
   border-radius: 50%;
 }
 
+/* Action buttons sit in a Bootstrap .btn-group, which glues them together with
+   margin-left: -1px. The theme's .btn radius (!important) survives that, so
+   the buttons look merged with doubled borders. Separate them with a gap and
+   drop the negative margin; `gap` follows the document direction, so RTL needs
+   no extra rule. */
+.table .btn-group {
+  display: inline-flex;
+  gap: 0.375rem;
+}
+
+/* bootstrap-rtl applies the -1px glue as a physical margin-right (not the LTR
+   margin-left), so both sides are zeroed for whichever file is loaded. */
+.table .btn-group > .btn {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
 .table .btn-group .btn {
   min-width: 2.25rem;
 }
 
-/* Several CRUD views render .card-tools as a sibling of .card-header, but
-   AdminLTE only styles .card-header > .card-tools. Pin the toolbar to the
-   card's corner so the "add" button stays on the header row instead of
-   pushing the card body down. */
-.card > .card-tools {
-  position: absolute;
-  top: 0.75rem;
-  inset-inline-end: 1rem;
-  z-index: 2;
+/* Standalone action buttons in a table cell (a renew form next to a delete
+   button) have no wrapper to space them, so gap them here. */
+.table td > .btn + .btn,
+.table td > .btn + form,
+.table td > form + .btn {
+  margin-inline-start: 0.375rem;
+}
+
+/* .btn sets `padding: 0.5rem 1.125rem !important`, which outranks Bootstrap's
+   .btn-group-sm > .btn sizing, so `btn-group-sm` silently rendered full-size
+   buttons. Restate the .btn-sm metrics at group level so the two actually
+   match. The descendant selector (not `>`) is deliberate: several views wrap
+   a button in a <form> inside the group, so it is not a direct child. */
+.btn-group-sm .btn,
+.input-group-sm > .btn,
+.input-group-sm > .input-group-append > .btn {
+  padding: 0.375rem 0.875rem !important;
+  font-size: 0.8125rem;
+}
+
+/* Card header row: title on one side, toolbar on the other, both vertically
+   centred whatever the header height. The toolbar used to be a sibling of the
+   header (pinned absolutely at a magic offset), which is why the "add" button
+   never lined up with the title. */
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.card-header > .card-title {
+  float: none;
+  margin-bottom: 0;
+}
+
+.card-header > .card-tools {
+  float: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+/* AdminLTE adds a float-clearing ::after to .card-header. Inside a flex
+   container that pseudo-element becomes a third flex item, and
+   justify-content: space-between parks it at the far edge -- leaving the
+   toolbar stranded in the middle instead of flush against the title's
+   opposite side. Flex has no floats to clear, so drop it. */
+.card-header::after {
+  content: none;
 }
 
 /* ============================================================

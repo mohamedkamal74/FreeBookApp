@@ -1,45 +1,85 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Threading.Tasks;
 using Domin.Entity;
 using Infrastructure.Common;
 using Infrastructure.Data;
 using Infrastructure.IRepository;
 using Infrastructure.ViewModel;
+using Mapster;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace Infrastructure.IRepository.ServiceRepository
 {
-    public class ServicesGovernorate : IServiceRepository<GovernorateDto, GovernorateCommand>
+    public sealed class ServicesGovernorate : EfCrudRepositoryBase<Governorate, GovernorateDto, GovernorateCommand>, IServiceRepository<GovernorateDto, GovernorateCommand>
     {
-        private readonly FreeBookDbContext _context;
-        private readonly ILogger<ServicesGovernorate> _logger;
-
         public ServicesGovernorate(FreeBookDbContext context, ILogger<ServicesGovernorate> logger)
+            : base(context, logger) { }
+
+        protected override DbSet<Governorate> DbSet => _context.Governorates;
+
+        protected override GovernorateDto MapToDto(Governorate entity) => entity.Adapt<GovernorateDto>();
+
+        protected override Governorate CreateEntity(GovernorateCommand command) => new Governorate
         {
-            _context = context;
-            _logger = logger;
+            Id = Guid.NewGuid(),
+            Name = command.Name
+        };
+
+        protected override void UpdateEntity(Governorate entity, GovernorateCommand command)
+        {
+            entity.Name = command.Name;
         }
 
-        public async Task<Result<bool>> DeleteAsync(Guid id)
+        public override async Task<Result<GovernorateDto?>> FindByAsync(string name)
         {
             try
             {
-                var governorate = await _context.Governorates
-                    .FirstOrDefaultAsync(x => x.Id == id);
-                if (governorate is null)
+                var trimmed = name.Trim();
+                var entity = await DbSet.AsNoTracking()
+                    .FirstOrDefaultAsync(g => g.Name.Equals(trimmed));
+                return Result.Success<GovernorateDto?>(entity is null ? null : MapToDto(entity));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error finding governorate by name {Name}", name);
+                return Result.Failure<GovernorateDto?>(ErrorCodes.FindError, "Failed to find governorate", ex.Message);
+            }
+        }
+
+        public override async Task<Result<GovernorateDto?>> FindByIdAsync(Guid id)
+        {
+            try
+            {
+                var entity = await DbSet.AsNoTracking()
+                    .Include(g => g.Areas)
+                    .FirstOrDefaultAsync(g => g.Id == id);
+                return Result.Success<GovernorateDto?>(entity is null ? null : MapToDto(entity));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error finding governorate by id {Id}", id);
+                return Result.Failure<GovernorateDto?>(ErrorCodes.FindError, "Failed to find governorate", ex.Message);
+            }
+        }
+
+        public override async Task<Result<bool>> DeleteAsync(Guid id)
+        {
+            try
+            {
+                var entity = await DbSet.FirstOrDefaultAsync(g => g.Id == id);
+                if (entity is null)
                     return Result.Failure<bool>(ErrorCodes.NotFound, $"Governorate with id {id} not found");
 
-                // Check if governorate has areas or subscribers
                 var hasAreas = await _context.Areas.AnyAsync(a => a.GovernorateId == id);
                 var hasSubscribers = await _context.Subscribers.AnyAsync(s => s.GovernorateId == id);
 
                 if (hasAreas || hasSubscribers)
                     return Result.Failure<bool>(ErrorCodes.ReferenceExists, "Cannot delete governorate with associated areas or subscribers");
 
-                _context.Governorates.Remove(governorate);
+                DbSet.Remove(entity);
                 await _context.SaveChangesAsync();
                 return Result.Success(true);
             }
@@ -50,87 +90,8 @@ namespace Infrastructure.IRepository.ServiceRepository
             }
         }
 
-        public async Task<Result<GovernorateDto?>> FindByAsync(string name)
-        {
-            try
-            {
-                var trimmed = name.Trim();
-                var governorate = await _context.Governorates
-                    .FirstOrDefaultAsync(x => x.Name.Equals(trimmed));
-                return Result.Success<GovernorateDto?>(governorate is null ? null : CrudMapping.ToDto(governorate));
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error finding governorate by name {Name}", name);
-                return Result.Failure<GovernorateDto?>(ErrorCodes.FindError, "Failed to find governorate", ex.Message);
-            }
-        }
-
-        public async Task<Result<GovernorateDto?>> FindByIdAsync(Guid id)
-        {
-            try
-            {
-                var governorate = await _context.Governorates
-                    .Include(x => x.Areas)
-                    .FirstOrDefaultAsync(x => x.Id == id);
-                return Result.Success<GovernorateDto?>(governorate is null ? null : CrudMapping.ToDto(governorate));
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error finding governorate by id {Id}", id);
-                return Result.Failure<GovernorateDto?>(ErrorCodes.FindError, "Failed to find governorate", ex.Message);
-            }
-        }
-
-        public async Task<Result<List<GovernorateDto>>> GetAllAsync()
-        {
-            try
-            {
-                var governorates = await _context.Governorates
-                    .Include(x => x.Areas)
-                    .OrderBy(x => x.Name)
-                    .ToListAsync();
-                return Result.Success(governorates.Select(CrudMapping.ToDto).ToList());
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting all governorates");
-                return Result.Failure<List<GovernorateDto>>(ErrorCodes.GetAllError, "Failed to get governorates", ex.Message);
-            }
-        }
-
-        public async Task<Result<bool>> SaveAsync(GovernorateCommand command, Guid? id = null)
-        {
-            try
-            {
-                if (id is null || id == Guid.Empty)
-                {
-                    var governorate = new Governorate
-                    {
-                        Id = Guid.NewGuid(),
-                        Name = command.Name
-                    };
-                    _context.Governorates.Add(governorate);
-                }
-                else
-                {
-                    var governorate = await _context.Governorates
-                        .FirstOrDefaultAsync(x => x.Id == id.Value);
-                    if (governorate is null)
-                        return Result.Failure<bool>(ErrorCodes.NotFound, $"Governorate with id {id} not found");
-
-                    governorate.Name = command.Name;
-                    _context.Governorates.Update(governorate);
-                }
-
-                await _context.SaveChangesAsync();
-                return Result.Success(true);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error saving governorate {Id}", id);
-                return Result.Failure<bool>(ErrorCodes.SaveError, "Failed to save governorate", ex.Message);
-            }
-        }
+        protected override IQueryable<Governorate> BuildQuery() => base.BuildQuery()
+            .Include(g => g.Areas)
+            .OrderBy(g => g.Name);
     }
 }

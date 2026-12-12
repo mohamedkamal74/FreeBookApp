@@ -7,6 +7,7 @@ using Infrastructure.Common;
 using Infrastructure.Data;
 using Infrastructure.IRepository;
 using Infrastructure.ViewModel;
+using Mapster;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -33,7 +34,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     .ThenByDescending(x => x.CreatedOn)
                     .Take(take)
                     .ToListAsync();
-                return Result.Success(notifications.Select(CrudMapping.ToDto).ToList());
+                return Result.Success(notifications.Select(n => n.Adapt<NotificationDto>()).ToList());
             }
             catch (Exception ex)
             {
@@ -68,7 +69,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     _context.Notifications.Add(new Notification
                     {
                         Id = Guid.NewGuid(),
-                        Type = CrudMapping.ToEntity(command.Type),
+                        Type = command.Type.Adapt<NotificationType>(),
                         DedupeKey = command.DedupeKey,
                         SubscriberName = command.SubscriberName,
                         BookTitle = command.BookTitle,
@@ -83,7 +84,7 @@ namespace Infrastructure.IRepository.ServiceRepository
 
                 // Keep the original CreatedOn and read state; only refresh the
                 // mutable event details so a re-run never floods the list.
-                existing.Type = CrudMapping.ToEntity(command.Type);
+                existing.Type = command.Type.Adapt<NotificationType>();
                 existing.SubscriberName = command.SubscriberName;
                 existing.BookTitle = command.BookTitle;
                 existing.Days = command.Days;

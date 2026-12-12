@@ -21,13 +21,13 @@
         </div>
     </div>
     <div class="card">
-        <div class="card-header d-flex align-items-center justify-content-start">
+        <div class="card-header d-flex align-items-center justify-content-between">
             <h3 class="card-title">@Localizer["lbRentals"]</h3>
-        </div>
-        <div class="card-tools">
-            <button type="button" class="btn btn-outline-primary rounded-pill mr-5 mt-2" data-toggle="modal" data-target="#createRentalModal">
-                @Localizer["lbCreateRental"]
-            </button>
+            <div class="card-tools">
+                <button type="button" class="btn btn-outline-primary rounded-pill" data-toggle="modal" data-target="#createRentalModal">
+                    @Localizer["lbCreateRental"]
+                </button>
+            </div>
         </div>
         <div class="card-body">
             <table id="tableRentals" class="table table-bordered table-hover table-striped">
@@ -102,7 +102,7 @@
                                                     <input type="hidden" name="RentalId" value="@rental.Id" />
                                                     <input type="hidden" name="RentalCopyId" value="@rc.BookCopyId" />
                                                     <input type="date" name="NewEndDate" value="@rc.EndDate.AddDays(7).ToString("yyyy-MM-dd")" class="form-control form-control-sm" aria-label="@Localizer["lbEndDate"]" style="width:130px;display:inline-block;" />
-                                                    <button type="submit" class="btn btn-info" title="@Localizer["lbExtend"]" aria-label="@Localizer["lbExtend"]">
+                                                    <button type="submit" class="btn btn-info btn-sm" title="@Localizer["lbExtend"]" aria-label="@Localizer["lbExtend"]">
                                                         <i class="fas fa-calendar-plus"></i>
                                                     </button>
                                                 </form>
@@ -141,7 +141,7 @@
 
     <!-- Pending member requests -->
     <div class="card" id="pendingRentalRequests">
-        <div class="card-header d-flex align-items-center justify-content-start">
+        <div class="card-header d-flex align-items-center justify-content-between">
             <h3 class="card-title">@Localizer["lbRentalRequests"]</h3>
         </div>
         <div class="card-body">
