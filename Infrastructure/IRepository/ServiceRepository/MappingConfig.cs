@@ -16,7 +16,7 @@ namespace Infrastructure.IRepository.ServiceRepository
         {
             // Identity
             TypeAdapterConfig<IdentityRole, RoleDto>
-                .NewC onfig()
+                .NewConfig()
                 .Map(d => d.Id, s => s.Id ?? string.Empty)
                 .Map(d => d.Name, s => s.Name ?? string.Empty);
 
