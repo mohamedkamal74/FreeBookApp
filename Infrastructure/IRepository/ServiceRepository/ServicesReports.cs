@@ -146,8 +146,7 @@ namespace Infrastructure.IRepository.ServiceRepository
         {
             try
             {
-                var rows = await ReportQueries.BookInventoryRows(_context, query)
-                    .ToListAsync();
+                var rows = await ReportQueries.GetBookInventoryAsync(_context, query);
                 rows = rows
                     .OrderBy(row => row.BookName, StringComparer.Ordinal)
                     .ToList();

@@ -11,20 +11,23 @@ namespace Infrastructure.IRepository.ServiceRepository
     /// <summary>
     /// Facade over <see cref="RentalReadQueries"/> and <see cref="RentalWriteOperations"/>.
     /// Keeps <see cref="IRentalRepository"/> stable while the read and transactional
-    /// write paths live in separate classes.
+    /// write paths live in separate classes. Each has its own logger category.
     /// </summary>
     public class ServicesRental : IRentalRepository
     {
         private readonly RentalReadQueries _reads;
         private readonly RentalWriteOperations _writes;
 
-        public ServicesRental(FreeBookDbContext context, ILogger<ServicesRental> logger)
+        public ServicesRental(
+            FreeBookDbContext context,
+            ILogger<ServicesRental> logger,
+            ILogger? readLogger = null,
+            ILogger? writeLogger = null)
         {
-            // Both collaborators receive the facade's logger so the category on
-            // existing log entries does not change.
-            _reads = new RentalReadQueries(context, logger);
-            _writes = new RentalWriteOperations(context, logger);
+            _reads = new RentalReadQueries(context, readLogger ?? logger);
+            _writes = new RentalWriteOperations(context, writeLogger ?? logger);
         }
+
 
         public Task<Result<RentalDto?>> FindByAsync(string name) => _reads.FindByAsync(name);
 

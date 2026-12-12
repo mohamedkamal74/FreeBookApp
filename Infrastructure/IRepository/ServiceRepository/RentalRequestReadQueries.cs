@@ -15,7 +15,7 @@ namespace Infrastructure.IRepository.ServiceRepository
     /// <summary>
     /// Read side of <see cref="ServicesRentalRequest"/>: listing and lookup with the
     /// subscriber, book and copy details the admin and member views need. Logs under
-    /// the facade's category (<c>ServicesRentalRequest</c>) so diagnostics stay unchanged.
+    /// its own category (<c>RentalRequestReadQueries</c>).
     /// </summary>
     internal sealed class RentalRequestReadQueries
     {

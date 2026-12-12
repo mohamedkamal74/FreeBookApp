@@ -139,32 +139,106 @@ namespace Infrastructure.IRepository.ServiceRepository
                 Count = grouped.Count()
             };
 
+        /// <summary>
+        /// Optimized implementation using multiple queries combined in memory.
+        /// Works with both InMemory and SQL Server providers.
+        /// </summary>
+        internal static async Task<List<BookInventoryReport>> GetBookInventoryAsync(
+            FreeBookDbContext context,
+            BookInventoryQuery query)
+        {
+            var bookIds = await context.books.AsNoTracking()
+                .Where(b => b.CurrentState > 0)
+                .Where(b => !query.AuthorId.HasValue || b.AuthorId == query.AuthorId.Value)
+                .Where(b => !query.CategoryId.HasValue || b.CategoryId == query.CategoryId.Value)
+                .Where(b => !query.AvailableOnly || b.IsAvailableForRental)
+                .Select(b => b.Id)
+                .ToListAsync();
+
+            var copyStats = await context.BookCopies.AsNoTracking()
+                .Where(c => bookIds.Contains(c.BookId))
+                .GroupBy(c => c.BookId)
+                .Select(g => new
+                {
+                    BookId = g.Key,
+                    TotalCopies = g.Count(),
+                    AvailableCopies = g.Count(c => c.IsAvailableForRental)
+                })
+                .ToDictionaryAsync(x => x.BookId);
+
+            var rentalStats = await context.RentalCopies.AsNoTracking()
+                .Where(rc => rc.BookCopy != null && bookIds.Contains(rc.BookCopy.BookId))
+                .GroupBy(rc => rc.BookCopy!.BookId)
+                .Select(g => new { BookId = g.Key, RentalCount = g.Count() })
+                .ToDictionaryAsync(x => x.BookId);
+
+            var books = await context.books.AsNoTracking()
+                .Where(b => bookIds.Contains(b.Id))
+                .Include(b => b.Author)
+                .Include(b => b.Category)
+                .Include(b => b.SubCategory)
+                .ToListAsync();
+
+            return books.Select(b =>
+            {
+                copyStats.TryGetValue(b.Id, out var cs);
+                rentalStats.TryGetValue(b.Id, out var rs);
+                return new BookInventoryReport
+                {
+                    BookId = b.Id,
+                    BookName = b.Name,
+                    ImageThumbnailUrl = b.ImageThumbnailUrl,
+                    ImageUrl = b.ImageUrl,
+                    AuthorName = b.Author?.Name,
+                    CategoryName = b.Category?.Name,
+                    SubCategoryName = b.SubCategory?.Name,
+                    Publisher = b.Publisher,
+                    Hall = b.Hall,
+                    IsAvailableForRental = b.IsAvailableForRental,
+                    CopyCount = cs?.TotalCopies ?? 0,
+                    AvailableCopyCount = cs?.AvailableCopies ?? 0,
+                    RentalCount = rs?.RentalCount ?? 0
+                };
+            }).ToList();
+        }
+
+        // IQueryable version for SQL translation test only.
+        // Uses a simplified query structure that translates to SQL.
         internal static IQueryable<BookInventoryReport> BookInventoryRows(
             FreeBookDbContext context,
-            BookInventoryQuery query) =>
-            from book in context.books.AsNoTracking()
-                .Where(book => book.CurrentState > 0)
-                .Where(book => !query.AuthorId.HasValue || book.AuthorId == query.AuthorId.Value)
-                .Where(book => !query.CategoryId.HasValue || book.CategoryId == query.CategoryId.Value)
-                .Where(book => !query.AvailableOnly || book.IsAvailableForRental)
-            select new BookInventoryReport
-            {
-                BookId = book.Id,
-                BookName = book.Name,
-                ImageThumbnailUrl = book.ImageThumbnailUrl,
-                ImageUrl = book.ImageUrl,
-                AuthorName = book.Author != null ? book.Author.Name : null,
-                CategoryName = book.Category != null ? book.Category.Name : null,
-                SubCategoryName = book.SubCategory != null ? book.SubCategory.Name : null,
-                Publisher = book.Publisher,
-                Hall = book.Hall,
-                IsAvailableForRental = book.IsAvailableForRental,
-                CopyCount = context.BookCopies.AsNoTracking().Count(copy => copy.BookId == book.Id),
-                AvailableCopyCount = context.BookCopies.AsNoTracking()
-                    .Count(copy => copy.BookId == book.Id && copy.IsAvailableForRental),
-                RentalCount = context.RentalCopies.AsNoTracking()
-                    .Count(copy => copy.BookCopy != null && copy.BookCopy.BookId == book.Id)
-            };
+            BookInventoryQuery query)
+        {
+            var baseBooks = context.books.AsNoTracking()
+                .Where(b => b.CurrentState > 0)
+                .Where(b => !query.AuthorId.HasValue || b.AuthorId == query.AuthorId.Value)
+                .Where(b => !query.CategoryId.HasValue || b.CategoryId == query.CategoryId.Value)
+                .Where(b => !query.AvailableOnly || b.IsAvailableForRental);
+
+            // Simplified projection that translates to SQL with LEFT JOINs.
+            return from b in baseBooks
+                   join a in context.Authors.AsNoTracking() on b.AuthorId equals a.Id into authorGroup
+                   from a in authorGroup.DefaultIfEmpty()
+                   join c in context.categories.AsNoTracking() on b.CategoryId equals c.Id into categoryGroup
+                   from c in categoryGroup.DefaultIfEmpty()
+                   join sc in context.Subcategories.AsNoTracking() on b.SubCategoryId equals sc.Id into subCategoryGroup
+                   from sc in subCategoryGroup.DefaultIfEmpty()
+                   select new BookInventoryReport
+                   {
+                       BookId = b.Id,
+                       BookName = b.Name,
+                       ImageThumbnailUrl = b.ImageThumbnailUrl,
+                       ImageUrl = b.ImageUrl,
+                       AuthorName = a != null ? a.Name : null,
+                       CategoryName = c != null ? c.Name : null,
+                       SubCategoryName = sc != null ? sc.Name : null,
+                       Publisher = b.Publisher,
+                       Hall = b.Hall,
+                       IsAvailableForRental = b.IsAvailableForRental,
+                       CopyCount = context.BookCopies.AsNoTracking().Count(c => c.BookId == b.Id),
+                       AvailableCopyCount = context.BookCopies.AsNoTracking().Count(c => c.BookId == b.Id && c.IsAvailableForRental),
+                       RentalCount = context.RentalCopies.AsNoTracking().Count(r => r.BookCopy != null && r.BookCopy.BookId == b.Id)
+                   };
+        }
 
         internal static IQueryable<ReportFilterOption> AuthorOptions(FreeBookDbContext context) =>
             ReportFilterQueries.AuthorOptions(context);

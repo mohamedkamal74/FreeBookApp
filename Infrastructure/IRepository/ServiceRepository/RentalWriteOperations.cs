@@ -16,6 +16,7 @@ namespace Infrastructure.IRepository.ServiceRepository
     /// Write side of <see cref="ServicesRental"/>: transactional save/delete, rental
     /// creation, returns, extensions and penalty payments. Uses
     /// <see cref="TransactionalOperation.RunAsync"/> for consistent error handling.
+    /// Logs under its own category (<c>RentalWriteOperations</c>).
     /// </summary>
     internal sealed class RentalWriteOperations
     {

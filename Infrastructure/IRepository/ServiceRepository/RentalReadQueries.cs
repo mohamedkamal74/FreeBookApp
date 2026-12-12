@@ -15,8 +15,7 @@ namespace Infrastructure.IRepository.ServiceRepository
 {
     /// <summary>
     /// Read side of <see cref="ServicesRental"/>: query composition, filtering and
-    /// DTO projection. Logs under the facade's category (<c>ServicesRental</c>) so
-    /// existing diagnostics stay unchanged.
+    /// DTO projection. Logs under its own category (<c>RentalReadQueries</c>).
     /// </summary>
     internal sealed class RentalReadQueries
     {

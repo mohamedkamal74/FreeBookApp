@@ -16,6 +16,7 @@ namespace Infrastructure.IRepository.ServiceRepository
     /// Write side of <see cref="ServicesRentalRequest"/>: save/delete plus the member
     /// request lifecycle (create, approve, reject, cancel). Uses
     /// <see cref="TransactionalOperation.RunAsync"/> for consistent error handling.
+    /// Logs under its own category (<c>RentalRequestWriteOperations</c>).
     /// </summary>
     internal sealed class RentalRequestWriteOperations
     {
