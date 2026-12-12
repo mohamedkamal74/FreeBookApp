@@ -1,9 +1,12 @@
 @model MemberRentalsViewModel
 @inject IStringLocalizer<ResourceWeb> Localizer
-
-@await Html.PartialAsync("_FlashMessage")
+@{
+    ViewData["Title"] = Localizer["lbMyRentals"];
+}
 
 <div class="container-custom py-5">
+    @await Html.PartialAsync("_FlashMessage")
+
     <header class="text-center mb-5">
         <span class="available-books-eyebrow">
             <i class="fas fa-book-reader" aria-hidden="true"></i>
@@ -23,6 +26,7 @@
         }
         else
         {
+            <div class="table-responsive">
             <table id="tableMyRentals" class="table table-bordered table-hover table-striped">
                 <thead>
                     <tr>
@@ -114,6 +118,7 @@
                     }
                 </tbody>
             </table>
+            </div>
         }
     </section>
 </div>

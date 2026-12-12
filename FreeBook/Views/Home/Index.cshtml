@@ -56,7 +56,7 @@
                 </a>
                 <form asp-area="Admin" asp-controller="Accounts" asp-action="LogOut" method="post" class="d-inline">
                     @Html.AntiForgeryToken()
-                    <button type="submit" class="btn btn-outline btn-lg">
+                    <button type="submit" class="btn btn-secondary btn-lg">
                         <i class="fas fa-sign-out-alt"></i>
                         @Localizer["lbLogout"]
                     </button>
@@ -258,32 +258,3 @@
      NEWSLETTER (Footer area - rendered by Layout)
      ============================================================ -->
 <!-- Newsletter is rendered in _Layout.cshtml footer -->
-
-@section Scripts {
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const hamburger = document.querySelector('.hamburger');
-            const mobileMenu = document.getElementById('main-nav');
-
-            if (hamburger && mobileMenu) {
-                const setOpen = (open) => {
-                    mobileMenu.classList.toggle('open', open);
-                    hamburger.setAttribute('aria-expanded', open ? 'true' : 'false');
-                    document.body.style.overflow = open ? 'hidden' : '';
-                };
-
-                hamburger.addEventListener('click', () => {
-                    setOpen(!mobileMenu.classList.contains('open'));
-                });
-
-                mobileMenu.querySelectorAll('a').forEach(link => {
-                    link.addEventListener('click', () => setOpen(false));
-                });
-
-                document.addEventListener('keydown', (e) => {
-                    if (e.key === 'Escape') setOpen(false);
-                });
-            }
-        });
-    </script>
-}

@@ -1,6 +1,9 @@
 @model CategoryViewModel
 @inject UserManager<Infrastructure.ViewModel.ApplicationUser> usermanager
 @inject IStringLocalizer<ResourceWeb> Localizer
+@{
+    ViewData["Title"] = Localizer["lbCategories"];
+}
 
 <style>
     /* Style the tab */
@@ -53,7 +56,7 @@
                 <div class="col-sm-6">
                     <ol class=" breadcrumb float-sm-right">
 <li class="breadcrumb-item"><a href="/Admin/Dashboard/Index"> @Localizer["lbHomePage"]</a></li>
-<li class="breadcrumb-item active">@Localizer["lbManageBook"]</li>
+<li class="breadcrumb-item active">@Localizer["lbCategories"]</li>
                     </ol>
                 </div>
             </div>
@@ -68,7 +71,7 @@
         <div class="card-tools">
             <!-- Button trigger modal -->
 
-            <button type="button" class="btn btn-outline-primary rounded-pill mr-5 mt-2" data-bs-toggle="modal" data-bs-target="#exampleModal" onclick="Rest()">
+            <button type="button" class="btn btn-outline-primary rounded-pill mr-5 mt-2" data-toggle="modal" data-target="#exampleModal" onclick="Rest()">
                 @Localizer["lbBtnSaveNewCategory"]
             </button>
             <!-- Button trigger modal -->
@@ -105,7 +108,7 @@
     <div class="btn-group btn-group-sm" role="group">
         <button type="button" class="btn btn-info" onclick="Edit('@item.Id','@Js.Encode(item.Name)','@Js.Encode(item.Description)')"
                 title="@Localizer["lbBtnEdit"]" aria-label="@Localizer["lbBtnEdit"]"
-                data-bs-toggle="modal" data-bs-target="#exampleModal">
+                data-toggle="modal" data-target="#exampleModal">
             <i class="fas fa-edit" aria-hidden="true"></i>
         </button>
         <button type="button" class="btn btn-danger" onclick="Delete('@item.Id')"
@@ -201,7 +204,7 @@
 
 <div class="modal-footer-rtl" style="padding:0 15px 15px 0">
 <input type="submit" class="btn btn-success" value="@Localizer["lbBtnSave"]" id="categoryModalBtnSave" />
-<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@Localizer["lbClose"]</button>
+<button type="button" class="btn btn-secondary" data-dismiss="modal">@Localizer["lbClose"]</button>
 </div>
 
         </form>

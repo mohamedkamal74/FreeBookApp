@@ -82,9 +82,70 @@
         });
     }
 
+    /**
+     * Neutral confirmation for actions that are not deletions (renewals,
+     * reversible toggles). Same look as confirmDelete but without the
+     * "you cannot undo this" promise.
+     */
+    function confirmAction(message) {
+        const ui = strings().ui || {};
+        const arabic = (document.documentElement.lang || '').toLowerCase().startsWith('ar');
+        const fallback = arabic
+            ? { title: 'هل أنت متأكد؟', confirm: 'نعم', cancel: 'الغاء' }
+            : { title: 'Are you sure?', confirm: 'Yes', cancel: 'Cancel' };
+
+        return Swal.fire({
+            title: ui.confirmTitle || fallback.title,
+            text: message,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#3085d6',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: ui.confirm || fallback.confirm,
+            cancelButtonText: ui.confirmCancel || fallback.cancel
+        });
+    }
+
+    /**
+     * Forms opt in with data-confirm="localized message". The confirmation text
+     * arrives as an HTML-decoded data attribute, so placeholders/quotes in the
+     * translation can no longer break inline JavaScript.
+     */
+    function bindConfirmForms() {
+        if (!window.jQuery) { return; }
+        jQuery(document).on('submit', 'form[data-confirm]', function (event) {
+            const form = this;
+            if (form.dataset.confirmed === 'true') { return; }
+            event.preventDefault();
+            confirmAction(form.dataset.confirm).then(function (result) {
+                if (result.isConfirmed) {
+                    form.dataset.confirmed = 'true';
+                    form.submit();
+                }
+            });
+        });
+    }
+
+    /**
+     * Canvas charts have no accessible text. Label each chart from its card
+     * title so screen readers announce what the graphic represents.
+     */
+    function labelCharts() {
+        document.querySelectorAll('.chart-box canvas').forEach(function (canvas) {
+            if (canvas.hasAttribute('role')) { return; }
+            const card = canvas.closest('.card');
+            const title = card ? card.querySelector('.card-title') : null;
+            canvas.setAttribute('role', 'img');
+            canvas.setAttribute('aria-label', title ? title.textContent.trim() : 'Chart');
+        });
+    }
+
     window.initDataTablesLanguage = initDataTablesLanguage;
     window.clearValidation = clearValidation;
     window.confirmDelete = confirmDelete;
+    window.confirmAction = confirmAction;
 
     initDataTablesLanguage();
+    bindConfirmForms();
+    labelCharts();
 })();

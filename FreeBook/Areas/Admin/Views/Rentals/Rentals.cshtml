@@ -1,5 +1,8 @@
 @model RentalViewModel
 @inject IStringLocalizer<ResourceWeb> Localizer
+@{
+    ViewData["Title"] = Localizer["lbRentals"];
+}
 
 <div class="content-wrapper">
     <div class="content-header">
@@ -11,7 +14,7 @@
                 <div class="col-sm-6">
                     <ol class="breadcrumb float-sm-right">
                         <li class="breadcrumb-item"><a href="/Admin/Dashboard/Index"> @Localizer["lbHomePage"]</a></li>
-                        <li class="breadcrumb-item active">@Localizer["lbManageBook"]</li>
+                        <li class="breadcrumb-item active">@Localizer["lbRentals"]</li>
                     </ol>
                 </div>
             </div>
@@ -22,7 +25,7 @@
             <h3 class="card-title">@Localizer["lbRentals"]</h3>
         </div>
         <div class="card-tools">
-            <button type="button" class="btn btn-outline-primary rounded-pill mr-5 mt-2" data-bs-toggle="modal" data-bs-target="#createRentalModal">
+            <button type="button" class="btn btn-outline-primary rounded-pill mr-5 mt-2" data-toggle="modal" data-target="#createRentalModal">
                 @Localizer["lbCreateRental"]
             </button>
         </div>
@@ -234,7 +237,7 @@
                 </div>
             </div>
             <input type="submit" class="btn btn-success" value="@Localizer["lbCreateRental"]" id="btnCreateRental"/>
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@Localizer["lbClose"]</button>
+            <button type="button" class="btn btn-secondary" data-dismiss="modal">@Localizer["lbClose"]</button>
         </form>
     </modal>
 
@@ -244,3 +247,4 @@
         <script>
 </script>
     }
+</div>

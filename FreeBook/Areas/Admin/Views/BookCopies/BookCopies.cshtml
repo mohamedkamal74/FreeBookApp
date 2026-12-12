@@ -1,5 +1,8 @@
 @model BookCopyViewModel
 @inject IStringLocalizer<ResourceWeb> Localizer
+@{
+    ViewData["Title"] = Localizer["lbBookCopies"];
+}
 
 <div class="content-wrapper">
     <div class="content-header">
@@ -11,7 +14,7 @@
                 <div class="col-sm-6">
                     <ol class="breadcrumb float-sm-right">
                         <li class="breadcrumb-item"><a href="/Admin/Dashboard/Index"> @Localizer["lbHomePage"]</a></li>
-                        <li class="breadcrumb-item active">@Localizer["lbManageBook"]</li>
+                        <li class="breadcrumb-item active">@Localizer["lbBookCopies"]</li>
                     </ol>
                 </div>
             </div>
@@ -22,7 +25,7 @@
             <h3 class="card-title">@Localizer["lbBookCopies"]</h3>
         </div>
         <div class="card-tools">
-            <button type="button" class="btn btn-outline-primary rounded-pill mr-5 mt-2" data-bs-toggle="modal" data-bs-target="#exampleModal" onclick="Rest()">
+            <button type="button" class="btn btn-outline-primary rounded-pill mr-5 mt-2" data-toggle="modal" data-target="#exampleModal" onclick="Rest()">
                 @Localizer["lbBtnSaveNewBookCopy"]
             </button>
         </div>
@@ -51,7 +54,7 @@
                                 <div class="btn-group btn-group-sm" role="group">
                                     <button type="button" class="btn btn-info" onclick="Edit('@item.Id','@item.BookId','@item.EditionNumber','@item.SerialNumber','@(item.IsAvailableForRental ? "true" : "false")')"
                                             title="@Localizer["lbBtnEdit"]" aria-label="@Localizer["lbBtnEdit"]"
-                                            data-bs-toggle="modal" data-bs-target="#exampleModal">
+                                            data-toggle="modal" data-target="#exampleModal">
                                         <i class="fas fa-edit" aria-hidden="true"></i>
                                     </button>
                                     <button type="button" class="btn btn-danger" onclick="DeleteBookCopy('@item.Id')"
@@ -70,9 +73,8 @@
     <!-- Modal -->
     <modal id="exampleModal" title-id="bookCopyModalTitle" title="@Localizer["lbBtnSaveNewBookCopy"]">
         <form asp-action="Save" asp-controller="BookCopies" method="post">
+            <input type="text" asp-for="NewBookCopy.BookCopyId" hidden class="form-control" id="bookCopyId"/>
             <div class="form-group">
-                <input type="text" asp-for="NewBookCopy.BookCopyId" hidden class="form-control" id="bookCopyId"/>
-                <div class="form-group">
                     <label class="control-label" asp-for="NewBookCopy.BookId">@Localizer["lbBookName"]</label>
                     <select asp-for="NewBookCopy.BookId" class="form-control" id="bookId"
                             asp-items="@(new SelectList(Model.Books,"Id","Name"))">
@@ -95,7 +97,7 @@
                     <label class="form-check-label" for="isAvailable">@Localizer["lbActiveUser"]</label>
                 </div>
                 <input type="submit" class="btn btn-success" value="@Localizer["lbBtnSave"]" id="bookCopyModalBtnSave"/>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@Localizer["lbClose"]</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">@Localizer["lbClose"]</button>
         </form>
     </modal>
 
@@ -113,3 +115,4 @@
         
 </script>
     }
+</div>

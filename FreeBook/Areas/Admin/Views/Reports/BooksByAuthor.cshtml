@@ -1,6 +1,9 @@
 @model List<BooksByAuthorReport>
 @inject IStringLocalizer<ResourceWeb> Localizer
 @{
+    ViewData["Title"] = Localizer["lbBooksByAuthor"];
+}
+@{
     Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
 }
 
@@ -50,3 +53,4 @@
             });
         </script>
     }
+</div>

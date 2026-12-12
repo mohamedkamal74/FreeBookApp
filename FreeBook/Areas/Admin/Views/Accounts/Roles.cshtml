@@ -1,5 +1,8 @@
 @model RolesViewModel
 @inject IStringLocalizer<ResourceWeb> Localizer
+@{
+    ViewData["Title"] = Localizer["lbRoleUser"];
+}
 
 <div class="content-wrapper">
     <!--Content Header-->
@@ -13,7 +16,7 @@
           <div class="col-sm-6">
             <ol class=" breadcrumb float-sm-right">
 <li class="breadcrumb-item"><a href="/Admin/Dashboard/Index"> @Localizer["lbHomePage"]</a></li>
-<li class="breadcrumb-item active">@Localizer["lbManageBook"]</li>
+<li class="breadcrumb-item active">@Localizer["lbRoleUser"]</li>
             </ol>
           </div>
         </div>
@@ -27,7 +30,7 @@
             <div class="card-tools">
                 <!-- Button trigger modal -->
 
-<button type="button" class="btn btn-outline-primary rounded-pill mr-5 mt-2" data-bs-toggle="modal" data-bs-target="#exampleModal" onclick="Rest()">
+<button type="button" class="btn btn-outline-primary rounded-pill mr-5 mt-2" data-toggle="modal" data-target="#exampleModal" onclick="Rest()">
 @Localizer["lbBtnSaveNewRole"]
 </button>
  <!-- Button trigger modal -->
@@ -49,13 +52,13 @@
                                             @switch (@item.Name)
                                             {
                                                     case "SupperAdmin":
-                                                    <span class="badge badge-danger" style="width:300px;height:25px">@item.Name</span>
+                                                    <span class="badge badge-danger badge-role">@item.Name</span>
                                                     break;
                                                     case "Admin":
-                                                    <span class="badge badge-success" style="width:300px;height:25px">@item.Name</span>
+                                                    <span class="badge badge-success badge-role">@item.Name</span>
                                                     break;
                                                     default:
-                                                    <span class="badge badge-warning" style="width:300px;height:25px">@item.Name</span>
+                                                    <span class="badge badge-warning badge-role">@item.Name</span>
                                                     break;
                                             }
                                         </td>                                      
@@ -63,7 +66,7 @@
     <div class="btn-group btn-group-sm" role="group">
         <button type="button" class="btn btn-info" onclick="Edit('@item.Id','@Js.Encode(item.Name)')"
                 title="@Localizer["lbBtnEdit"]" aria-label="@Localizer["lbBtnEdit"]"
-                data-bs-toggle="modal" data-bs-target="#exampleModal">
+                data-toggle="modal" data-target="#exampleModal">
             <i class="fas fa-edit" aria-hidden="true"></i>
         </button>
         <button type="button" class="btn btn-danger" onclick="DeleteRoles('@item.Id')"
@@ -98,7 +101,7 @@
 <span asp-validation-for="NewRole.RoleName" class="text-danger"></span>
 </div>
 <input  type="submit" class="btn btn-success" value="@Localizer["lbBtnSave"]" id="roleModalBtnSave"/>
-         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@Localizer["lbClose"]</button>
+         <button type="button" class="btn btn-secondary" data-dismiss="modal">@Localizer["lbClose"]</button>
 
     </form>
 </modal>
@@ -122,3 +125,4 @@
 
 
 }
+</div>

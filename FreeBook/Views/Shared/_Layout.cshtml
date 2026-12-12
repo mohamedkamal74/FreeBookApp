@@ -5,11 +5,15 @@
     var isSignedIn = SignInManager.IsSignedIn(User);
     var isAdmin = isSignedIn && User.IsInRole("Admin");
     var isNormalUser = isSignedIn && !isAdmin;
+    var pageTitle = ViewData["Title"] as string;
+    var documentTitle = string.IsNullOrWhiteSpace(pageTitle)
+        ? $"Bookify | {Localizer["lbHomePage"].Value}"
+        : $"{pageTitle} | Bookify";
 }
 <!DOCTYPE html>
-<html lang="@CultureInfo.CurrentUICulture.Name" dir="@(CultureInfo.CurrentUICulture.Name == "ar" ? "rtl" : "ltr")">
+<html lang="@CultureInfo.CurrentUICulture.Name" dir="@CultureUi.Direction">
 <head>
-<title>Bookify | @Localizer["lbHomePage"]</title>
+<title>@documentTitle</title>
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="description" content="@Localizer["lbWelcomeDesc"]">
@@ -20,7 +24,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <!-- Bootstrap 4 -->
 <link rel="stylesheet" type="text/css" href="~/web/styles/bootstrap4/bootstrap.min.css">
-@if (CultureInfo.CurrentUICulture.Name == "ar")
+@if (CultureUi.IsRightToLeft)
 {
     <link rel="stylesheet" type="text/css" href="~/web/styles/bootstrap4/bootstrap-rtl.min.css">
 }
@@ -77,7 +81,7 @@
                         <li class="main-nav-item">
                             <form asp-area="Admin" asp-controller="Accounts" asp-action="LogOut" method="post" class="d-inline">
                                 @Html.AntiForgeryToken()
-                                <button type="submit" class="nav-link btn btn-link p-0">@Localizer["lbLogout"]</button>
+                                <button type="submit" class="main-nav-button">@Localizer["lbLogout"]</button>
                             </form>
                         </li>
                     }
@@ -186,6 +190,7 @@
 <script src="~/web/js/jquery-3.2.1.min.js"></script>
 <script src="~/web/styles/bootstrap4/popper.js"></script>
 <script src="~/web/styles/bootstrap4/bootstrap.min.js"></script>
+<script src="~/web/js/nav.js"></script>
 <script>
     document.querySelectorAll('[data-year]').forEach(function (el) {
         el.textContent = new Date().getFullYear();

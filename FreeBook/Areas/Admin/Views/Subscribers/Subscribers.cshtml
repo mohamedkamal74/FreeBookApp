@@ -1,5 +1,8 @@
 @model SubscriberViewModel
 @inject IStringLocalizer<ResourceWeb> Localizer
+@{
+    ViewData["Title"] = Localizer["lbSubscribers"];
+}
 
 <div class="content-wrapper">
     <div class="content-header">
@@ -11,7 +14,7 @@
                 <div class="col-sm-6">
                     <ol class="breadcrumb float-sm-right">
                         <li class="breadcrumb-item"><a href="/Admin/Dashboard/Index"> @Localizer["lbHomePage"]</a></li>
-                        <li class="breadcrumb-item active">@Localizer["lbManageBook"]</li>
+                        <li class="breadcrumb-item active">@Localizer["lbSubscribers"]</li>
                     </ol>
                 </div>
             </div>
@@ -22,7 +25,7 @@
             <h3 class="card-title">@Localizer["lbSubscribers"]</h3>
         </div>
         <div class="card-tools">
-            <button type="button" class="btn btn-outline-primary rounded-pill mr-5 mt-2" data-bs-toggle="modal" data-bs-target="#exampleModal" onclick="Rest()">
+            <button type="button" class="btn btn-outline-primary rounded-pill mr-5 mt-2" data-toggle="modal" data-target="#exampleModal" onclick="Rest()">
                 @Localizer["lbBtnSaveNewSubscriber"]
             </button>
         </div>
@@ -67,7 +70,7 @@
                                 <div class="btn-group btn-group-sm" role="group">
                                     <button type="button" class="btn btn-info" onclick="Edit('@subscriber.Id','@Js.Encode(subscriber.FirstName)','@Js.Encode(subscriber.LastName)','@Js.Encode(subscriber.NationalId)','@Js.Encode(subscriber.MobileNumber)','@(subscriber.HasWhatsApp ? "true" : "false")','@Js.Encode(subscriber.Email)','@subscriber.AreaId','@subscriber.GovernorateId','@Js.Encode(subscriber.Address)','@(subscriber.IsBlackListed ? "true" : "false")','@subscriber.DateOfBirth.ToString("yyyy-MM-dd")','@subscriber.ApplicationUserId')"
                                             title="@Localizer["lbBtnEdit"]" aria-label="@Localizer["lbBtnEdit"]"
-                                            data-bs-toggle="modal" data-bs-target="#exampleModal">
+                                            data-toggle="modal" data-target="#exampleModal">
                                         <i class="fas fa-edit" aria-hidden="true"></i>
                                     </button>
                                     <button type="button" class="btn btn-danger" onclick="DeleteSubscriber('@subscriber.Id')"
@@ -90,9 +93,8 @@
     <!-- Modal -->
     <modal id="exampleModal" size="lg" title-id="subscriberModalTitle" title="@Localizer["lbBtnSaveNewSubscriber"]">
         <form asp-action="Save" asp-controller="Subscribers" method="post">
-            <div class="form-group">
-                <input type="text" asp-for="NewSubscriber.SubscriberId" hidden class="form-control" id="subscriberId"/>
-                <div class="row">
+            <input type="text" asp-for="NewSubscriber.SubscriberId" hidden class="form-control" id="subscriberId"/>
+            <div class="row">
                     <div class="col-md-6">
                         <label class="control-label" asp-for="NewSubscriber.FirstName">@Localizer["lbFirstName"]</label>
                         <input type="text" asp-for="NewSubscriber.FirstName" class="form-control" id="firstName"/>
@@ -176,7 +178,7 @@
                     <span asp-validation-for="NewSubscriber.Address" class="text-danger"></span>
                 </div>
                 <input type="submit" class="btn btn-success" value="@Localizer["lbBtnSave"]" id="subscriberModalBtnSave"/>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@Localizer["lbClose"]</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">@Localizer["lbClose"]</button>
         </form>
     </modal>
 
@@ -197,7 +199,9 @@
             let lbTitleEditSubscriber='@Html.Raw(Localizer["lbTitleEditSubscriber"])';
             let lbUpdate='@Html.Raw(Localizer["lbUpdate"])';
             let lbBtnSaveNewSubscriber='@Html.Raw(Localizer["lbBtnSaveNewSubscriber"])';
+            let lbConfirmToggleBlacklist='@Html.Raw(Localizer["msgToggleBlacklistConfirm"])';
             let lbPathImageUser='@Html.Raw(Helper.PathImageUser)';
         
 </script>
     }
+</div>

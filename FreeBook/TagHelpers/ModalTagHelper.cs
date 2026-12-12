@@ -59,8 +59,13 @@ namespace FreeBook.TagHelpers
             var close = new TagBuilder("button");
             close.Attributes["type"] = "button";
             close.Attributes["aria-label"] = _localizer["lbClose"].Value;
-            close.Attributes["data-bs-dismiss"] = "modal";
-            close.AddCssClass("btn-close");
+            close.Attributes["data-dismiss"] = "modal";
+            close.AddCssClass("close");
+
+            var closeIcon = new TagBuilder("span");
+            closeIcon.Attributes["aria-hidden"] = "true";
+            closeIcon.InnerHtml.Append("\u00D7");
+            close.InnerHtml.AppendHtml(closeIcon);
 
             header.InnerHtml.AppendHtml(title);
             header.InnerHtml.AppendHtml(close);
@@ -85,6 +90,8 @@ namespace FreeBook.TagHelpers
                 modal.Attributes["aria-labelledby"] = TitleId;
             }
             modal.Attributes["tabindex"] = "-1";
+            modal.Attributes["role"] = "dialog";
+            modal.Attributes["aria-modal"] = "true";
             modal.Attributes["aria-hidden"] = "true";
             modal.InnerHtml.AppendHtml(dialog);
 

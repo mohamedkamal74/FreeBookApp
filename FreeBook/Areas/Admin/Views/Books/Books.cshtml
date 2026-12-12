@@ -22,7 +22,7 @@
             <h3 class="card-title">@Localizer["lbBooks"]</h3>
         </div>
         <div class="card-tools">
-            <button type="button" class="btn btn-outline-primary rounded-pill mr-5 mt-2" data-bs-toggle="modal" data-bs-target="#exampleModal" onclick="Rest()">
+            <button type="button" class="btn btn-outline-primary rounded-pill mr-5 mt-2" data-toggle="modal" data-target="#exampleModal" onclick="Rest()">
                 @Localizer["lbBtnSaveNewBook"]
             </button>
         </div>
@@ -72,7 +72,7 @@
                                 <div class="btn-group btn-group-sm" role="group">
                                     <button type="button" class="btn btn-info js-edit-book" onclick="Edit(this)"
                                             title="@Localizer["lbBtnEdit"]" aria-label="@Localizer["lbBtnEdit"]"
-                                            data-bs-toggle="modal" data-bs-target="#exampleModal"
+                                            data-toggle="modal" data-target="#exampleModal"
                                             data-id="@item.Id"
                                             data-name="@item.Name"
                                             data-author="@item.AuthorId"
@@ -200,7 +200,7 @@
             </div>
 
             <input type="submit" class="btn btn-success" value="@Localizer["lbBtnSave"]" id="bookModalBtnSave" />
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@Localizer["lbClose"]</button>
+            <button type="button" class="btn btn-secondary" data-dismiss="modal">@Localizer["lbClose"]</button>
         </form>
     </modal>
 

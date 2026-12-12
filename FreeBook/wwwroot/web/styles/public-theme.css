@@ -35,6 +35,10 @@
   --bk-text-muted: #64748B;
   --bk-text-light: #94A3B8;
 
+  /* Fixed dark surface for the footer. Deliberately not --bk-text: that token
+     flips to near-white in dark mode and would erase the footer text. */
+  --bk-footer-bg: #0F172A;
+
   /* Typography */
   --bk-font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --bk-font-arabic: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -483,6 +487,27 @@ img {
   background: var(--bk-primary-light);
 }
 
+/* Logout is a POST form, so it is a <button>: style it like the nav links. */
+.main-nav-button {
+  display: flex;
+  align-items: center;
+  gap: var(--bk-space-2);
+  padding: var(--bk-space-2) var(--bk-space-4);
+  border: 0;
+  border-radius: var(--bk-radius);
+  background: transparent;
+  color: var(--bk-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.main-nav-button:hover,
+.main-nav-button:focus-visible {
+  color: var(--bk-primary);
+  background: var(--bk-primary-light);
+  text-decoration: none;
+}
+
 .header-side {
   display: flex;
   align-items: center;
@@ -535,7 +560,7 @@ img {
 .skip-link {
   position: absolute;
   top: -100px;
-  left: var(--bk-space-4);
+  inset-inline-start: var(--bk-space-4);
   z-index: 2000;
   padding: var(--bk-space-3) var(--bk-space-6);
   background: var(--bk-primary);
@@ -564,6 +589,10 @@ img {
 }
 
 /* Mobile nav */
+body.nav-open {
+  overflow: hidden;
+}
+
 @media (max-width: 991.98px) {
   .hamburger {
     display: flex;
@@ -615,6 +644,12 @@ img {
   }
 
   .main-nav-item a {
+    width: 100%;
+    padding: var(--bk-space-3) var(--bk-space-4);
+    font-size: 1.0625rem;
+  }
+
+  .main-nav-button {
     width: 100%;
     padding: var(--bk-space-3) var(--bk-space-4);
     font-size: 1.0625rem;
@@ -1050,13 +1085,13 @@ img {
    ============================================================ */
 .footer {
   padding: var(--bk-space-16) 0 var(--bk-space-8);
-  background: var(--bk-text);
+  background: var(--bk-footer-bg);
   color: rgba(255, 255, 255, 0.7);
 }
 
 .footer-grid {
   display: grid;
-  grid-template-columns: 2fr repeat(3, 1fr);
+  grid-template-columns: 2fr repeat(2, 1fr);
   gap: var(--bk-space-8);
   max-width: var(--bk-container-max);
   margin: 0 auto var(--bk-space-12);

@@ -1,6 +1,9 @@
 @model ExpiringSubscriptionsData
 @inject IStringLocalizer<ResourceWeb> Localizer
 @{
+    ViewData["Title"] = Localizer["lbExpiringSubscriptions"];
+}
+@{
     Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
 }
 
@@ -61,3 +64,4 @@
             });
         </script>
     }
+</div>

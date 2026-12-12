@@ -1,6 +1,9 @@
 @model RentalHistoryData
 @inject IStringLocalizer<ResourceWeb> Localizer
 @{
+    ViewData["Title"] = Localizer["lbRentalHistory"];
+}
+@{
     Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
 }
 
@@ -83,3 +86,4 @@
             });
         </script>
     }
+</div>

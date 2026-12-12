@@ -1,6 +1,9 @@
 @model BookInventoryReportData
 @inject IStringLocalizer<ResourceWeb> Localizer
 @{
+    ViewData["Title"] = Localizer["lbBooksReport"];
+}
+@{
     Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
     var filter = Model.Filter;
 }

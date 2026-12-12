@@ -1,6 +1,10 @@
-@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@200;300;400;500;700;800;900&display=swap');
-*{
-    direction: rtl !important;
+/* Direction comes from <html dir="rtl"> plus bootstrap-rtl.css. The previous
+   global `* { direction: rtl !important }` also flipped e-mail addresses,
+   phone numbers and any deliberately LTR content inside the Arabic admin. */
+
+[dir="ltr"],
+.ltr {
+    direction: ltr;
 }
 .font-weight-500{
     font-weight: 500;

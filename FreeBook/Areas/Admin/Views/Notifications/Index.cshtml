@@ -1,6 +1,9 @@
 @model List<Infrastructure.ViewModel.NotificationDto>
 @inject IStringLocalizer<ResourceWeb> Localizer
 @{
+    ViewData["Title"] = Localizer["lbNotifications"];
+}
+@{
     string TypeLabel(Infrastructure.ViewModel.NotificationDto n) => n.Type switch
     {
         Infrastructure.ViewModel.NotificationKindDto.SubscriptionExpiring => Localizer["lbNotificationTypeExpiring"].Value,

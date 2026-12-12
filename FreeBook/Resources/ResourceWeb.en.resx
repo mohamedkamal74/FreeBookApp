@@ -132,6 +132,9 @@
   <data name="lbOk" xml:space="preserve">
     <value>OK</value>
   </data>
+  <data name="lbOr" xml:space="preserve">
+    <value>OR</value>
+  </data>
   <data name="lbPassword" xml:space="preserve">
     <value>Password</value>
   </data>
@@ -1142,6 +1145,9 @@
   </data>
   <data name="msgOrderNotLinked" xml:space="preserve">
     <value>Your account is not linked to a library membership with an active subscription</value>
+  </data>
+  <data name="msgToggleBlacklistConfirm" xml:space="preserve">
+    <value>This will change the blacklist status of this subscriber. Do you want to continue?</value>
   </data>
   <data name="msgOrderBookNotFound" xml:space="preserve">
     <value>Book not found or unavailable</value>

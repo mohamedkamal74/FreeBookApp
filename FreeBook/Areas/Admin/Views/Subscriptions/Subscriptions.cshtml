@@ -1,5 +1,8 @@
 @model SubscriptionViewModel
 @inject IStringLocalizer<ResourceWeb> Localizer
+@{
+    ViewData["Title"] = Localizer["lbSubscriptions"];
+}
 
 <div class="content-wrapper">
     <div class="content-header">
@@ -11,7 +14,7 @@
                 <div class="col-sm-6">
                     <ol class="breadcrumb float-sm-right">
                         <li class="breadcrumb-item"><a href="/Admin/Dashboard/Index"> @Localizer["lbHomePage"]</a></li>
-                        <li class="breadcrumb-item active">@Localizer["lbManageBook"]</li>
+                        <li class="breadcrumb-item active">@Localizer["lbSubscriptions"]</li>
                     </ol>
                 </div>
             </div>
@@ -22,7 +25,7 @@
             <h3 class="card-title">@Localizer["lbSubscriptions"]</h3>
         </div>
         <div class="card-tools">
-            <button type="button" class="btn btn-outline-primary rounded-pill mr-5 mt-2" data-bs-toggle="modal" data-bs-target="#exampleModal" onclick="Rest()">
+            <button type="button" class="btn btn-outline-primary rounded-pill mr-5 mt-2" data-toggle="modal" data-target="#exampleModal" onclick="Rest()">
                 @Localizer["lbBtnSaveNewSubscription"]
             </button>
         </div>
@@ -41,7 +44,7 @@
                     @foreach (var item in Model.Subscriptions)
                     {
                         var isActive = item.StartDate <= DateTime.UtcNow && item.EndDate >= DateTime.UtcNow;
-                        var statusClass = isActive ? "badge bg-success" : (item.EndDate < DateTime.UtcNow ? "badge bg-danger" : "badge bg-warning text-dark");
+                        var statusClass = isActive ? "badge badge-success" : (item.EndDate < DateTime.UtcNow ? "badge badge-danger" : "badge badge-warning");
                         var statusText = isActive ? Localizer["lbActive"] : (item.EndDate < DateTime.UtcNow ? Localizer["lbExpired"] : Localizer["lbPending"]);
                         <tr class="@(isActive ? "table-success" : (item.EndDate < DateTime.UtcNow ? "table-danger" : "table-warning"))">
                             <td>@item.Subscriber?.FullName</td>
@@ -49,7 +52,7 @@
                             <td>@item.EndDate.ToString("yyyy-MM-dd")</td>
                             <td><span class="@statusClass">@statusText</span></td>
                             <td>
-                                <form method="post" asp-action="Renew" asp-controller="Subscriptions" style="display:inline;" onsubmit="return confirm('@Localizer["msgSubscriptionRenewalConflict"]')">
+                                <form method="post" asp-action="Renew" asp-controller="Subscriptions" style="display:inline;" data-confirm="@Localizer["msgSubscriptionRenewalConflict"]">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="subscriberId" value="@item.SubscriberId" />
                                     <button type="submit" class="btn btn-info btn-sm" title="@Localizer["lbBtnRenew"]" aria-label="@Localizer["lbBtnRenew"]">
@@ -71,9 +74,8 @@
     <!-- Modal -->
     <modal id="exampleModal" title-id="subscriptionModalTitle" title="@Localizer["lbBtnSaveNewSubscription"]">
         <form asp-action="Save" asp-controller="Subscriptions" method="post">
+            <input type="text" asp-for="NewSubscription.SubscriptionId" hidden class="form-control" id="subscriptionId"/>
             <div class="form-group">
-                <input type="text" asp-for="NewSubscription.SubscriptionId" hidden class="form-control" id="subscriptionId"/>
-                <div class="form-group">
                     <label class="control-label" asp-for="NewSubscription.SubscriberId">@Localizer["lbSubscriber"]</label>
                     <select asp-for="NewSubscription.SubscriberId" class="form-control" id="subscriberId"
                             asp-items="@(new SelectList(Model.Subscribers,"Id","FullName"))">
@@ -92,7 +94,7 @@
                     <span asp-validation-for="NewSubscription.EndDate" class="text-danger"></span>
                 </div>
                 <input type="submit" class="btn btn-success" value="@Localizer["lbBtnSave"]" id="subscriptionModalBtnSave"/>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@Localizer["lbClose"]</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">@Localizer["lbClose"]</button>
         </form>
     </modal>
 
@@ -110,3 +112,4 @@
         
 </script>
     }
+</div>

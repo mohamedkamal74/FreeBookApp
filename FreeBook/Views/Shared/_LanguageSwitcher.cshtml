@@ -6,7 +6,7 @@
     @Html.AntiForgeryToken()
     <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
     <select name="culture" aria-label="@Localizer["lbLanguage"]" onchange="this.form.submit()">
-        @if (CultureInfo.CurrentUICulture.Name == "ar")
+        @if (CultureUi.IsArabic)
         {
             <option value="ar" selected>@Localizer["lbLangArabic"]</option>
             <option value="en">@Localizer["lbLangEnglish"]</option>

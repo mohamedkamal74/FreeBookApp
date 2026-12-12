@@ -36,7 +36,9 @@ function DeleteSubscriber(id) {
 }
 
 function ToggleBlacklist(id) {
-    confirmDelete().then((result) => {
+    // Blacklisting is reversible, so it must not claim to be a deletion.
+    const message = typeof lbConfirmToggleBlacklist === 'string' ? lbConfirmToggleBlacklist : '';
+    confirmAction(message).then((result) => {
         if (result.isConfirmed) {
             postBlacklist(id);
         }
