@@ -52,7 +52,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 .Map(d => d.CategoryId, s => s.CategoryId)
                 .Map(d => d.Currentstate, s => s.Currentstate);
 
-            // Book
+            // Book - MaxDepth prevents circular recursion while keeping navigation properties
             TypeAdapterConfig<Book, BookDto>
                 .NewConfig()
                 .Map(d => d.Id, s => s.Id)
@@ -71,9 +71,10 @@ namespace Infrastructure.IRepository.ServiceRepository
                 .Map(d => d.Category, s => s.Category)
                 .Map(d => d.SubCategoryId, s => s.SubCategoryId)
                 .Map(d => d.SubCategory, s => s.SubCategory)
-                .Map(d => d.CurrentState, s => s.CurrentState);
+                .Map(d => d.CurrentState, s => s.CurrentState)
+                .MaxDepth(2);
 
-            // BookCopy
+            // BookCopy - MaxDepth prevents circular recursion while keeping Book navigation
             TypeAdapterConfig<BookCopy, BookCopyDto>
                 .NewConfig()
                 .Map(d => d.Id, s => s.Id)
@@ -81,16 +82,18 @@ namespace Infrastructure.IRepository.ServiceRepository
                 .Map(d => d.Book, s => s.Book)
                 .Map(d => d.IsAvailableForRental, s => s.IsAvailableForRental)
                 .Map(d => d.EditionNumber, s => s.EditionNumber)
-                .Map(d => d.SerialNumber, s => s.SerialNumber);
+                .Map(d => d.SerialNumber, s => s.SerialNumber)
+                .MaxDepth(2);
 
-            // Governorate -> GovernorateDto (with Areas)
+            // Governorate -> GovernorateDto - MaxDepth prevents circular with Area
             TypeAdapterConfig<Governorate, GovernorateDto>
                 .NewConfig()
                 .Map(d => d.Id, s => s.Id)
                 .Map(d => d.Name, s => s.Name)
-                .Map(d => d.Areas, s => s.Areas);
+                .Map(d => d.Areas, s => s.Areas)
+                .MaxDepth(2);
 
-            // Area -> AreaDto (Governorate is ignored to prevent circular reference with GovernorateDto.Areas)
+            // Area -> AreaDto - Ignore Governorate to prevent circular with GovernorateDto.Areas
             TypeAdapterConfig<Area, AreaDto>
                 .NewConfig()
                 .Map(d => d.Id, s => s.Id)
@@ -98,7 +101,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 .Map(d => d.GovernorateId, s => s.GovernorateId)
                 .Ignore(d => d.Governorate);
 
-            // Subscriber
+            // Subscriber - Ignore Governorate to prevent circular with GovernorateDto.Areas
             TypeAdapterConfig<Subscriber, SubscriberDto>
                 .NewConfig()
                 .Map(d => d.Id, s => s.Id)
@@ -114,7 +117,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 .Map(d => d.AreaId, s => s.AreaId)
                 .Map(d => d.Area, s => s.Area)
                 .Map(d => d.GovernorateId, s => s.GovernorateId)
-                .Map(d => d.Governorate, s => s.Governorate)
+                .Ignore(d => d.Governorate)
                 .Map(d => d.Address, s => s.Address)
                 .Map(d => d.IsBlackListed, s => s.IsBlackListed)
                 .Map(d => d.CreatedOn, s => s.CreatedOn)
@@ -122,7 +125,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 .Map(d => d.Subscriptions, s => s.Subscriptions)
                 .MaxDepth(2);
 
-            // Subscription
+            // Subscription - No circular references directly; Subscriber ignores Governorate
             TypeAdapterConfig<Subscription, SubscriptionDto>
                 .NewConfig()
                 .Map(d => d.Id, s => s.Id)
@@ -133,7 +136,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 .Map(d => d.CreatedById, s => s.CreatedById)
                 .Map(d => d.CreatedOn, s => s.CreatedOn);
 
-            // Rental
+            // Rental - No circular references directly; cycles handled by ignoring on Subscriber/BookCopy
             TypeAdapterConfig<Rental, RentalDto>
                 .NewConfig()
                 .Map(d => d.Id, s => s.Id)
@@ -144,7 +147,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 .Map(d => d.TotalFine, s => s.TotalFine)
                 .Map(d => d.RentalCopies, s => s.RentalCopies);
 
-            // RentalCopy
+            // RentalCopy - No circular references directly; BookCopy has MaxDepth
             TypeAdapterConfig<RentalCopy, RentalCopyDto>
                 .NewConfig()
                 .Map(d => d.RentalId, s => s.RentalId)
@@ -155,7 +158,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 .Map(d => d.ReturnDate, s => s.ReturnDate)
                 .Map(d => d.ExtendedOn, s => s.ExtendedOn);
 
-            // RentalRequest
+            // RentalRequest - DTO is flat (no navigation properties), so no ignores needed
             TypeAdapterConfig<RentalRequest, RentalRequestDto>
                 .NewConfig()
                 .Map(d => d.Id, s => s.Id)
@@ -171,7 +174,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 .Map(d => d.ReviewedOn, s => s.ReviewedOn)
                 .Map(d => d.RejectionReason, s => s.RejectionReason);
 
-            // LogCategory
+            // LogCategory - MaxDepth prevents circular with Category
             TypeAdapterConfig<LogCategory, LogCategoryDto>
                 .NewConfig()
                 .Map(d => d.Id, s => s.Id)
@@ -179,7 +182,8 @@ namespace Infrastructure.IRepository.ServiceRepository
                 .Map(d => d.Date, s => s.Date)
                 .Map(d => d.UserId, s => s.UserId)
                 .Map(d => d.CategoryId, s => s.CategoryId)
-                .Map(d => d.category, s => s.category);
+                .Map(d => d.category, s => s.category)
+                .MaxDepth(2);
 
             // Notification
             TypeAdapterConfig<Notification, NotificationDto>
