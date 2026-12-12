@@ -16,6 +16,8 @@ namespace Infrastructure.Common
         public const string ReferenceExists = "REFERENCE_EXISTS";
         public const string DashboardError = "DASHBOARD_ERROR";
         public const string ReportError = "REPORT_ERROR";
+        public const string Concurrency = "CONCURRENCY";
+        public const string UniqueViolation = "UNIQUE_VIOLATION";
 
         // Read failures reported by repositories.
         public const string GetAllError = "GET_ALL_ERROR";

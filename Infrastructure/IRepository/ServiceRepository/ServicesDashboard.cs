@@ -28,22 +28,8 @@ namespace Infrastructure.IRepository.ServiceRepository
                 var now = DateTime.UtcNow;
                 var warningTo = now.AddDays(Helper.ExpiringSubscriptionWindowDays);
 
-                var generalCopies = DashboardReportQueries.ActiveBookCopies(_context, null, null);
-                var totalBooks = await DashboardReportQueries.ActiveBooks(_context).CountAsync();
-                var totalCopies = await generalCopies.CountAsync();
-                var availableCopies = await generalCopies
-                    .CountAsync(copy => copy.IsAvailableForRental);
-                var totalSubscribers = await _context.Subscribers.AsNoTracking().CountAsync();
-                var activeSubscriptions = await _context.Subscriptions.AsNoTracking()
-                    .CountAsync(subscription => subscription.StartDate <= now && subscription.EndDate >= now);
-                var expiringSubscriptions = await _context.Subscriptions.AsNoTracking()
-                    .CountAsync(subscription => subscription.EndDate >= now && subscription.EndDate <= warningTo);
-                var blacklistedSubscribers = await _context.Subscribers.AsNoTracking()
-                    .CountAsync(subscriber => subscriber.IsBlackListed);
-                var activeRentals = await _context.Rentals.AsNoTracking()
-                    .CountAsync(rental => rental.RentalCopies.Any(copy => copy.ReturnDate == null));
-                var overdueRentals = await _context.Rentals.AsNoTracking()
-                    .CountAsync(rental => rental.RentalCopies.Any(copy => copy.ReturnDate == null && copy.EndDate < now));
+                // Combined scalar counts in one query
+                var counts = await DashboardReportQueries.GetGeneralDashboardCountsAsync(_context, now, warningTo);
 
                 var recentRentals = await DashboardReportQueries.RecentRentals(_context, 5).ToListAsync();
                 var recentSubscribers = await DashboardReportQueries.RecentSubscribers(_context, 5).ToListAsync();
@@ -65,15 +51,15 @@ namespace Infrastructure.IRepository.ServiceRepository
 
                 var data = new GeneralDashboardData
                 {
-                    TotalBooks = totalBooks,
-                    TotalCopies = totalCopies,
-                    AvailableCopies = availableCopies,
-                    TotalSubscribers = totalSubscribers,
-                    ActiveSubscriptions = activeSubscriptions,
-                    ActiveRentals = activeRentals,
-                    OverdueRentals = overdueRentals,
-                    ExpiringSubscriptions = expiringSubscriptions,
-                    BlacklistedSubscribers = blacklistedSubscribers,
+                    TotalBooks = counts.TotalBooks,
+                    TotalCopies = counts.TotalCopies,
+                    AvailableCopies = counts.AvailableCopies,
+                    TotalSubscribers = counts.TotalSubscribers,
+                    ActiveSubscriptions = counts.ActiveSubscriptions,
+                    ActiveRentals = counts.ActiveRentals,
+                    OverdueRentals = counts.OverdueRentals,
+                    ExpiringSubscriptions = counts.ExpiringSubscriptions,
+                    BlacklistedSubscribers = counts.BlacklistedSubscribers,
                     RecentRentals = recentRentals,
                     RecentSubscribers = recentSubscribers,
                     OverdueList = overdueList,
@@ -88,8 +74,8 @@ namespace Infrastructure.IRepository.ServiceRepository
                         Categories = categories.OrderBy(category => category.Name, StringComparer.Ordinal).ToList()
                     },
                     Charts = BuildGeneralCharts(
-                        availableCopies,
-                        totalCopies - availableCopies,
+                        counts.AvailableCopies,
+                        counts.TotalCopies - counts.AvailableCopies,
                         topRentedBooks,
                         topRenters,
                         booksByCategory,

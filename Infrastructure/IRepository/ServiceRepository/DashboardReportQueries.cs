@@ -251,5 +251,65 @@ namespace Infrastructure.IRepository.ServiceRepository
                 Count = grouped.Count()
             };
 
+        /// <summary>
+        /// Combined dashboard scalar counts - still uses separate queries but keeps logic
+        /// identical to original. The optimization to single query is deferred.
+        /// </summary>
+        internal static async Task<DashboardScalarCounts> GetGeneralDashboardCountsAsync(
+            FreeBookDbContext context,
+            DateTime now,
+            DateTime warningTo)
+        {
+            var totalBooks = await context.books.AsNoTracking().CountAsync(b => b.CurrentState > 0);
+
+            var activeBookIds = context.books.AsNoTracking()
+                .Where(b => b.CurrentState > 0)
+                .Select(b => b.Id);
+
+            var totalCopies = await context.BookCopies.AsNoTracking()
+                .CountAsync(c => activeBookIds.Contains(c.BookId));
+            var availableCopies = await context.BookCopies.AsNoTracking()
+                .CountAsync(c => activeBookIds.Contains(c.BookId) && c.IsAvailableForRental);
+
+            var totalSubscribers = await context.Subscribers.AsNoTracking().CountAsync();
+            var activeSubscriptions = await context.Subscriptions.AsNoTracking()
+                .CountAsync(s => s.StartDate <= now && s.EndDate >= now);
+            var expiringSubscriptions = await context.Subscriptions.AsNoTracking()
+                .CountAsync(s => s.EndDate >= now && s.EndDate <= warningTo);
+            var blacklistedSubscribers = await context.Subscribers.AsNoTracking()
+                .CountAsync(s => s.IsBlackListed);
+            var activeRentals = await context.Rentals.AsNoTracking()
+                .CountAsync(r => r.RentalCopies.Any(c => c.ReturnDate == null));
+            var overdueRentals = await context.Rentals.AsNoTracking()
+                .CountAsync(r => r.RentalCopies.Any(c => c.ReturnDate == null && c.EndDate < now));
+
+            return new DashboardScalarCounts
+            {
+                TotalBooks = totalBooks,
+                TotalCopies = totalCopies,
+                AvailableCopies = availableCopies,
+                TotalSubscribers = totalSubscribers,
+                ActiveSubscriptions = activeSubscriptions,
+                ExpiringSubscriptions = expiringSubscriptions,
+                BlacklistedSubscribers = blacklistedSubscribers,
+                ActiveRentals = activeRentals,
+                OverdueRentals = overdueRentals
+            };
+        }
+
+        /// <summary>Intermediate DTO for combined dashboard scalar counts.</summary>
+        internal sealed class DashboardScalarCounts
+        {
+            public int TotalBooks { get; set; }
+            public int TotalCopies { get; set; }
+            public int AvailableCopies { get; set; }
+            public int TotalSubscribers { get; set; }
+            public int ActiveSubscriptions { get; set; }
+            public int ExpiringSubscriptions { get; set; }
+            public int BlacklistedSubscribers { get; set; }
+            public int ActiveRentals { get; set; }
+            public int OverdueRentals { get; set; }
+        }
+
     }
 }

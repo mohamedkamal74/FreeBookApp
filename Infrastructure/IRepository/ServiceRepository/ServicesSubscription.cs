@@ -126,21 +126,21 @@ namespace Infrastructure.IRepository.ServiceRepository
             }
         }
 
-        public async Task<Result<SubscriptionDto>> RenewAsync(Guid subscriberId, string createdById, int periodDays, decimal amount, string currency = "USD", string provider = "Manual")
+        public Task<Result<SubscriptionDto>> RenewAsync(Guid subscriberId, string createdById, int periodDays, decimal amount, string currency = "USD", string provider = "Manual")
         {
             if (subscriberId == Guid.Empty)
-                return Result.Failure<SubscriptionDto>(ErrorCodes.InvalidSubscriber, "Subscriber is required");
+                return Task.FromResult(Result.Failure<SubscriptionDto>(ErrorCodes.InvalidSubscriber, "Subscriber is required"));
 
             if (periodDays <= 0)
-                return Result.Failure<SubscriptionDto>(ErrorCodes.InvalidPeriod, "Renewal period must be positive");
+                return Task.FromResult(Result.Failure<SubscriptionDto>(ErrorCodes.InvalidPeriod, "Renewal period must be positive"));
 
             if (amount < 0)
-                return Result.Failure<SubscriptionDto>(ErrorCodes.InvalidAmount, "Amount cannot be negative");
+                return Task.FromResult(Result.Failure<SubscriptionDto>(ErrorCodes.InvalidAmount, "Amount cannot be negative"));
 
             if (string.IsNullOrWhiteSpace(createdById))
-                return Result.Failure<SubscriptionDto>(ErrorCodes.InvalidCreatedBy, "CreatedById is required");
+                return Task.FromResult(Result.Failure<SubscriptionDto>(ErrorCodes.InvalidCreatedBy, "CreatedById is required"));
 
-            try
+            return TransactionalOperation.RunAsync(_context, _logger, async tx =>
             {
                 var subscriber = await _context.Subscribers
                     .FirstOrDefaultAsync(s => s.Id == subscriberId);
@@ -190,17 +190,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     subscriberId, newSubscription.Id, paymentIntent.Id);
 
                 return Result.Success(newSubscription.Adapt<SubscriptionDto>());
-            }
-            catch (DbUpdateConcurrencyException ex)
-            {
-                _logger.LogWarning(ex, "Concurrent renewal rejected for subscriber {SubscriberId}", subscriberId);
-                return Result.Failure<SubscriptionDto>(ErrorCodes.StaleRequest, "Subscription was renewed by another request");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error renewing subscription for subscriber {SubscriberId}", subscriberId);
-                return Result.Failure<SubscriptionDto>(ErrorCodes.RenewalError, "Failed to renew subscription", ex.Message);
-            }
+            }, "RenewSubscription");
         }
 
         public override async Task<Result<SubscriptionDto?>> FindByAsync(string name)

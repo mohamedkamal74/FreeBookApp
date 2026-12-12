@@ -8,16 +8,14 @@ using Infrastructure.Data;
 using Infrastructure.ViewModel;
 using Mapster;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 
 namespace Infrastructure.IRepository.ServiceRepository
 {
     /// <summary>
     /// Write side of <see cref="ServicesRentalRequest"/>: save/delete plus the member
-    /// request lifecycle (create, approve, reject, cancel). Approval runs in one
-    /// transaction because it creates a rental and marks copies unavailable. Logs
-    /// under the facade's category so diagnostics stay unchanged.
+    /// request lifecycle (create, approve, reject, cancel). Uses
+    /// <see cref="TransactionalOperation.RunAsync"/> for consistent error handling.
     /// </summary>
     internal sealed class RentalRequestWriteOperations
     {
@@ -30,9 +28,8 @@ namespace Infrastructure.IRepository.ServiceRepository
             _logger = logger;
         }
 
-        public async Task<Result<bool>> SaveAsync(RentalRequestCommand command, Guid? id = null)
-        {
-            try
+        public Task<Result<bool>> SaveAsync(RentalRequestCommand command, Guid? id = null)
+            => TransactionalOperation.RunAsync(_context, _logger, async tx =>
             {
                 if (!await _context.Subscribers.AnyAsync(x => x.Id == command.SubscriberId))
                     return Result.Failure<bool>(ErrorCodes.SubscriberNotFound, "Subscriber not found");
@@ -50,7 +47,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                         SubscriberId = command.SubscriberId,
                         BookId = command.BookId,
                         BookCopyId = command.BookCopyId,
-                        Status = CrudMapping.ToEntity(command.Status),
+                        Status = command.Status.Adapt<RentalRequestStatus>(),
                         CreatedOn = DateTime.UtcNow,
                         ReviewedOn = command.ReviewedOn,
                         ReviewedById = command.ReviewedById,
@@ -67,7 +64,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     request.SubscriberId = command.SubscriberId;
                     request.BookId = command.BookId;
                     request.BookCopyId = command.BookCopyId;
-                    request.Status = CrudMapping.ToEntity(command.Status);
+                    request.Status = command.Status.Adapt<RentalRequestStatus>();
                     request.ReviewedOn = command.ReviewedOn;
                     request.ReviewedById = command.ReviewedById;
                     request.RejectionReason = command.RejectionReason;
@@ -75,25 +72,10 @@ namespace Infrastructure.IRepository.ServiceRepository
 
                 await _context.SaveChangesAsync();
                 return Result.Success(true);
-            }
-            catch (DbUpdateConcurrencyException ex)
-            {
-                return Result.Failure<bool>(RentalWriteErrors.Concurrency(ex, ErrorCodes.StaleRequest, ErrorCodes.StaleRequest));
-            }
-            catch (Exception ex) when (RentalWriteErrors.IsUniqueViolation(ex))
-            {
-                return Result.Failure<bool>(RentalWriteErrors.UniqueConflict(ex, ErrorCodes.DuplicatePending));
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error saving rental request {Id}", id);
-                return Result.Failure<bool>(RentalWriteErrors.Fallback(ex, ErrorCodes.SaveError, "Failed to save rental request"));
-            }
-        }
+            }, "SaveRentalRequest");
 
-        public async Task<Result<bool>> DeleteAsync(Guid id)
-        {
-            try
+        public Task<Result<bool>> DeleteAsync(Guid id)
+            => TransactionalOperation.RunAsync(_context, _logger, async tx =>
             {
                 var request = await _context.RentalRequests.FirstOrDefaultAsync(x => x.Id == id);
                 if (request is null)
@@ -102,25 +84,15 @@ namespace Infrastructure.IRepository.ServiceRepository
                 _context.RentalRequests.Remove(request);
                 await _context.SaveChangesAsync();
                 return Result.Success(true);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error deleting rental request {Id}", id);
-                return Result.Failure<bool>(ErrorCodes.DeleteError, "Failed to delete rental request", ex.Message);
-            }
-        }
+            }, "DeleteRentalRequest");
 
-        public async Task<Result<Guid>> CreateForUserAsync(string applicationUserId, Guid bookId, Guid? bookCopyId = null)
+        public Task<Result<Guid>> CreateForUserAsync(string applicationUserId, Guid bookId, Guid? bookCopyId = null)
         {
             if (string.IsNullOrWhiteSpace(applicationUserId))
-                return Result.Failure<Guid>(ErrorCodes.UserRequired, "A linked user is required");
+                return Task.FromResult(Result.Failure<Guid>(ErrorCodes.UserRequired, "A linked user is required"));
 
-            IDbContextTransaction? transaction = null;
-            try
+            return TransactionalOperation.RunAsync(_context, _logger, async tx =>
             {
-                if (_context.Database.IsRelational())
-                    transaction = await _context.Database.BeginTransactionAsync();
-
                 var subscriber = await _context.Subscribers
                     .Include(x => x.Subscriptions)
                     .FirstOrDefaultAsync(x => x.ApplicationUserId == applicationUserId);
@@ -144,8 +116,6 @@ namespace Infrastructure.IRepository.ServiceRepository
                         return Result.Failure<Guid>(ErrorCodes.CopyUnavailable, "Requested copy is not available");
                 }
 
-                // The book-level flag can drift from the copies: a book may still be
-                // flagged as rentable while every copy is out on loan.
                 var hasAvailableCopy = await _context.BookCopies
                     .AnyAsync(x => x.BookId == bookId && x.IsAvailableForRental);
                 if (!hasAvailableCopy)
@@ -167,49 +137,20 @@ namespace Infrastructure.IRepository.ServiceRepository
                 };
                 _context.RentalRequests.Add(request);
                 await _context.SaveChangesAsync();
-                if (transaction is not null)
-                    await transaction.CommitAsync();
                 return Result.Success(request.Id);
-            }
-            catch (DbUpdateConcurrencyException ex)
-            {
-                await RollbackAsync(transaction);
-                return Result.Failure<Guid>(RentalWriteErrors.Concurrency(ex, ErrorCodes.StaleRequest, ErrorCodes.StaleRequest));
-            }
-            catch (Exception ex) when (RentalWriteErrors.IsUniqueViolation(ex))
-            {
-                await RollbackAsync(transaction);
-                return Result.Failure<Guid>(RentalWriteErrors.UniqueConflict(ex, ErrorCodes.DuplicatePending));
-            }
-            catch (Exception ex)
-            {
-                await RollbackAsync(transaction);
-                _logger.LogError(ex, "Error creating rental request for user {UserId}", applicationUserId);
-                return Result.Failure<Guid>(RentalWriteErrors.Fallback(ex, ErrorCodes.CreateError, "Failed to create rental request"));
-            }
-            finally
-            {
-                if (transaction is not null)
-                    await transaction.DisposeAsync();
-            }
+            }, "CreateRentalRequestForUser");
         }
 
-        public async Task<Result<Guid?>> ApproveAsync(
+        public Task<Result<Guid?>> ApproveAsync(
             Guid requestId,
             IReadOnlyCollection<Guid> selectedCopyIds,
             string? reviewedById)
         {
             if (requestId == Guid.Empty)
-                return Result.Failure<Guid?>(ErrorCodes.InvalidRequest, "Invalid rental request");
+                return Task.FromResult(Result.Failure<Guid?>(ErrorCodes.InvalidRequest, "Invalid rental request"));
 
-            IDbContextTransaction? transaction = null;
-            try
+            return TransactionalOperation.RunAsync(_context, _logger, async tx =>
             {
-                if (_context.Database.IsRelational())
-                    transaction = await _context.Database.BeginTransactionAsync();
-
-                // Request, subscriber, book and copies are all loaded and validated
-                // inside the transaction. Rowversions make a stale read fail at save.
                 var request = await QueryWithDetails().FirstOrDefaultAsync(x => x.Id == requestId);
                 if (request is null)
                     return Result.Failure<Guid?>(ErrorCodes.NotFound, $"Rental request with id {requestId} not found");
@@ -232,9 +173,6 @@ namespace Infrastructure.IRepository.ServiceRepository
                 if (copies.Any(x => x.BookId != request.BookId))
                     return Result.Failure<Guid?>(ErrorCodes.CopyBookMismatch, "Selected copy does not belong to the requested book");
 
-                // The per-copy limit is cumulative across the subscriber's open
-                // rentals, otherwise approving several requests could stack far
-                // more copies than the member is allowed to hold at once.
                 var activeCopyCount = await _context.RentalCopies
                     .CountAsync(x => x.ReturnDate == null &&
                         x.Rental != null &&
@@ -259,41 +197,13 @@ namespace Infrastructure.IRepository.ServiceRepository
                 request.RejectionReason = null;
 
                 await _context.SaveChangesAsync();
-                if (transaction is not null)
-                    await transaction.CommitAsync();
                 return Result.Success<Guid?>(rental.Id);
-            }
-            catch (DbUpdateConcurrencyException ex)
-            {
-                await RollbackAsync(transaction);
-                return Result.Failure<Guid?>(RentalWriteErrors.Concurrency(ex, ErrorCodes.StaleRequest, ErrorCodes.CopyChanged));
-            }
-            catch (Exception ex) when (RentalWriteErrors.IsUniqueViolation(ex))
-            {
-                await RollbackAsync(transaction);
-                return Result.Failure<Guid?>(RentalWriteErrors.UniqueConflict(ex, ErrorCodes.CopyChanged));
-            }
-            catch (Exception ex)
-            {
-                await RollbackAsync(transaction);
-                _logger.LogError(ex, "Error approving rental request {Id}", requestId);
-                return Result.Failure<Guid?>(RentalWriteErrors.Fallback(ex, ErrorCodes.ApproveError, "Failed to approve rental request"));
-            }
-            finally
-            {
-                if (transaction is not null)
-                    await transaction.DisposeAsync();
-            }
+            }, "ApproveRentalRequest");
         }
 
-        public async Task<Result<bool>> RejectAsync(Guid requestId, string? reviewedById, string? reason = null)
-        {
-            IDbContextTransaction? transaction = null;
-            try
+        public Task<Result<bool>> RejectAsync(Guid requestId, string? reviewedById, string? reason = null)
+            => TransactionalOperation.RunAsync(_context, _logger, async tx =>
             {
-                if (_context.Database.IsRelational())
-                    transaction = await _context.Database.BeginTransactionAsync();
-
                 var request = await _context.RentalRequests.FirstOrDefaultAsync(x => x.Id == requestId);
                 if (request is null)
                     return Result.Failure<bool>(ErrorCodes.NotFound, $"Rental request with id {requestId} not found");
@@ -305,39 +215,16 @@ namespace Infrastructure.IRepository.ServiceRepository
                 request.ReviewedById = reviewedById;
                 request.RejectionReason = reason;
                 await _context.SaveChangesAsync();
-                if (transaction is not null)
-                    await transaction.CommitAsync();
                 return Result.Success(true);
-            }
-            catch (DbUpdateConcurrencyException ex)
-            {
-                await RollbackAsync(transaction);
-                return Result.Failure<bool>(RentalWriteErrors.Concurrency(ex, ErrorCodes.StaleRequest, ErrorCodes.StaleRequest));
-            }
-            catch (Exception ex)
-            {
-                await RollbackAsync(transaction);
-                _logger.LogError(ex, "Error rejecting rental request {Id}", requestId);
-                return Result.Failure<bool>(RentalWriteErrors.Fallback(ex, ErrorCodes.RejectError, "Failed to reject rental request"));
-            }
-            finally
-            {
-                if (transaction is not null)
-                    await transaction.DisposeAsync();
-            }
-        }
+            }, "RejectRentalRequest");
 
-        public async Task<Result<bool>> CancelAsync(Guid requestId, string applicationUserId)
+        public Task<Result<bool>> CancelAsync(Guid requestId, string applicationUserId)
         {
             if (string.IsNullOrWhiteSpace(applicationUserId))
-                return Result.Failure<bool>(ErrorCodes.UserRequired, "A linked user is required");
+                return Task.FromResult(Result.Failure<bool>(ErrorCodes.UserRequired, "A linked user is required"));
 
-            IDbContextTransaction? transaction = null;
-            try
+            return TransactionalOperation.RunAsync(_context, _logger, async tx =>
             {
-                if (_context.Database.IsRelational())
-                    transaction = await _context.Database.BeginTransactionAsync();
-
                 var request = await _context.RentalRequests
                     .Include(x => x.Subscriber)
                     .FirstOrDefaultAsync(x => x.Id == requestId);
@@ -351,26 +238,8 @@ namespace Infrastructure.IRepository.ServiceRepository
                 request.Status = RentalRequestStatus.Cancelled;
                 request.ReviewedOn = DateTime.UtcNow;
                 await _context.SaveChangesAsync();
-                if (transaction is not null)
-                    await transaction.CommitAsync();
                 return Result.Success(true);
-            }
-            catch (DbUpdateConcurrencyException ex)
-            {
-                await RollbackAsync(transaction);
-                return Result.Failure<bool>(RentalWriteErrors.Concurrency(ex, ErrorCodes.StaleRequest, ErrorCodes.StaleRequest));
-            }
-            catch (Exception ex)
-            {
-                await RollbackAsync(transaction);
-                _logger.LogError(ex, "Error cancelling rental request {Id}", requestId);
-                return Result.Failure<bool>(RentalWriteErrors.Fallback(ex, ErrorCodes.CancelError, "Failed to cancel rental request"));
-            }
-            finally
-            {
-                if (transaction is not null)
-                    await transaction.DisposeAsync();
-            }
+            }, "CancelRentalRequest");
         }
 
         private IQueryable<RentalRequest> QueryWithDetails() => _context.RentalRequests
@@ -378,20 +247,5 @@ namespace Infrastructure.IRepository.ServiceRepository
                 .ThenInclude(s => s!.Subscriptions)
             .Include(x => x.Book)
             .Include(x => x.BookCopy);
-
-        private static async Task RollbackAsync(IDbContextTransaction? transaction)
-        {
-            if (transaction is null)
-                return;
-
-            try
-            {
-                await transaction.RollbackAsync();
-            }
-            catch
-            {
-                // The original persistence error is the useful one for callers.
-            }
-        }
     }
 }
