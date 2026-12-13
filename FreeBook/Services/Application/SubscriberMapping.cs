@@ -24,6 +24,7 @@ namespace FreeBook.Services.Application
             GovernorateId = input.GovernorateId,
             Address = input.Address,
             IsBlackListed = input.IsBlackListed,
+            PreferredCulture = string.IsNullOrWhiteSpace(input.PreferredCulture) ? null : input.PreferredCulture,
             ApplicationUserId = string.IsNullOrWhiteSpace(input.ApplicationUserId)
                 ? null
                 : input.ApplicationUserId
@@ -44,6 +45,7 @@ namespace FreeBook.Services.Application
             GovernorateId = subscriber.GovernorateId,
             Address = subscriber.Address,
             IsBlackListed = subscriber.IsBlackListed,
+            PreferredCulture = string.IsNullOrWhiteSpace(subscriber.PreferredCulture) ? null : subscriber.PreferredCulture,
             ApplicationUserId = subscriber.ApplicationUserId
         };
 

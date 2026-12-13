@@ -1347,4 +1347,177 @@ Bookify Library</value>
   <data name="msgRoleNotFound" xml:space="preserve">
     <value>The selected role does not exist.</value>
   </data>
-</root>
+  <data name="msgEmailFooter" xml:space="preserve">
+    <value>This is an automated message from Bookify Library. Please do not reply directly.</value>
+  </data>
+  <data name="msgWelcomeEmailSubject" xml:space="preserve">
+    <value>Welcome to Bookify</value>
+  </data>
+  <data name="msgWelcomeEmailBody" xml:space="preserve">
+    <value>Dear {0},<br/><br/>Your Bookify account has been created. You can now sign in, browse the catalogue, request books and follow your subscription.<br/><br/><a href="{1}">Sign in</a><br/><br/>Thank you,<br/>Bookify Library</value>
+  </data>
+  <data name="msgWelcomeEmailText" xml:space="preserve">
+    <value>Dear {0},
+
+Your Bookify account has been created.
+Sign in: {1}
+
+Thank you,
+Bookify Library</value>
+  </data>
+  <data name="msgRentalCreatedEmailSubject" xml:space="preserve">
+    <value>Rental recorded: {0}</value>
+  </data>
+  <data name="msgRentalCreatedEmailBody" xml:space="preserve">
+    <value>Dear {0},<br/><br/>The book <strong>{1}</strong> (copy {2}) has been rented to you. The due date is <strong>{3:yyyy-MM-dd}</strong>.<br/><br/><a href="{4}">View your rentals</a><br/><br/>Thank you,<br/>Bookify Library</value>
+  </data>
+  <data name="msgRentalCreatedEmailText" xml:space="preserve">
+    <value>Dear {0},
+
+The book {1} (copy {2}) has been rented to you.
+Due date: {3:yyyy-MM-dd}
+View your rentals: {4}
+
+Thank you,
+Bookify Library</value>
+  </data>
+  <data name="msgRentalApprovedEmailSubject" xml:space="preserve">
+    <value>Rental request approved: {0}</value>
+  </data>
+  <data name="msgRentalApprovedEmailBody" xml:space="preserve">
+    <value>Dear {0},<br/><br/>Your request for <strong>{1}</strong> (copy {2}) has been approved. The due date is <strong>{3:yyyy-MM-dd}</strong>.<br/><br/><a href="{4}">View your rentals</a><br/><br/>Thank you,<br/>Bookify Library</value>
+  </data>
+  <data name="msgRentalApprovedEmailText" xml:space="preserve">
+    <value>Dear {0},
+
+Your request for {1} (copy {2}) has been approved.
+Due date: {3:yyyy-MM-dd}
+View your rentals: {4}
+
+Thank you,
+Bookify Library</value>
+  </data>
+  <data name="msgRentalRejectedEmailSubject" xml:space="preserve">
+    <value>Rental request rejected: {0}</value>
+  </data>
+  <data name="msgRentalRejectedEmailBody" xml:space="preserve">
+    <value>Dear {0},<br/><br/>We are sorry to inform you that your request for <strong>{1}</strong> has been rejected.<br/><br/>Reason: {2}<br/><br/><a href="{3}">View your requests</a><br/><br/>Thank you,<br/>Bookify Library</value>
+  </data>
+  <data name="msgRentalRejectedEmailText" xml:space="preserve">
+    <value>Dear {0},
+
+Your request for {1} has been rejected.
+Reason: {2}
+View your requests: {3}
+
+Thank you,
+Bookify Library</value>
+  </data>
+  <data name="msgRentalCancelledEmailSubject" xml:space="preserve">
+    <value>Rental request cancelled: {0}</value>
+  </data>
+  <data name="msgRentalCancelledEmailBody" xml:space="preserve">
+    <value>Dear {0},<br/><br/>Your request for <strong>{1}</strong> has been cancelled as requested. You can request the book again at any time.<br/><br/><a href="{2}">View your requests</a><br/><br/>Thank you,<br/>Bookify Library</value>
+  </data>
+  <data name="msgRentalCancelledEmailText" xml:space="preserve">
+    <value>Dear {0},
+
+Your request for {1} has been cancelled as requested.
+View your requests: {2}
+
+Thank you,
+Bookify Library</value>
+  </data>
+  <data name="msgRentalReturnedEmailSubject" xml:space="preserve">
+    <value>Book returned: {0}</value>
+  </data>
+  <data name="msgRentalReturnedEmailBody" xml:space="preserve">
+    <value>Dear {0},<br/><br/>The book <strong>{1}</strong> was returned on <strong>{2:yyyy-MM-dd}</strong>. Thank you for returning it.<br/><br/>Fine due: <strong>{3:0.00} {4}</strong><br/><br/><a href="{5}">View your rentals</a><br/><br/>Thank you,<br/>Bookify Library</value>
+  </data>
+  <data name="msgRentalReturnedEmailText" xml:space="preserve">
+    <value>Dear {0},
+
+The book {1} was returned on {2:yyyy-MM-dd}.
+Fine due: {3:0.00} {4}
+View your rentals: {5}
+
+Thank you,
+Bookify Library</value>
+  </data>
+  <data name="msgRentalExtendedEmailSubject" xml:space="preserve">
+    <value>Rental extended: {0}</value>
+  </data>
+  <data name="msgRentalExtendedEmailBody" xml:space="preserve">
+    <value>Dear {0},<br/><br/>Your rental of <strong>{1}</strong> has been extended until <strong>{2:yyyy-MM-dd}</strong>.<br/><br/><a href="{3}">View your rentals</a><br/><br/>Thank you,<br/>Bookify Library</value>
+  </data>
+  <data name="msgRentalExtendedEmailText" xml:space="preserve">
+    <value>Dear {0},
+
+Your rental of {1} has been extended until {2:yyyy-MM-dd}.
+View your rentals: {3}
+
+Thank you,
+Bookify Library</value>
+  </data>
+  <data name="msgFineEmailSubject" xml:space="preserve">
+    <value>Fine for an overdue book: {0}</value>
+  </data>
+  <data name="msgFineEmailBody" xml:space="preserve">
+    <value>Dear {0},<br/><br/>A fine has been applied to <strong>{1}</strong> because it is <strong>{2} day(s)</strong> overdue.<br/><br/>Fine amount: <strong>{3:0.00} {4}</strong><br/><br/><a href="{5}">View your rentals</a><br/><br/>Thank you,<br/>Bookify Library</value>
+  </data>
+  <data name="msgFineEmailText" xml:space="preserve">
+    <value>Dear {0},
+
+A fine has been applied to {1} because it is {2} day(s) overdue.
+Fine amount: {3:0.00} {4}
+View your rentals: {5}
+
+Thank you,
+Bookify Library</value>
+  </data>
+  <data name="msgOverdueEmailText" xml:space="preserve">
+    <value>Dear {0},
+
+The book {1} (copy #{2}) was due on {3:yyyy-MM-dd} and is now {4} day(s) overdue.
+Please return it as soon as possible to avoid additional fines.
+View your rentals: {5}
+
+Thank you,
+Bookify Library</value>
+  </data>
+  <data name="msgMemberNotificationWelcome" xml:space="preserve">
+    <value>Welcome to Bookify</value>
+  </data>
+  <data name="msgMemberNotificationRentalCreated" xml:space="preserve">
+    <value>A rental has been recorded</value>
+  </data>
+  <data name="msgMemberNotificationRentalApproved" xml:space="preserve">
+    <value>Your rental request was approved</value>
+  </data>
+  <data name="msgMemberNotificationRentalRejected" xml:space="preserve">
+    <value>Your rental request was rejected</value>
+  </data>
+  <data name="msgMemberNotificationRentalCancelled" xml:space="preserve">
+    <value>Your rental request was cancelled</value>
+  </data>
+  <data name="msgMemberNotificationRentalReturned" xml:space="preserve">
+    <value>The returned book was received</value>
+  </data>
+  <data name="msgMemberNotificationRentalExtended" xml:space="preserve">
+    <value>Your rental was extended</value>
+  </data>
+  <data name="msgMemberNotificationSubscriptionRenewed" xml:space="preserve">
+    <value>Your subscription was renewed</value>
+  </data>
+  <data name="msgMemberNotificationSubscriptionExpiring" xml:space="preserve">
+    <value>Your subscription expires in {0} day(s)</value>
+  </data>
+  <data name="msgMemberNotificationRentalOverdue" xml:space="preserve">
+    <value>The book {0} is {1} day(s) overdue</value>
+  </data>
+  <data name="msgMemberNotificationFineApplied" xml:space="preserve">
+    <value>A fine of {0} {1} was applied to {2}</value>
+  </data>
+  <data name="lbNotificationsDesc" xml:space="preserve">
+    <value>Follow everything about your rentals, subscription and fines here.</value>
+  </data></root>

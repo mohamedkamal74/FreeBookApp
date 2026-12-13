@@ -3,12 +3,17 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Domin.Entity;
 using FreeBook.Resources;
+using FreeBook.Services;
 using FreeBook.Services.Application;
 using Infrastructure.Common;
+using Infrastructure.Common.Configuration;
 using Infrastructure.Common.Interfaces;
 using Infrastructure.IRepository;
 using Infrastructure.ViewModel;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Moq;
 
 namespace FreeBook.Tests;
@@ -150,7 +155,8 @@ public class RentalAdminServiceTests
     public async Task CreateAsync_WhenEverythingIsValid_SavesTheCommandAndReportsSuccess()
     {
         var (service, rentals, _, subscribers, copies, flash) = Create();
-        var copy = new BookCopyDto { Id = Guid.NewGuid(), IsAvailableForRental = true };
+        var copy = new BookCopyDto { Id = Guid.NewGuid(), IsAvailableForRental = true, Book = new BookDto { Name = "Test Book" }, EditionNumber = 1, SerialNumber = 1 };
+        var returnedRentalId = Guid.NewGuid();
         RentalCommand? saved = null;
         subscribers.Setup(x => x.FindByIdAsync(It.IsAny<Guid>()))
             .ReturnsAsync(Result.Success<SubscriberDto?>(ActiveSubscriber()));
@@ -158,7 +164,18 @@ public class RentalAdminServiceTests
             .ReturnsAsync(Result.Success(new List<BookCopyDto> { copy }));
         rentals.Setup(x => x.CreateForAdminAsync(It.IsAny<RentalCommand>()))
             .Callback<RentalCommand>(command => saved = command)
-            .ReturnsAsync(Result.Success(Guid.NewGuid()));
+            .ReturnsAsync(Result.Success(returnedRentalId));
+        // NotifyRentalAsync reloads the rental
+        rentals.Setup(x => x.FindByIdAsync(returnedRentalId))
+            .ReturnsAsync(Result.Success<RentalDto?>(new RentalDto
+            {
+                Id = returnedRentalId,
+                SubscriberId = ActiveSubscriber().Id,
+                RentalCopies = new List<RentalCopyDto>
+                {
+                    new() { BookCopyId = copy.Id, EndDate = DateTime.UtcNow.AddDays(7), BookCopy = copy }
+                }
+            }));
 
         await service.CreateAsync(new RentalViewModel
         {
@@ -187,9 +204,10 @@ public class RentalAdminServiceTests
     [Fact]
     public async Task ExtendAsync_SendsTheEndOfTheSelectedDayInUtc()
     {
-        var (service, rentals, _, _, _, flash) = Create();
+        var (service, rentals, _, subscribers, _, flash) = Create();
         var rentalId = Guid.NewGuid();
         var copyId = Guid.NewGuid();
+        var subscriberId = Guid.NewGuid();
         DateTime? captured = null;
         rentals.Setup(x => x.ExtendCopyAsync(
                 rentalId,
@@ -198,6 +216,19 @@ public class RentalAdminServiceTests
                 It.IsAny<string?>()))
             .Callback<Guid, Guid, DateTime?, string?>((_, _, end, _) => captured = end)
             .ReturnsAsync(Result.Success(true));
+        // NotifyExtendedAsync reloads the rental
+        rentals.Setup(x => x.FindByIdAsync(rentalId))
+            .ReturnsAsync(Result.Success<RentalDto?>(new RentalDto
+            {
+                Id = rentalId,
+                SubscriberId = subscriberId,
+                RentalCopies = new List<RentalCopyDto>
+                {
+                    new() { BookCopyId = copyId, EndDate = new DateTime(2026, 3, 4, 23, 59, 59, DateTimeKind.Utc), BookCopy = new BookCopyDto { Book = new BookDto { Name = "Test Book" } } }
+                }
+            }));
+        subscribers.Setup(x => x.FindByIdAsync(subscriberId))
+            .ReturnsAsync(Result.Success<SubscriberDto?>(new SubscriberDto { Id = subscriberId, FirstName = "Test", LastName = "User", Email = "test@test.com" }));
 
         await service.ExtendAsync(rentalId, copyId, new DateTime(2026, 3, 4));
 
@@ -300,12 +331,15 @@ public class RentalAdminServiceTests
         var presenter = new FlashPresenter(flash.Object, localizer);
         var messages = new RentalErrorMessageLocalizer(localizer);
 
+        var memberNotifications = new Mock<IMemberNotificationService>();
+
         return (
             new RentalAdminService(
                 rentals.Object,
                 requests.Object,
                 subscribers.Object,
                 copies.Object,
+                memberNotifications.Object,
                 presenter,
                 messages),
             rentals,

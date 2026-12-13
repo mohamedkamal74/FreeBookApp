@@ -67,6 +67,9 @@ namespace Infrastructure.ViewModel
         /// <summary>Optional Identity account link; must be a user in the User role.</summary>
         public string? ApplicationUserId { get; set; }
 
+        /// <summary>Preferred e-mail language; empty falls back to the request culture on create.</summary>
+        public string? PreferredCulture { get; set; }
+
         public DateTime DateOfBirth { get; set; } = DateTime.Now.AddYears(-18);
     }
 }

@@ -63,13 +63,6 @@ namespace Infrastructure.Services
             }
         }
 
-        public async Task SendTemplateAsync(string to, string templateName, object model, string culture = "ar")
-        {
-            // This method is kept for interface compatibility but templating should be done by caller
-            _logger.LogWarning("SendTemplateAsync called but templating should be done by caller. Template: {TemplateName}", templateName);
-            throw new NotSupportedException("Templating should be done by the caller. Use SendAsync with pre-rendered content.");
-        }
-
         public async Task SendBulkAsync(IEnumerable<string> recipients, string subject, string htmlBody)
         {
             foreach (var recipient in recipients)

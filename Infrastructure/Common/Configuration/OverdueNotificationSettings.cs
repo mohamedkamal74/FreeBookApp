@@ -20,11 +20,5 @@ namespace Infrastructure.Common.Configuration
         /// Default: every 30 minutes.
         /// </summary>
         public string CronExpression { get; set; } = "*/30 * * * *";
-
-        /// <summary>
-        /// Base URL for generating return links in emails.
-        /// If not set, uses the current request's base URL.
-        /// </summary>
-        public string? BaseUrl { get; set; }
     }
 }

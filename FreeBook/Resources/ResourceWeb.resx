@@ -1345,7 +1345,7 @@
     <value>تذكير بإرجاع كتاب متأخر - {0}</value>
   </data>
   <data name="msgOverdueBody" xml:space="preserve">
-    <value>عزيزي {0،<br/><br/>هذا تذكير بأن الكتاب <strong>{1}</strong> (النسخة رقم {2}) كان مستحق الإرجاع في <strong>{3:yyyy-MM-dd}</strong> وأصبح متأخراً <strong>{4} يوم</strong>.<br/><br/>يرجى إرجاع الكتاب في أقرب وقت لتجنب غرامات إضافية.<br/><br/><a href="{5}">عرض إعاراتك</a><br/><br/>شكراً،<br/>مكتبة Bookify</value>
+    <value>عزيزي {0}<br/><br/>هذا تذكير بأن الكتاب <strong>{1}</strong> (النسخة رقم {2}) كان مستحق الإرجاع في <strong>{3:yyyy-MM-dd}</strong> وأصبح متأخراً <strong>{4} يوم</strong>.<br/><br/>يرجى إرجاع الكتاب في أقرب وقت لتجنب غرامات إضافية.<br/><br/><a href="{5}">عرض إعاراتك</a><br/><br/>شكراً،<br/>مكتبة Bookify</value>
   </data>
   <data name="msgOverdueDays" xml:space="preserve">
     <value>{0} يوم متأخر</value>
@@ -1452,4 +1452,177 @@
   <data name="msgRoleNotFound" xml:space="preserve">
     <value>الدور المحدد غير موجود.</value>
   </data>
-</root>
+  <data name="msgEmailFooter" xml:space="preserve">
+    <value>هذه رسالة آلية من مكتبة Bookify. يُرجى عدم الرد عليها مباشرة.</value>
+  </data>
+  <data name="msgWelcomeEmailSubject" xml:space="preserve">
+    <value>مرحباً بك في Bookify</value>
+  </data>
+  <data name="msgWelcomeEmailBody" xml:space="preserve">
+    <value>عزيزي {0}،<br/><br/>تم إنشاء حسابك في مكتبة Bookify بنجاح. يمكنك الآن تسجيل الدخول واستعراض الكتب وطلب الإعارة ومتابعة اشتراكك.<br/><br/><a href="{1}">تسجيل الدخول</a><br/><br/>شكراً،<br/>مكتبة Bookify</value>
+  </data>
+  <data name="msgWelcomeEmailText" xml:space="preserve">
+    <value>عزيزي {0}،
+
+تم إنشاء حسابك في مكتبة Bookify بنجاح.
+تسجيل الدخول: {1}
+
+شكراً،
+مكتبة Bookify</value>
+  </data>
+  <data name="msgRentalCreatedEmailSubject" xml:space="preserve">
+    <value>تم تسجيل إعارة كتاب: {0}</value>
+  </data>
+  <data name="msgRentalCreatedEmailBody" xml:space="preserve">
+    <value>عزيزي {0}،<br/><br/>تم تسجيل إعارة الكتاب <strong>{1}</strong> (النسخة {2}) لك، وتاريخ الإرجاع المقرر هو <strong>{3:yyyy-MM-dd}</strong>.<br/><br/><a href="{4}">عرض إعاراتك</a><br/><br/>شكراً،<br/>مكتبة Bookify</value>
+  </data>
+  <data name="msgRentalCreatedEmailText" xml:space="preserve">
+    <value>عزيزي {0}،
+
+تم تسجيل إعارة الكتاب {1} (النسخة {2}) لك.
+تاريخ الإرجاع المقرر: {3:yyyy-MM-dd}
+عرض إعاراتك: {4}
+
+شكراً،
+مكتبة Bookify</value>
+  </data>
+  <data name="msgRentalApprovedEmailSubject" xml:space="preserve">
+    <value>تمت الموافقة على طلب إعارة: {0}</value>
+  </data>
+  <data name="msgRentalApprovedEmailBody" xml:space="preserve">
+    <value>عزيزي {0}،<br/><br/>تمت الموافقة على طلب إعارة الكتاب <strong>{1}</strong> (النسخة {2}). تاريخ الإرجاع المقرر هو <strong>{3:yyyy-MM-dd}</strong>.<br/><br/><a href="{4}">عرض إعاراتك</a><br/><br/>شكراً،<br/>مكتبة Bookify</value>
+  </data>
+  <data name="msgRentalApprovedEmailText" xml:space="preserve">
+    <value>عزيزي {0}،
+
+تمت الموافقة على طلب إعارة الكتاب {1} (النسخة {2}).
+تاريخ الإرجاع المقرر: {3:yyyy-MM-dd}
+عرض إعاراتك: {4}
+
+شكراً،
+مكتبة Bookify</value>
+  </data>
+  <data name="msgRentalRejectedEmailSubject" xml:space="preserve">
+    <value>تم رفض طلب إعارة: {0}</value>
+  </data>
+  <data name="msgRentalRejectedEmailBody" xml:space="preserve">
+    <value>عزيزي {0}،<br/><br/>نأسف لإبلاغك بأنه تم رفض طلب إعارة الكتاب <strong>{1}</strong>.<br/><br/>سبب الرفض: {2}<br/><br/><a href="{3}">عرض طلباتك</a><br/><br/>شكراً،<br/>مكتبة Bookify</value>
+  </data>
+  <data name="msgRentalRejectedEmailText" xml:space="preserve">
+    <value>عزيزي {0}،
+
+تم رفض طلب إعارة الكتاب {1}.
+سبب الرفض: {2}
+عرض طلباتك: {3}
+
+شكراً،
+مكتبة Bookify</value>
+  </data>
+  <data name="msgRentalCancelledEmailSubject" xml:space="preserve">
+    <value>تم إلغاء طلب إعارة: {0}</value>
+  </data>
+  <data name="msgRentalCancelledEmailBody" xml:space="preserve">
+    <value>عزيزي {0}،<br/><br/>تم إلغاء طلب إعارة الكتاب <strong>{1}</strong> بناءً على طلبك. يمكنك طلب الكتاب مرة أخرى في أي وقت.<br/><br/><a href="{2}">عرض طلباتك</a><br/><br/>شكراً،<br/>مكتبة Bookify</value>
+  </data>
+  <data name="msgRentalCancelledEmailText" xml:space="preserve">
+    <value>عزيزي {0}،
+
+تم إلغاء طلب إعارة الكتاب {1} بناءً على طلبك.
+عرض طلباتك: {2}
+
+شكراً،
+مكتبة Bookify</value>
+  </data>
+  <data name="msgRentalReturnedEmailSubject" xml:space="preserve">
+    <value>تم استلام الكتاب: {0}</value>
+  </data>
+  <data name="msgRentalReturnedEmailBody" xml:space="preserve">
+    <value>عزيزي {0}،<br/><br/>تم استلام الكتاب <strong>{1}</strong> بتاريخ <strong>{2:yyyy-MM-dd}</strong>. شكراً لك على الإرجاع.<br/><br/>الغرامة المستحقة: <strong>{3:0.00} {4}</strong><br/><br/><a href="{5}">عرض إعاراتك</a><br/><br/>شكراً،<br/>مكتبة Bookify</value>
+  </data>
+  <data name="msgRentalReturnedEmailText" xml:space="preserve">
+    <value>عزيزي {0}،
+
+تم استلام الكتاب {1} بتاريخ {2:yyyy-MM-dd}.
+الغرامة المستحقة: {3:0.00} {4}
+عرض إعاراتك: {5}
+
+شكراً،
+مكتبة Bookify</value>
+  </data>
+  <data name="msgRentalExtendedEmailSubject" xml:space="preserve">
+    <value>تم تمديد إعارة: {0}</value>
+  </data>
+  <data name="msgRentalExtendedEmailBody" xml:space="preserve">
+    <value>عزيزي {0}،<br/><br/>تم تمديد إعارة الكتاب <strong>{1}</strong> حتى <strong>{2:yyyy-MM-dd}</strong>.<br/><br/><a href="{3}">عرض إعاراتك</a><br/><br/>شكراً،<br/>مكتبة Bookify</value>
+  </data>
+  <data name="msgRentalExtendedEmailText" xml:space="preserve">
+    <value>عزيزي {0}،
+
+تم تمديد إعارة الكتاب {1} حتى {2:yyyy-MM-dd}.
+عرض إعاراتك: {3}
+
+شكراً،
+مكتبة Bookify</value>
+  </data>
+  <data name="msgFineEmailSubject" xml:space="preserve">
+    <value>غرامة على كتاب متأخر: {0}</value>
+  </data>
+  <data name="msgFineEmailBody" xml:space="preserve">
+    <value>عزيزي {0}،<br/><br/>تم فرض غرامة على الكتاب <strong>{1}</strong> بسبب تأخير الإرجاع لمدة <strong>{2} يوم</strong>.<br/><br/>قيمة الغرامة: <strong>{3:0.00} {4}</strong><br/><br/><a href="{5}">عرض إعاراتك</a><br/><br/>شكراً،<br/>مكتبة Bookify</value>
+  </data>
+  <data name="msgFineEmailText" xml:space="preserve">
+    <value>عزيزي {0}،
+
+تم فرض غرامة على الكتاب {1} بسبب تأخير الإرجاع لمدة {2} يوم.
+قيمة الغرامة: {3:0.00} {4}
+عرض إعاراتك: {5}
+
+شكراً،
+مكتبة Bookify</value>
+  </data>
+  <data name="msgOverdueEmailText" xml:space="preserve">
+    <value>عزيزي {0}،
+
+الكتاب {1} (النسخة #{2}) كان مستحق الإرجاع في {3:yyyy-MM-dd} وأصبح متأخراً {4} يوم.
+يرجى إرجاع الكتاب في أقرب وقت لتجنب غرامات إضافية.
+عرض إعاراتك: {5}
+
+شكراً،
+مكتبة Bookify</value>
+  </data>
+  <data name="msgMemberNotificationWelcome" xml:space="preserve">
+    <value>مرحباً بك في Bookify</value>
+  </data>
+  <data name="msgMemberNotificationRentalCreated" xml:space="preserve">
+    <value>تم تسجيل إعارة كتاب</value>
+  </data>
+  <data name="msgMemberNotificationRentalApproved" xml:space="preserve">
+    <value>تمت الموافقة على طلب إعارتك</value>
+  </data>
+  <data name="msgMemberNotificationRentalRejected" xml:space="preserve">
+    <value>تم رفض طلب إعارتك</value>
+  </data>
+  <data name="msgMemberNotificationRentalCancelled" xml:space="preserve">
+    <value>تم إلغاء طلب إعارتك</value>
+  </data>
+  <data name="msgMemberNotificationRentalReturned" xml:space="preserve">
+    <value>تم استلام الكتاب المُعاد</value>
+  </data>
+  <data name="msgMemberNotificationRentalExtended" xml:space="preserve">
+    <value>تم تمديد إعارتك</value>
+  </data>
+  <data name="msgMemberNotificationSubscriptionRenewed" xml:space="preserve">
+    <value>تم تجديد اشتراكك</value>
+  </data>
+  <data name="msgMemberNotificationSubscriptionExpiring" xml:space="preserve">
+    <value>ينتهي اشتراكك خلال {0} يوم</value>
+  </data>
+  <data name="msgMemberNotificationRentalOverdue" xml:space="preserve">
+    <value>الكتاب {0} متأخر {1} يوم عن الإرجاع</value>
+  </data>
+  <data name="msgMemberNotificationFineApplied" xml:space="preserve">
+    <value>غرامة بقيمة {0} {1} على الكتاب {2}</value>
+  </data>
+  <data name="lbNotificationsDesc" xml:space="preserve">
+    <value>تابع هنا كل ما يتعلق بإعاراتك واشتراكك والغرامات.</value>
+  </data></root>

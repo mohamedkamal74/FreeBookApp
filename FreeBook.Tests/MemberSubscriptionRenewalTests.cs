@@ -5,7 +5,9 @@ using System.Net;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Domin.Entity;
+using FreeBook.Jobs;
 using Infrastructure.Data;
+using Infrastructure.IRepository;
 using Infrastructure.ViewModel;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -29,6 +31,13 @@ public class MemberSubscriptionRenewalTests : IClassFixture<CustomWebApplication
     public MemberSubscriptionRenewalTests(CustomWebApplicationFactory factory)
     {
         _factory = factory;
+    }
+
+    private async Task ProcessEmailOutboxAsync()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var job = scope.ServiceProvider.GetRequiredService<EmailDispatchJob>();
+        await job.ProcessPendingAsync();
     }
 
     [Fact]
@@ -101,6 +110,9 @@ public class MemberSubscriptionRenewalTests : IClassFixture<CustomWebApplication
         var subscriber = await context.Subscribers.SingleAsync(x => x.Id == seed.SubscriberId);
         Assert.NotNull(subscriber.LastRenewalOn);
 
+        // Process the email outbox so the confirmation email is sent and captured by FakeEmailService
+        await ProcessEmailOutboxAsync();
+
         var sent = _factory.EmailService.Messages
             .Skip(emailsBefore)
             .Single(x => x.To == seed.SubscriberEmail);
@@ -125,6 +137,9 @@ public class MemberSubscriptionRenewalTests : IClassFixture<CustomWebApplication
         var afterRenew = WebUtility.HtmlDecode(
             await client.GetStringAsync("/Member/Subscriptions?culture=ar"));
         Assert.Contains("تم تجديد الاشتراك بنجاح", afterRenew);
+
+        // Process the email outbox so the confirmation email is sent and captured by FakeEmailService
+        await ProcessEmailOutboxAsync();
 
         var sent = _factory.EmailService.Messages
             .Skip(emailsBefore)

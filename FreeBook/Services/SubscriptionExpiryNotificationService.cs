@@ -1,12 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
-using System.Net;
 using System.Threading.Tasks;
-using FreeBook.Resources;
+using FreeBook.Services.Application;
 using Infrastructure.Common.Configuration;
-using Infrastructure.Common.Interfaces;
 using Infrastructure.IRepository;
 using Infrastructure.ViewModel;
 using Microsoft.Extensions.Logging;
@@ -16,8 +13,9 @@ namespace FreeBook.Services
 {
     /// <summary>
     /// Sends subscription expiry reminders at the configured warning stages and keeps
-    /// the admin notification center in sync. Emails are deduplicated independently
-    /// from admin notifications, so refreshing an admin row never resends mail.
+    /// the admin notification center in sync. Each stage produces one member inbox row,
+    /// one queued email (<see cref="MemberNotificationService"/>) and one admin row;
+    /// emails are deduplicated independently so refreshing an admin row never resends mail.
     /// </summary>
     public sealed class SubscriptionExpiryNotificationService
     {
@@ -28,7 +26,7 @@ namespace FreeBook.Services
         private readonly IServiceRepository<SubscriberDto, SubscriberCommand> _subscribers;
         private readonly INotificationRepository _notifications;
         private readonly ISubscriptionExpiryNotificationRepository _expiryNotifications;
-        private readonly IEmailService _emailService;
+        private readonly IMemberNotificationService _memberNotifications;
         private readonly ILogger<SubscriptionExpiryNotificationService> _logger;
         private readonly SubscriptionExpirySettings _settings;
 
@@ -37,7 +35,7 @@ namespace FreeBook.Services
             IServiceRepository<SubscriberDto, SubscriberCommand> subscribers,
             INotificationRepository notifications,
             ISubscriptionExpiryNotificationRepository expiryNotifications,
-            IEmailService emailService,
+            IMemberNotificationService memberNotifications,
             ILogger<SubscriptionExpiryNotificationService> logger,
             IOptions<SubscriptionExpirySettings> settings)
         {
@@ -45,13 +43,13 @@ namespace FreeBook.Services
             _subscribers = subscribers;
             _notifications = notifications;
             _expiryNotifications = expiryNotifications;
-            _emailService = emailService;
+            _memberNotifications = memberNotifications;
             _logger = logger;
             _settings = settings.Value;
         }
 
         /// <summary>
-        /// Runs the expiry reminder pass and returns the number of emails sent.
+        /// Runs the expiry reminder pass and returns the number of emails queued.
         /// </summary>
         public async Task<int> SendExpiryNotificationsAsync()
         {
@@ -63,7 +61,6 @@ namespace FreeBook.Services
 
             var stages = NormalizeStages(_settings.StageDays);
             var maxStage = stages.Max();
-            var culture = NormalizeCulture(_settings.Culture);
 
             var expiringResult = await _subscriptions.GetExpiringSubscriptionsAsync(maxStage);
             if (!expiringResult.IsSuccess)
@@ -137,46 +134,35 @@ namespace FreeBook.Services
                     continue;
                 }
 
-                try
+                await _memberNotifications.SubscriptionExpiringAsync(
+                    subscriber,
+                    subscription,
+                    stage.Value);
+
+                var culture = _memberNotifications.ResolveCulture(subscriber);
+                var record = await _expiryNotifications.RecordAsync(
+                    subscription.Id,
+                    stage.Value,
+                    subscriber.Email,
+                    Channel,
+                    culture);
+
+                if (record.IsSuccess)
                 {
-                    await SendExpiryEmailAsync(
-                        subscriber,
-                        subscription,
-                        stage.Value,
-                        culture);
-
-                    var record = await _expiryNotifications.RecordAsync(
-                        subscription.Id,
-                        stage.Value,
-                        subscriber.Email,
-                        Channel,
-                        culture);
-
-                    if (record.IsSuccess)
-                    {
-                        notified.Add(key);
-                        if (record.Value)
-                            sent++;
-                    }
-                    else
-                    {
-                        _logger.LogWarning(
-                            "Failed to record expiry reminder for subscription {SubscriptionId}: {Error}",
-                            subscription.Id,
-                            record.Error?.Message);
-                    }
+                    notified.Add(key);
+                    if (record.Value)
+                        sent++;
                 }
-                catch (Exception ex)
+                else
                 {
-                    _logger.LogError(
-                        ex,
-                        "Failed to send expiry email to {Email} for subscription {SubscriptionId}",
-                        subscriber.Email,
-                        subscription.Id);
+                    _logger.LogWarning(
+                        "Failed to record expiry reminder for subscription {SubscriptionId}: {Error}",
+                        subscription.Id,
+                        record.Error?.Message);
                 }
             }
 
-            _logger.LogInformation("Subscription expiry notification job completed. Emails sent: {Count}", sent);
+            _logger.LogInformation("Subscription expiry notification job completed. Emails queued: {Count}", sent);
             return sent;
         }
 
@@ -201,43 +187,6 @@ namespace FreeBook.Services
                     subscription.Id,
                     saved.Error?.Message);
             }
-        }
-
-        private async Task SendExpiryEmailAsync(
-            SubscriberDto subscriber,
-            SubscriptionDto subscription,
-            int stageDays,
-            string culture)
-        {
-            var cultureInfo = new CultureInfo(culture);
-            var renewUrl = BuildRenewUrl();
-
-            var subject = string.Format(
-                Localized("msgExpiryEmailSubject", cultureInfo),
-                stageDays);
-            var body = string.Format(
-                Localized("msgExpiryEmailBody", cultureInfo),
-                WebUtility.HtmlEncode(subscriber.FullName),
-                subscription.EndDate,
-                stageDays,
-                WebUtility.HtmlEncode(renewUrl));
-            var textBody = string.Format(
-                Localized("msgExpiryEmailText", cultureInfo),
-                subscriber.FullName,
-                subscription.EndDate,
-                stageDays,
-                renewUrl);
-
-            await _emailService.SendAsync(subscriber.Email, subject, body, textBody);
-        }
-
-        private string BuildRenewUrl()
-        {
-            var baseUrl = string.IsNullOrWhiteSpace(_settings.BaseUrl)
-                ? "http://localhost:5128"
-                : _settings.BaseUrl.TrimEnd('/');
-
-            return $"{baseUrl}/Member/Subscriptions";
         }
 
         private static int[] NormalizeStages(IEnumerable<int>? stages)
@@ -268,15 +217,6 @@ namespace FreeBook.Services
 
             return stage > 0 ? stage : null;
         }
-
-        private static string NormalizeCulture(string? culture)
-        {
-            var language = culture?.Split('-')[0];
-            return string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase) ? "ar" : "en";
-        }
-
-        private static string Localized(string key, CultureInfo culture) =>
-            ResourceWeb.ResourceManager.GetString(key, culture) ?? key;
 
         private static string BuildKey(Guid subscriptionId, int stageDays) =>
             $"{subscriptionId}:{stageDays}";

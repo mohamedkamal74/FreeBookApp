@@ -41,6 +41,9 @@ namespace Infrastructure.IRepository.ServiceRepository
                 GovernorateId = command.GovernorateId,
                 Address = command.Address,
                 IsBlackListed = command.IsBlackListed,
+                PreferredCulture = string.IsNullOrWhiteSpace(command.PreferredCulture)
+                    ? null
+                    : command.PreferredCulture,
                 ApplicationUserId = string.IsNullOrWhiteSpace(command.ApplicationUserId)
                     ? null
                     : command.ApplicationUserId
@@ -63,6 +66,9 @@ namespace Infrastructure.IRepository.ServiceRepository
             entity.GovernorateId = command.GovernorateId;
             entity.Address = command.Address;
             entity.IsBlackListed = command.IsBlackListed;
+            entity.PreferredCulture = string.IsNullOrWhiteSpace(command.PreferredCulture)
+                ? null
+                : command.PreferredCulture;
             entity.ApplicationUserId = string.IsNullOrWhiteSpace(command.ApplicationUserId)
                 ? null
                 : command.ApplicationUserId;
@@ -111,6 +117,25 @@ namespace Infrastructure.IRepository.ServiceRepository
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error finding subscriber by name {Name}", name);
+                return Result.Failure<SubscriberDto?>(ErrorCodes.FindError, "Failed to find subscriber", ex.Message);
+            }
+        }
+
+        public async Task<Result<SubscriberDto?>> FindByEmailAsync(string email)
+        {
+            try
+            {
+                var trimmed = email.Trim();
+                var entity = await DbSet.AsNoTracking()
+                    .Include(s => s.Area)
+                    .Include(s => s.Governorate)
+                    .Include(s => s.Subscriptions)
+                    .FirstOrDefaultAsync(s => s.Email == trimmed);
+                return Result.Success<SubscriberDto?>(entity is null ? null : MapToDto(entity));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error finding subscriber by email {Email}", email);
                 return Result.Failure<SubscriberDto?>(ErrorCodes.FindError, "Failed to find subscriber", ex.Message);
             }
         }

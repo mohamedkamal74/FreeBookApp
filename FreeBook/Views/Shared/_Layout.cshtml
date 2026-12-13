@@ -68,6 +68,7 @@
                     {
                         <li class="main-nav-item"><a asp-controller="Member" asp-action="MyRentals">@Localizer["lbMyRentals"]</a></li>
                         <li class="main-nav-item"><a asp-controller="Member" asp-action="Subscriptions">@Localizer["lbMySubscriptions"]</a></li>
+                        <li class="main-nav-item">@await Component.InvokeAsync("MemberNotificationBadge")</li>
                     }
 
                     @if (!isSignedIn)
@@ -147,6 +148,7 @@
                     {
                         <li><a asp-controller="Member" asp-action="MyRentals">@Localizer["lbMyRentals"]</a></li>
                         <li><a asp-controller="Member" asp-action="Subscriptions">@Localizer["lbMySubscriptions"]</a></li>
+                        <li><a asp-controller="Member" asp-action="Notifications">@Localizer["lbNotifications"]</a></li>
                     }
                     @if (!isSignedIn)
                     {

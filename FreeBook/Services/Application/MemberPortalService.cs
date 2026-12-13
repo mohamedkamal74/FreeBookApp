@@ -27,6 +27,7 @@ namespace FreeBook.Services.Application
         private readonly ISubscriptionRepository _subscriptions;
         private readonly IServiceRepository<SubscriberDto, SubscriberCommand> _subscribers;
         private readonly SubscriptionRenewalService _renewalService;
+        private readonly IMemberNotificationService _notifications;
         private readonly SubscriptionSettings _settings;
 
         public MemberPortalService(
@@ -36,6 +37,7 @@ namespace FreeBook.Services.Application
             ISubscriptionRepository subscriptions,
             IServiceRepository<SubscriberDto, SubscriberCommand> subscribers,
             SubscriptionRenewalService renewalService,
+            IMemberNotificationService notifications,
             IOptions<SubscriptionSettings> settings)
         {
             _publicHomeQueries = publicHomeQueries;
@@ -44,6 +46,7 @@ namespace FreeBook.Services.Application
             _subscriptions = subscriptions;
             _subscribers = subscribers;
             _renewalService = renewalService;
+            _notifications = notifications;
             _settings = settings.Value;
         }
 
@@ -80,7 +83,22 @@ namespace FreeBook.Services.Application
             if (command is null || command.RequestId == Guid.Empty)
                 return Result.Failure(ErrorCodes.InvalidRequest, "Rental request not found");
 
-            return await _rentalRequests.CancelAsync(command.RequestId, userId);
+            var result = await _rentalRequests.CancelAsync(command.RequestId, userId);
+            if (!result.IsSuccess)
+                return result;
+
+            var request = await _rentalRequests.FindByIdAsync(command.RequestId);
+            if (request.IsSuccess && request.Value is not null)
+            {
+                var subscriber = await FindSubscriberAsync(request.Value.SubscriberId);
+                if (subscriber is not null)
+                {
+                    await _notifications.RentalCancelledAsync(
+                        subscriber, command.RequestId, request.Value.BookTitle);
+                }
+            }
+
+            return result;
         }
 
         public async Task<MemberRentalsViewModel> GetRentalsAsync(string userId)
@@ -94,11 +112,18 @@ namespace FreeBook.Services.Application
             };
         }
 
-        public async Task<Result> ReturnCopyAsync(string userId, MemberRentalAction command) =>
-            await _rentals.ReturnCopyForUserAsync(
+        public async Task<Result> ReturnCopyAsync(string userId, MemberRentalAction command)
+        {
+            var result = await _rentals.ReturnCopyForUserAsync(
                 command.RentalId,
                 command.BookCopyId,
                 userId);
+
+            if (result.IsSuccess)
+                await NotifyReturnedAsync(command.RentalId, command.BookCopyId);
+
+            return result;
+        }
 
         public async Task<Result> ExtendCopyAsync(string userId, MemberRentalAction command)
         {
@@ -120,11 +145,16 @@ namespace FreeBook.Services.Application
                     DateTimeKind.Utc);
             }
 
-            return await _rentals.ExtendCopyForUserAsync(
+            var result = await _rentals.ExtendCopyForUserAsync(
                 command.RentalId,
                 command.BookCopyId,
                 userId,
                 requestedEndDate);
+
+            if (result.IsSuccess)
+                await NotifyExtendedAsync(command.RentalId, command.BookCopyId, requestedEndDate);
+
+            return result;
         }
 
         public async Task<Result<MemberSubscriptionsViewModel>> GetSubscriptionsAsync(string userId)
@@ -166,6 +196,61 @@ namespace FreeBook.Services.Application
                 ? (result.Value ?? new List<SubscriberDto>())
                     .FirstOrDefault(s => s.ApplicationUserId == userId)
                 : null;
+        }
+
+        private async Task<SubscriberDto?> FindSubscriberAsync(Guid subscriberId)
+        {
+            var result = await _subscribers.FindByIdAsync(subscriberId);
+            return result.IsSuccess ? result.Value : null;
+        }
+
+        private async Task NotifyReturnedAsync(Guid rentalId, Guid bookCopyId)
+        {
+            var rental = await _rentals.FindByIdAsync(rentalId);
+            if (!rental.IsSuccess || rental.Value is null)
+                return;
+
+            var copy = rental.Value.RentalCopies.FirstOrDefault(x => x.BookCopyId == bookCopyId);
+            if (copy is null)
+                return;
+
+            var subscriber = await FindSubscriberAsync(rental.Value.SubscriberId);
+            if (subscriber is null)
+                return;
+
+            await _notifications.RentalReturnedAsync(
+                subscriber,
+                rentalId,
+                bookCopyId,
+                copy.BookCopy?.Book?.Name ?? string.Empty,
+                copy.ReturnDate ?? DateTime.UtcNow,
+                rental.Value.TotalFine ?? 0m);
+        }
+
+        private async Task NotifyExtendedAsync(Guid rentalId, Guid bookCopyId, DateTime? requestedEndDate)
+        {
+            var rental = await _rentals.FindByIdAsync(rentalId);
+            if (!rental.IsSuccess || rental.Value is null)
+                return;
+
+            var copy = rental.Value.RentalCopies.FirstOrDefault(x => x.BookCopyId == bookCopyId);
+            if (copy is null)
+                return;
+
+            var subscriber = await FindSubscriberAsync(rental.Value.SubscriberId);
+            if (subscriber is null)
+                return;
+
+            var newEndDate = requestedEndDate.HasValue && requestedEndDate.Value > copy.EndDate
+                ? requestedEndDate.Value
+                : copy.EndDate;
+
+            await _notifications.RentalExtendedAsync(
+                subscriber,
+                rentalId,
+                bookCopyId,
+                copy.BookCopy?.Book?.Name ?? string.Empty,
+                newEndDate);
         }
     }
 }

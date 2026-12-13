@@ -58,12 +58,6 @@ namespace Infrastructure.Services
             }
         }
 
-        public async Task<bool> SendTemplateAsync(string to, string templateName, object model, string culture = "ar")
-        {
-            _logger.LogWarning("SendTemplateAsync called but templating should be done by caller. Template: {TemplateName}", templateName);
-            return false;
-        }
-
         public async Task<bool> SendBulkAsync(IEnumerable<string> recipients, string messageBody)
         {
             var results = new List<bool>();

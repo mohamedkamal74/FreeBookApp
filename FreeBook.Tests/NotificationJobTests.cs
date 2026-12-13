@@ -1,6 +1,7 @@
 using Domin.Entity;
 using FreeBook.Jobs;
 using FreeBook.Services;
+using FreeBook.Services.Application;
 using Infrastructure.Common;
 using Infrastructure.Common.Configuration;
 using Infrastructure.Common.Interfaces;
@@ -10,6 +11,7 @@ using Infrastructure.IRepository.ServiceRepository;
 using Infrastructure.ViewModel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 
@@ -34,30 +36,34 @@ public class NotificationJobTests
         GovernorateId = Guid.NewGuid()
     };
 
-    private static ExpiryCheckJob CreateExpiryJob(
+    private static SubscriptionExpiryNotificationService CreateExpiryService(
         FreeBookDbContext context,
         ISubscriptionRepository subscriptionRepo,
-        IServiceRepository<SubscriberDto, SubscriberCommand> subscriberRepo,
-        IEmailService? emailService = null)
+        IServiceRepository<SubscriberDto, SubscriberCommand> subscriberRepo)
     {
         var notificationRepo = new ServicesNotification(context, Mock.Of<ILogger<ServicesNotification>>());
         var expiryRepo = new ServicesSubscriptionExpiryNotification(
             context,
             Mock.Of<ILogger<ServicesSubscriptionExpiryNotification>>());
-        var service = new SubscriptionExpiryNotificationService(
+        var memberNotifications = new MemberNotificationService(
+            new ServicesMemberNotification(context, Mock.Of<ILogger<ServicesMemberNotification>>()),
+            new ServicesEmailOutbox(context, Mock.Of<ILogger<ServicesEmailOutbox>>()),
+            Options.Create(new EmailSettings()),
+            Options.Create(new FineSettings()),
+            Mock.Of<ILogger<MemberNotificationService>>());
+
+        return new SubscriptionExpiryNotificationService(
             subscriptionRepo,
             subscriberRepo,
             notificationRepo,
             expiryRepo,
-            emailService ?? Mock.Of<IEmailService>(),
+            memberNotifications,
             Mock.Of<ILogger<SubscriptionExpiryNotificationService>>(),
             Options.Create(new SubscriptionExpirySettings()));
-
-        return new ExpiryCheckJob(service, Mock.Of<ILogger<ExpiryCheckJob>>());
     }
 
     [Fact]
-    public async Task ExpiryCheckJob_WritesOneNotificationPerStage()
+    public async Task ExpiryService_WritesOneNotificationPerStage()
     {
         using var context = CreateContext();
         var subscriber = NewSubscriber();
@@ -75,10 +81,13 @@ public class NotificationJobTests
         subscriberRepo.Setup(x => x.FindByIdAsync(subscriber.Id))
             .ReturnsAsync(Result.Success<SubscriberDto?>(subscriber));
 
-        var job = CreateExpiryJob(context, subRepo.Object, subscriberRepo.Object);
+        var service = CreateExpiryService(context, subRepo.Object, subscriberRepo.Object);
 
-        await job.CheckExpiringSubscriptionsAsync();
-        await job.CheckExpiringSubscriptionsAsync();
+        var sent1 = await service.SendExpiryNotificationsAsync();
+        var sent2 = await service.SendExpiryNotificationsAsync();
+
+        Assert.Equal(1, sent1);
+        Assert.Equal(0, sent2);
 
         var stored = await context.Notifications.SingleAsync();
         Assert.Equal(NotificationType.SubscriptionExpiring, stored.Type);
@@ -88,7 +97,7 @@ public class NotificationJobTests
     }
 
     [Fact]
-    public async Task ExpiryCheckJob_UsesOneDayStageForTomorrow()
+    public async Task ExpiryService_UsesOneDayStageForTomorrow()
     {
         using var context = CreateContext();
         var subscriber = NewSubscriber();
@@ -106,9 +115,9 @@ public class NotificationJobTests
         subscriberRepo.Setup(x => x.FindByIdAsync(subscriber.Id))
             .ReturnsAsync(Result.Success<SubscriberDto?>(subscriber));
 
-        var job = CreateExpiryJob(context, subRepo.Object, subscriberRepo.Object);
+        var service = CreateExpiryService(context, subRepo.Object, subscriberRepo.Object);
 
-        await job.CheckExpiringSubscriptionsAsync();
+        await service.SendExpiryNotificationsAsync();
 
         var stored = await context.Notifications.SingleAsync();
         Assert.Equal($"sub:{subscription.Id}:1", stored.DedupeKey);
@@ -118,11 +127,13 @@ public class NotificationJobTests
     private static RentalDto NewOverdueRental(SubscriberDto subscriber, out Guid copyId)
     {
         copyId = Guid.NewGuid();
+        var now = DateTime.UtcNow;
+        var endDate = new DateTime(now.Year, now.Month, now.Day, 0, 0, 0, DateTimeKind.Utc).AddDays(-4);
         return new RentalDto
         {
             Id = Guid.NewGuid(),
             SubscriberId = subscriber.Id,
-            StartDate = DateTime.UtcNow.AddDays(-20),
+            StartDate = endDate.AddDays(-20),
             RentalCopies = new List<RentalCopyDto>
             {
                 new()
@@ -134,17 +145,25 @@ public class NotificationJobTests
                         Id = copyId,
                         Book = new BookDto { Id = Guid.NewGuid(), Name = "Clean Code" }
                     },
-                    EndDate = DateTime.UtcNow.AddDays(-4)
+                    EndDate = endDate
                 }
             }
         };
     }
 
     [Fact]
-    public async Task OverdueJob_WritesOneNotificationPerOverdueCopy()
+    public async Task OverdueService_WritesOneNotificationPerOverdueCopy()
     {
         using var context = CreateContext();
         var notificationRepo = new ServicesNotification(context, Mock.Of<ILogger<ServicesNotification>>());
+        var overdueRepo = new ServicesOverdueNotification(context, Mock.Of<ILogger<ServicesOverdueNotification>>());
+        var memberNotifications = new MemberNotificationService(
+            new ServicesMemberNotification(context, Mock.Of<ILogger<ServicesMemberNotification>>()),
+            new ServicesEmailOutbox(context, Mock.Of<ILogger<ServicesEmailOutbox>>()),
+            Options.Create(new EmailSettings()),
+            Options.Create(new FineSettings()),
+            Mock.Of<ILogger<MemberNotificationService>>());
+
         var subscriber = NewSubscriber();
         var rental = NewOverdueRental(subscriber, out var copyId);
 
@@ -155,17 +174,23 @@ public class NotificationJobTests
         subscriberRepo.Setup(x => x.FindByIdAsync(subscriber.Id))
             .ReturnsAsync(Result.Success<SubscriberDto?>(subscriber));
 
-        var job = new OverdueNotificationJob(rentalRepo.Object, subscriberRepo.Object, notificationRepo,
-            Mock.Of<IEmailService>(), Mock.Of<ISmsService>(), Mock.Of<ILogger<OverdueNotificationJob>>());
+        var service = new OverdueNotificationService(
+            rentalRepo.Object,
+            subscriberRepo.Object,
+            overdueRepo,
+            notificationRepo,
+            memberNotifications,
+            Mock.Of<ILogger<OverdueNotificationService>>(),
+            Options.Create(new OverdueNotificationSettings()));
 
-        await job.SendOverdueNotificationsAsync();
-        await job.SendOverdueNotificationsAsync();
+        await service.SendOverdueNotificationsAsync();
+        await service.SendOverdueNotificationsAsync();
 
         var stored = await context.Notifications.SingleAsync();
         Assert.Equal(NotificationType.RentalOverdue, stored.Type);
         Assert.Equal($"overdue:{rental.Id}:{copyId}", stored.DedupeKey);
         Assert.Equal("Clean Code", stored.BookTitle);
-        Assert.Equal(4, stored.Days);
+        Assert.Equal(5, stored.Days);
     }
 
     [Fact]
@@ -173,6 +198,13 @@ public class NotificationJobTests
     {
         using var context = CreateContext();
         var notificationRepo = new ServicesNotification(context, Mock.Of<ILogger<ServicesNotification>>());
+        var memberNotifications = new MemberNotificationService(
+            new ServicesMemberNotification(context, Mock.Of<ILogger<ServicesMemberNotification>>()),
+            new ServicesEmailOutbox(context, Mock.Of<ILogger<ServicesEmailOutbox>>()),
+            Options.Create(new EmailSettings()),
+            Options.Create(new FineSettings { DailyRate = 1m, GracePeriodDays = 0, MaxFinePerBook = 50m }),
+            Mock.Of<ILogger<MemberNotificationService>>());
+
         var subscriber = NewSubscriber();
         var rental = NewOverdueRental(subscriber, out var copyId);
         rental.TotalFine = 0;
@@ -188,9 +220,14 @@ public class NotificationJobTests
         subscriberRepo.Setup(x => x.FindByIdAsync(subscriber.Id))
             .ReturnsAsync(Result.Success<SubscriberDto?>(subscriber));
 
-        var job = new FineCalculationJob(rentalRepo.Object, subscriberRepo.Object, notificationRepo,
-            Mock.Of<IEmailService>(), Mock.Of<ISmsService>(),
-            Options.Create(new FineSettings()), Mock.Of<ILogger<FineCalculationJob>>());
+        var job = new FineCalculationJob(
+            rentalRepo.Object,
+            subscriberRepo.Object,
+            notificationRepo,
+            memberNotifications,
+            Mock.Of<ISmsService>(),
+            Options.Create(new FineSettings { DailyRate = 1m, GracePeriodDays = 0, MaxFinePerBook = 50m }),
+            Mock.Of<ILogger<FineCalculationJob>>());
 
         await job.CalculateDailyFinesAsync();
         await job.CalculateDailyFinesAsync();

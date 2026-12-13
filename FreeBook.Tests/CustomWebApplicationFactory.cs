@@ -1,6 +1,11 @@
 using System.Threading.RateLimiting;
+using FreeBook.Jobs;
+using FreeBook.Services;
+using FreeBook.Services.Application;
 using Infrastructure.Common.Interfaces;
 using Infrastructure.Data;
+using Infrastructure.IRepository;
+using Infrastructure.IRepository.ServiceRepository;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -50,6 +55,41 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 options.UseInMemoryDatabase(_databaseName));
             services.RemoveAll<IEmailService>();
             services.AddSingleton<IEmailService>(EmailService);
+
+            // Register new notification services for tests - remove existing first to avoid duplicates
+            services.RemoveAll<IMemberNotificationRepository>();
+            services.RemoveAll<IEmailOutboxRepository>();
+            services.RemoveAll<IMemberNotificationService>();
+            services.RemoveAll<MemberNotificationInboxService>();
+            services.AddScoped<IMemberNotificationRepository, ServicesMemberNotification>();
+            services.AddScoped<IEmailOutboxRepository, ServicesEmailOutbox>();
+            services.AddScoped<IMemberNotificationService, MemberNotificationService>();
+            services.AddScoped<MemberNotificationInboxService>();
+
+            // Add other repositories needed by background jobs and admin services
+            services.RemoveAll<INotificationRepository>();
+            services.RemoveAll<IOverdueNotificationRepository>();
+            services.RemoveAll<ISubscriptionExpiryNotificationRepository>();
+            services.AddScoped<INotificationRepository, ServicesNotification>();
+            services.AddScoped<IOverdueNotificationRepository, ServicesOverdueNotification>();
+            services.AddScoped<ISubscriptionExpiryNotificationRepository, ServicesSubscriptionExpiryNotification>();
+
+            // Add background services that depend on the new notification system
+            // Note: These are already registered in Program.cs; we re-register to ensure test isolation
+            services.RemoveAll<SubscriptionRenewalService>();
+            services.RemoveAll<OverdueNotificationService>();
+            services.RemoveAll<SubscriptionExpiryNotificationService>();
+            services.AddScoped<SubscriptionRenewalService>();
+            services.AddScoped<OverdueNotificationService>();
+            services.AddScoped<SubscriptionExpiryNotificationService>();
+
+            // Re-add EmailDispatchJob for tests that need to process the outbox
+            services.RemoveAll<FreeBook.Jobs.EmailDispatchJob>();
+            services.AddScoped<FreeBook.Jobs.EmailDispatchJob>();
+
+            // Remove background jobs that have complex dependencies not needed for tests
+            services.RemoveAll<FreeBook.Jobs.FineCalculationJob>();
+            services.RemoveAll<FreeBook.Jobs.CleanupJob>();
 
             // Program registers the real Google handler because the test host sets
             // Authentication:Google credentials. Point the existing scheme at the

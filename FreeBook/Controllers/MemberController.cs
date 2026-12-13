@@ -22,6 +22,7 @@ namespace FreeBook.Controllers
         private const string ActionFallbackKey = "msgOrderFailed";
 
         private readonly MemberPortalService _portal;
+        private readonly MemberNotificationInboxService _inbox;
         private readonly RentalErrorMessageLocalizer _rentalMessages;
         private readonly SubscriptionErrorMessageLocalizer _subscriptionMessages;
         private readonly FlashPresenter _feedback;
@@ -29,12 +30,14 @@ namespace FreeBook.Controllers
 
         public MemberController(
             MemberPortalService portal,
+            MemberNotificationInboxService inbox,
             RentalErrorMessageLocalizer rentalMessages,
             SubscriptionErrorMessageLocalizer subscriptionMessages,
             FlashPresenter feedback,
             UserManager<ApplicationUser> userManager)
         {
             _portal = portal;
+            _inbox = inbox;
             _rentalMessages = rentalMessages;
             _subscriptionMessages = subscriptionMessages;
             _feedback = feedback;
@@ -172,6 +175,50 @@ namespace FreeBook.Controllers
             }
 
             return RedirectToAction(nameof(Subscriptions));
+        }
+
+        public async Task<IActionResult> Notifications()
+        {
+            var userId = CurrentUserId();
+            return userId is null
+                ? LoginRedirect()
+                : View(await _inbox.GetAsync(userId));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> MarkNotificationRead(Guid id)
+        {
+            var userId = CurrentUserId();
+            if (userId is null)
+                return LoginRedirect();
+
+            await _inbox.MarkReadAsync(id, userId);
+            return RedirectToAction(nameof(Notifications));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> MarkAllNotificationsRead()
+        {
+            var userId = CurrentUserId();
+            if (userId is null)
+                return LoginRedirect();
+
+            await _inbox.MarkAllReadAsync(userId);
+            return RedirectToAction(nameof(Notifications));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteReadNotifications()
+        {
+            var userId = CurrentUserId();
+            if (userId is null)
+                return LoginRedirect();
+
+            await _inbox.DeleteReadAsync(userId);
+            return RedirectToAction(nameof(Notifications));
         }
 
         private string? CurrentUserId() => _userManager.GetUserId(User);

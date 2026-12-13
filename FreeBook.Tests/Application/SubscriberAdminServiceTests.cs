@@ -2,13 +2,18 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using FreeBook.Resources;
+using FreeBook.Services;
 using FreeBook.Services.Application;
 using Infrastructure.Common;
+using Infrastructure.Common.Configuration;
 using Infrastructure.Common.Interfaces;
 using Infrastructure.IRepository;
 using Infrastructure.ViewModel;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Moq;
 
 namespace FreeBook.Tests;
@@ -200,6 +205,13 @@ public class SubscriberAdminServiceTests
             null!,
             null!);
 
+        var memberNotifications = new Mock<IMemberNotificationService>();
+
+        subscribers.Setup(x => x.FindByEmailAsync(It.IsAny<string>()))
+            .ReturnsAsync(Result.Success<SubscriberDto?>(null));
+        memberNotifications.Setup(x => x.WelcomeAsync(It.IsAny<SubscriberDto>()))
+            .Returns(Task.CompletedTask);
+
         areas.Setup(x => x.GetAllAsync()).ReturnsAsync(Result.Success(new List<AreaDto>()));
         governorates.Setup(x => x.GetAllAsync())
             .ReturnsAsync(Result.Success(new List<GovernorateDto>()));
@@ -215,6 +227,7 @@ public class SubscriberAdminServiceTests
                 areas.Object,
                 governorates.Object,
                 users.Object,
+                memberNotifications.Object,
                 presenter,
                 messages),
             subscribers,

@@ -1,8 +1,8 @@
 using Domin.Entity;
 using FreeBook.Services;
+using FreeBook.Services.Application;
 using Infrastructure.Common;
 using Infrastructure.Common.Configuration;
-using Infrastructure.Common.Interfaces;
 using Infrastructure.Data;
 using Infrastructure.IRepository;
 using Infrastructure.IRepository.ServiceRepository;
@@ -58,9 +58,15 @@ public class SubscriptionExpiryNotificationTests
         FreeBookDbContext context,
         ISubscriptionRepository subscriptionRepo,
         IServiceRepository<SubscriberDto, SubscriberCommand> subscriberRepo,
-        FakeEmailService emailService,
         SubscriptionExpirySettings? settings = null)
     {
+        var memberNotifications = new MemberNotificationService(
+            new ServicesMemberNotification(context, Mock.Of<ILogger<ServicesMemberNotification>>()),
+            new ServicesEmailOutbox(context, Mock.Of<ILogger<ServicesEmailOutbox>>()),
+            Options.Create(new EmailSettings { DefaultCulture = "en" }),
+            Options.Create(new FineSettings()),
+            Mock.Of<ILogger<MemberNotificationService>>());
+
         return new SubscriptionExpiryNotificationService(
             subscriptionRepo,
             subscriberRepo,
@@ -68,12 +74,9 @@ public class SubscriptionExpiryNotificationTests
             new ServicesSubscriptionExpiryNotification(
                 context,
                 Mock.Of<ILogger<ServicesSubscriptionExpiryNotification>>()),
-            emailService,
+            memberNotifications,
             Mock.Of<ILogger<SubscriptionExpiryNotificationService>>(),
-            Options.Create(settings ?? new SubscriptionExpirySettings
-            {
-                Culture = "en"
-            }));
+            Options.Create(settings ?? new SubscriptionExpirySettings()));
     }
 
     private static Mock<ISubscriptionRepository> SetupExpiring(params SubscriptionDto[] subscriptions)
@@ -102,31 +105,31 @@ public class SubscriptionExpiryNotificationTests
         using var context = CreateContext();
         var subscriber = NewSubscriber();
         var subscription = NewSubscription(subscriber, 3);
-        var email = new FakeEmailService();
         var service = CreateService(
             context,
             SetupExpiring(subscription).Object,
-            SetupSubscribers(subscriber).Object,
-            email);
+            SetupSubscribers(subscriber).Object);
 
         var sent = await service.SendExpiryNotificationsAsync();
 
         Assert.Equal(1, sent);
 
-        var message = Assert.Single(email.Messages);
-        Assert.Equal(subscriber.Email, message.To);
-        Assert.Equal("Your Bookify subscription expires in 3 day(s)", message.Subject);
-        Assert.Contains("<strong>3 day(s)</strong>", message.HtmlBody);
-        Assert.Contains(subscription.EndDate.ToString("yyyy-MM-dd"), message.HtmlBody);
-        Assert.Contains(
-            "<a href=\"http://localhost:5128/Member/Subscriptions\">",
-            message.HtmlBody);
-
+        // Check that admin notification was created
         var notification = await context.Notifications.SingleAsync();
         Assert.Equal(NotificationType.SubscriptionExpiring, notification.Type);
         Assert.Equal($"sub:{subscription.Id}:3", notification.DedupeKey);
         Assert.Equal(3, notification.Days);
         Assert.Equal("Ahmed Ali", notification.SubscriberName);
+
+        // Check that outbox record was created
+        var outbox = await context.EmailOutboxMessages.SingleAsync();
+        Assert.Equal(subscriber.Email, outbox.ToEmail);
+        Assert.Contains("expires in 3 day(s)", outbox.Subject);
+        Assert.Contains("<strong>3 day(s)</strong>", outbox.HtmlBody);
+        Assert.Contains(subscription.EndDate.ToString("yyyy-MM-dd"), outbox.HtmlBody);
+        Assert.Contains(
+            "<a href=\"http://localhost:5128/Member/Subscriptions\">",
+            outbox.HtmlBody);
 
         var record = await context.SubscriptionExpiryNotifications.SingleAsync();
         Assert.Equal(subscription.Id, record.SubscriptionId);
@@ -142,17 +145,15 @@ public class SubscriptionExpiryNotificationTests
         using var context = CreateContext();
         var subscriber = NewSubscriber();
         var subscription = NewSubscription(subscriber, 3);
-        var email = new FakeEmailService();
         var service = CreateService(
             context,
             SetupExpiring(subscription).Object,
-            SetupSubscribers(subscriber).Object,
-            email);
+            SetupSubscribers(subscriber).Object);
 
         Assert.Equal(1, await service.SendExpiryNotificationsAsync());
         Assert.Equal(0, await service.SendExpiryNotificationsAsync());
 
-        Assert.Single(email.Messages);
+        Assert.Single(context.EmailOutboxMessages);
         Assert.Equal(1, await context.Notifications.CountAsync());
         Assert.Equal(1, await context.SubscriptionExpiryNotifications.CountAsync());
     }
@@ -168,17 +169,15 @@ public class SubscriptionExpiryNotificationTests
         var distant = NewSubscription(subscriber, 8);
         var future = NewSubscription(subscriber, 3, startsInDays: 5);
 
-        var email = new FakeEmailService();
         var service = CreateService(
             context,
             SetupExpiring(sevenDays, twoDays, tomorrow, distant, future).Object,
-            SetupSubscribers(subscriber).Object,
-            email);
+            SetupSubscribers(subscriber).Object);
 
         var sent = await service.SendExpiryNotificationsAsync();
 
         Assert.Equal(3, sent);
-        Assert.Equal(3, email.Messages.Count);
+        Assert.Equal(3, await context.EmailOutboxMessages.CountAsync());
 
         var stages = await context.SubscriptionExpiryNotifications
             .OrderByDescending(x => x.StageDays)
@@ -206,27 +205,34 @@ public class SubscriptionExpiryNotificationTests
         using var context = CreateContext();
         var subscriber = NewSubscriber();
         var subscription = NewSubscription(subscriber, 1);
-        var email = new FakeEmailService();
-        var service = CreateService(
-            context,
+
+        var memberNotifications = new MemberNotificationService(
+            new ServicesMemberNotification(context, Mock.Of<ILogger<ServicesMemberNotification>>()),
+            new ServicesEmailOutbox(context, Mock.Of<ILogger<ServicesEmailOutbox>>()),
+            Options.Create(new EmailSettings { DefaultCulture = "ar", BaseUrl = "https://library.example/" }),
+            Options.Create(new FineSettings()),
+            Mock.Of<ILogger<MemberNotificationService>>());
+
+        var service = new SubscriptionExpiryNotificationService(
             SetupExpiring(subscription).Object,
             SetupSubscribers(subscriber).Object,
-            email,
-            new SubscriptionExpirySettings
-            {
-                Culture = "ar",
-                BaseUrl = "https://library.example/"
-            });
+            new ServicesNotification(context, Mock.Of<ILogger<ServicesNotification>>()),
+            new ServicesSubscriptionExpiryNotification(
+                context,
+                Mock.Of<ILogger<ServicesSubscriptionExpiryNotification>>()),
+            memberNotifications,
+            Mock.Of<ILogger<SubscriptionExpiryNotificationService>>(),
+            Options.Create(new SubscriptionExpirySettings()));
 
         await service.SendExpiryNotificationsAsync();
 
-        var message = Assert.Single(email.Messages);
-        Assert.Equal("اشتراكك في Bookify ينتهي خلال 1 يوم", message.Subject);
-        Assert.Contains("ينتهي اشتراكك خلال", message.HtmlBody);
+        var outbox = Assert.Single(context.EmailOutboxMessages);
+        Assert.Equal("اشتراكك في Bookify ينتهي خلال 1 يوم", outbox.Subject);
+        Assert.Contains("ينتهي اشتراكك خلال", outbox.HtmlBody);
         Assert.Contains(
             "<a href=\"https://library.example/Member/Subscriptions\">",
-            message.HtmlBody);
-        Assert.Contains("https://library.example/Member/Subscriptions", message.TextBody);
+            outbox.HtmlBody);
+        Assert.Contains("https://library.example/Member/Subscriptions", outbox.TextBody);
     }
 
     [Fact]
@@ -235,19 +241,17 @@ public class SubscriptionExpiryNotificationTests
         using var context = CreateContext();
         var subscriber = NewSubscriber();
         var subscription = NewSubscription(subscriber, 3);
-        var email = new FakeEmailService();
         var subscriptionRepo = SetupExpiring(subscription);
         var service = CreateService(
             context,
             subscriptionRepo.Object,
             SetupSubscribers(subscriber).Object,
-            email,
             new SubscriptionExpirySettings { Enabled = false });
 
         var sent = await service.SendExpiryNotificationsAsync();
 
         Assert.Equal(0, sent);
-        Assert.Empty(email.Messages);
+        Assert.Empty(context.EmailOutboxMessages);
         Assert.Equal(0, await context.Notifications.CountAsync());
         Assert.Equal(0, await context.SubscriptionExpiryNotifications.CountAsync());
         subscriptionRepo.Verify(x => x.GetExpiringSubscriptionsAsync(It.IsAny<int>()), Times.Never);
@@ -259,17 +263,15 @@ public class SubscriptionExpiryNotificationTests
         using var context = CreateContext();
         var subscriber = NewSubscriber(email: string.Empty);
         var subscription = NewSubscription(subscriber, 1);
-        var email = new FakeEmailService();
         var service = CreateService(
             context,
             SetupExpiring(subscription).Object,
-            SetupSubscribers(subscriber).Object,
-            email);
+            SetupSubscribers(subscriber).Object);
 
         var sent = await service.SendExpiryNotificationsAsync();
 
         Assert.Equal(0, sent);
-        Assert.Empty(email.Messages);
+        Assert.Empty(context.EmailOutboxMessages);
         Assert.Equal(1, await context.Notifications.CountAsync());
         Assert.Equal(0, await context.SubscriptionExpiryNotifications.CountAsync());
     }
@@ -280,17 +282,15 @@ public class SubscriptionExpiryNotificationTests
         using var context = CreateContext();
         var subscriber = NewSubscriber();
         var subscription = NewSubscription(subscriber, -1);
-        var email = new FakeEmailService();
         var service = CreateService(
             context,
             SetupExpiring(subscription).Object,
-            SetupSubscribers(subscriber).Object,
-            email);
+            SetupSubscribers(subscriber).Object);
 
         var sent = await service.SendExpiryNotificationsAsync();
 
         Assert.Equal(0, sent);
-        Assert.Empty(email.Messages);
+        Assert.Empty(context.EmailOutboxMessages);
         Assert.Equal(0, await context.Notifications.CountAsync());
     }
 }

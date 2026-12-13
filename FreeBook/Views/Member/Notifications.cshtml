@@ -1,0 +1,167 @@
+@model MemberNotificationsViewModel
+@using Infrastructure.ViewModel
+@inject IStringLocalizer<ResourceWeb> Localizer
+@{
+    ViewData["Title"] = Localizer["lbNotifications"];
+}
+
+@{
+    string Title(MemberNotificationDto n) => n.Kind switch
+    {
+        MemberNotificationKindDto.Welcome => Localizer["msgMemberNotificationWelcome"].Value,
+        MemberNotificationKindDto.RentalCreated => Localizer["msgMemberNotificationRentalCreated"].Value,
+        MemberNotificationKindDto.RentalApproved => Localizer["msgMemberNotificationRentalApproved"].Value,
+        MemberNotificationKindDto.RentalRejected => Localizer["msgMemberNotificationRentalRejected"].Value,
+        MemberNotificationKindDto.RentalCancelled => Localizer["msgMemberNotificationRentalCancelled"].Value,
+        MemberNotificationKindDto.RentalReturned => Localizer["msgMemberNotificationRentalReturned"].Value,
+        MemberNotificationKindDto.RentalExtended => Localizer["msgMemberNotificationRentalExtended"].Value,
+        MemberNotificationKindDto.SubscriptionRenewed => Localizer["msgMemberNotificationSubscriptionRenewed"].Value,
+        MemberNotificationKindDto.SubscriptionExpiring =>
+            Localizer["msgMemberNotificationSubscriptionExpiring", n.Days ?? 0].Value,
+        MemberNotificationKindDto.RentalOverdue =>
+            Localizer["msgMemberNotificationRentalOverdue", n.BookTitle ?? "-", n.Days ?? 0].Value,
+        MemberNotificationKindDto.FineApplied =>
+            Localizer["msgMemberNotificationFineApplied", n.Amount?.ToString("0.00") ?? "0.00", n.Currency ?? string.Empty, n.BookTitle ?? "-"].Value,
+        _ => Localizer["lbNotifications"].Value
+    };
+
+    string Icon(MemberNotificationDto n) => n.Kind switch
+    {
+        MemberNotificationKindDto.Welcome => "fas fa-hand-sparkles",
+        MemberNotificationKindDto.RentalCreated => "fas fa-book",
+        MemberNotificationKindDto.RentalApproved => "fas fa-check",
+        MemberNotificationKindDto.RentalRejected => "fas fa-times",
+        MemberNotificationKindDto.RentalCancelled => "fas fa-ban",
+        MemberNotificationKindDto.RentalReturned => "fas fa-undo",
+        MemberNotificationKindDto.RentalExtended => "fas fa-calendar-plus",
+        MemberNotificationKindDto.SubscriptionRenewed => "fas fa-sync-alt",
+        MemberNotificationKindDto.SubscriptionExpiring => "fas fa-clock",
+        MemberNotificationKindDto.RentalOverdue => "fas fa-exclamation-triangle",
+        MemberNotificationKindDto.FineApplied => "fas fa-receipt",
+        _ => "fas fa-bell"
+    };
+
+    string Badge(MemberNotificationDto n) => n.Kind switch
+    {
+        MemberNotificationKindDto.Welcome => "badge-success",
+        MemberNotificationKindDto.RentalApproved => "badge-success",
+        MemberNotificationKindDto.RentalCreated => "badge-primary",
+        MemberNotificationKindDto.SubscriptionRenewed => "badge-primary",
+        MemberNotificationKindDto.SubscriptionExpiring => "badge-info",
+        MemberNotificationKindDto.RentalOverdue => "badge-warning",
+        MemberNotificationKindDto.FineApplied => "badge-danger",
+        MemberNotificationKindDto.RentalRejected => "badge-danger",
+        MemberNotificationKindDto.RentalCancelled => "badge-secondary",
+        _ => "badge-secondary"
+    };
+}
+
+<div class="container-custom py-5">
+    @await Html.PartialAsync("_FlashMessage")
+
+    <header class="text-center mb-5">
+        <span class="available-books-eyebrow">
+            <i class="fas fa-bell" aria-hidden="true"></i>
+            @Localizer["lbMemberArea"]
+        </span>
+        <h1 id="member-notifications-title">@Localizer["lbNotifications"]</h1>
+        <p class="lead">@Localizer["lbNotificationsDesc"]</p>
+    </header>
+
+    <section id="memberNotifications" aria-labelledby="member-notifications-title">
+        @if (Model.Notifications.Count > 0)
+        {
+            <div class="d-flex flex-wrap justify-content-end mb-3">
+                @if (Model.HasUnread)
+                {
+                    <form asp-action="MarkAllNotificationsRead" method="post" class="mr-2 mb-1">
+                        <button type="submit" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-check-double" aria-hidden="true"></i>
+                            @Localizer["lbMarkAllRead"]
+                        </button>
+                    </form>
+                }
+                @if (Model.HasRead)
+                {
+                    <form asp-action="DeleteReadNotifications" method="post" class="mb-1">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                            <i class="fas fa-trash" aria-hidden="true"></i>
+                            @Localizer["lbClearRead"]
+                        </button>
+                    </form>
+                }
+            </div>
+        }
+
+        @if (Model.Notifications.Count == 0)
+        {
+            <div class="available-books-empty" role="status">
+                <i class="fas fa-bell" aria-hidden="true"></i>
+                <p>@Localizer["lbNotificationEmpty"]</p>
+                <p class="text-muted mb-0">@Localizer["lbNotificationEmptyHint"]</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table id="tableMemberNotifications" class="table table-bordered table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col" style="width:170px">@Localizer["lbNotificationType"]</th>
+                            <th scope="col">@Localizer["lbNotificationDetails"]</th>
+                            <th scope="col" style="width:180px">@Localizer["lbNotificationDate"]</th>
+                            <th scope="col" style="width:90px">@Localizer["lbActions"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Notifications)
+                        {
+                            <tr class="@(item.IsRead ? "" : "table-primary")">
+                                <td>
+                                    <span class="badge @Badge(item)">
+                                        <i class="@Icon(item)" aria-hidden="true"></i>
+                                        @Title(item)
+                                    </span>
+                                </td>
+                                <td>
+                                    @if (item.BookTitle is not null &&
+                                         item.Kind is not (MemberNotificationKindDto.RentalOverdue or MemberNotificationKindDto.FineApplied))
+                                    {
+                                        <strong>@item.BookTitle</strong>
+                                    }
+                                    @if (!item.IsRead)
+                                    {
+                                        <span class="badge badge-info ml-1">@Localizer["lbNotificationUnread"]</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(item.TargetUrl))
+                                    {
+                                        <a href="@item.TargetUrl" class="d-block small mt-1">
+                                            @Localizer["lbNotificationDetails"] <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                                        </a>
+                                    }
+                                </td>
+                                <td>@item.CreatedOn.ToLocalTime().ToString("g")</td>
+                                <td>
+                                    @if (!item.IsRead)
+                                    {
+                                        <form asp-action="MarkNotificationRead" method="post">
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary"
+                                                    aria-label="@Localizer["lbMarkRead"]" title="@Localizer["lbMarkRead"]">
+                                                <i class="fas fa-check" aria-hidden="true"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span aria-hidden="true">—</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>

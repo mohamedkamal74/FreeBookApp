@@ -6,6 +6,7 @@ using FreeBook.Jobs;
 using FreeBook.Middleware;
 using FreeBook.Security;
 using FreeBook.Services;
+using FreeBook.Services.Application;
 using Hangfire;
 using Infrastructure.Common.Configuration;
 using Infrastructure.Data;
@@ -148,12 +149,10 @@ try
     builder.Services.AddScoped<IPaymentIntentRepository, ServicesPaymentIntent>();
     builder.Services.AddScoped<IServiceRepository<GovernorateDto, GovernorateCommand>, ServicesGovernorate>();
     builder.Services.AddScoped<IServiceRepository<AreaDto, AreaCommand>, ServicesArea>();
-    builder.Services.AddScoped<INotificationRepository, ServicesNotification>();
-    builder.Services.AddScoped<IOverdueNotificationRepository, ServicesOverdueNotification>();
-    builder.Services.AddScoped<ISubscriptionExpiryNotificationRepository, ServicesSubscriptionExpiryNotification>();
-    builder.Services.AddScoped<OverdueNotificationService>();
-    builder.Services.AddScoped<SubscriptionExpiryNotificationService>();
-    builder.Services.AddScoped<SubscriptionRenewalService>();
+    builder.Services.AddScoped<IMemberNotificationRepository, ServicesMemberNotification>();
+    builder.Services.AddScoped<IEmailOutboxRepository, ServicesEmailOutbox>();
+    builder.Services.AddScoped<IMemberNotificationService, MemberNotificationService>();
+    builder.Services.AddScoped<FreeBook.Services.Application.MemberNotificationInboxService>();
     builder.Services.AddScoped<FreeBook.Services.Application.RentalAdminService>();
     builder.Services.AddScoped<FreeBook.Services.Application.RentalErrorMessageLocalizer>();
     builder.Services.AddScoped<FreeBook.Services.Application.SubscriptionErrorMessageLocalizer>();
@@ -193,12 +192,12 @@ try
 
     // Background jobs
     builder.Services.AddScoped<FreeBook.Jobs.FineCalculationJob>();
-    builder.Services.AddScoped<FreeBook.Jobs.ExpiryCheckJob>();
-    builder.Services.AddScoped<FreeBook.Jobs.OverdueNotificationJob>();
+    builder.Services.AddScoped<FreeBook.Jobs.EmailDispatchJob>();
     builder.Services.AddScoped<FreeBook.Jobs.CleanupJob>();
 
     // Configuration binding
     builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("Email"));
+    builder.Services.Configure<EmailDispatchSettings>(builder.Configuration.GetSection(EmailDispatchSettings.SectionName));
     builder.Services.Configure<CloudinarySettings>(builder.Configuration.GetSection("Cloudinary"));
     builder.Services.Configure<TwilioSettings>(builder.Configuration.GetSection("Twilio"));
     builder.Services.Configure<FineSettings>(builder.Configuration.GetSection("FineConfig"));
@@ -331,11 +330,13 @@ try
             var recurringJobManager = scope.ServiceProvider.GetRequiredService<IRecurringJobManager>();
             var overdueSettings = scope.ServiceProvider.GetRequiredService<IOptions<OverdueNotificationSettings>>().Value;
             var expirySettings = scope.ServiceProvider.GetRequiredService<IOptions<SubscriptionExpirySettings>>().Value;
+            var dispatchSettings = scope.ServiceProvider.GetRequiredService<IOptions<EmailDispatchSettings>>().Value;
 
             var options = new RecurringJobOptions { TimeZone = TimeZoneInfo.Local };
             recurringJobManager.AddOrUpdate<FineCalculationJob>("fines", "daily-fines", x => x.CalculateDailyFinesAsync(), Cron.Daily(2, 0), options);
             recurringJobManager.AddOrUpdate<SubscriptionExpiryNotificationService>("notifications", "expiry-check", x => x.SendExpiryNotificationsAsync(), expirySettings.CronExpression, options);
             recurringJobManager.AddOrUpdate<OverdueNotificationService>("notifications", "overdue-notifications", x => x.SendOverdueNotificationsAsync(), overdueSettings.CronExpression, options);
+            recurringJobManager.AddOrUpdate<EmailDispatchJob>("emails", "email-dispatch", x => x.ProcessPendingAsync(), dispatchSettings.CronExpression, options);
             recurringJobManager.AddOrUpdate<CleanupJob>("default", "cleanup-old-jobs", x => x.CleanupAsync(), Cron.Weekly(DayOfWeek.Sunday, 3, 0), options);
         }
     }

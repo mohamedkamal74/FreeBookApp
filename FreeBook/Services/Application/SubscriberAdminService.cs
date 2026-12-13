@@ -21,6 +21,7 @@ namespace FreeBook.Services.Application
         private readonly IServiceRepository<AreaDto, AreaCommand> _areas;
         private readonly IServiceRepository<GovernorateDto, GovernorateCommand> _governorates;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IMemberNotificationService _notifications;
         private readonly FlashPresenter _feedback;
         private readonly SubscriberErrorMessageLocalizer _messages;
 
@@ -29,6 +30,7 @@ namespace FreeBook.Services.Application
             IServiceRepository<AreaDto, AreaCommand> areas,
             IServiceRepository<GovernorateDto, GovernorateCommand> governorates,
             UserManager<ApplicationUser> userManager,
+            IMemberNotificationService notifications,
             FlashPresenter feedback,
             SubscriberErrorMessageLocalizer messages)
         {
@@ -36,6 +38,7 @@ namespace FreeBook.Services.Application
             _areas = areas;
             _governorates = governorates;
             _userManager = userManager;
+            _notifications = notifications;
             _feedback = feedback;
             _messages = messages;
         }
@@ -122,9 +125,14 @@ namespace FreeBook.Services.Application
             if (!IsUpdate(input.SubscriberId))
             {
                 var created = await _subscribers.SaveAsync(command);
-                return created.IsSuccess
-                    ? Result.Success(true)
-                    : Result.Failure<bool>(created.Error!);
+                if (!created.IsSuccess)
+                    return Result.Failure<bool>(created.Error!);
+
+                var saved = await _subscribers.FindByEmailAsync(command.Email);
+                if (saved.IsSuccess && saved.Value is not null)
+                    await _notifications.WelcomeAsync(saved.Value);
+
+                return Result.Success(true);
             }
 
             if (!Guid.TryParse(input.SubscriberId, out var subscriberId))

@@ -56,6 +56,20 @@ namespace Infrastructure.Common
         public const string InvalidSubscription = "INVALID_SUBSCRIPTION";
         public const string InvalidStage = "INVALID_STAGE";
 
+        // Member inbox.
+        public const string GetMemberNotificationsError = "GET_MEMBER_NOTIFICATIONS_ERROR";
+        public const string SaveMemberNotificationError = "SAVE_MEMBER_NOTIFICATION_ERROR";
+        public const string ReadMemberNotificationError = "READ_MEMBER_NOTIFICATION_ERROR";
+        public const string ReadMemberNotificationsError = "READ_MEMBER_NOTIFICATIONS_ERROR";
+        public const string DeleteMemberNotificationsError = "DELETE_MEMBER_NOTIFICATIONS_ERROR";
+
+        // Email outbox.
+        public const string EnqueueEmailError = "ENQUEUE_EMAIL_ERROR";
+        public const string ClaimEmailBatchError = "CLAIM_EMAIL_BATCH_ERROR";
+        public const string MarkEmailSentError = "MARK_EMAIL_SENT_ERROR";
+        public const string MarkEmailFailedError = "MARK_EMAIL_FAILED_ERROR";
+        public const string CountEmailsError = "COUNT_EMAILS_ERROR";
+
         // Rentals.
         public const string ActiveCopies = "ACTIVE_COPIES";
         public const string InvalidCommand = "INVALID_COMMAND";

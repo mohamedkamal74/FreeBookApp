@@ -1,5 +1,7 @@
 @model List<Infrastructure.ViewModel.NotificationDto>
+@using Infrastructure.Common.Configuration
 @inject IStringLocalizer<ResourceWeb> Localizer
+@inject Microsoft.Extensions.Options.IOptions<FineSettings> FineOptions
 @{
     ViewData["Title"] = Localizer["lbNotifications"];
 }
@@ -30,7 +32,7 @@
 
     string MessageFor(Infrastructure.ViewModel.NotificationDto n)
     {
-        var amount = n.Amount.HasValue ? $"{n.Amount.Value:F2} USD" : string.Empty;
+        var amount = n.Amount.HasValue ? $"{n.Amount.Value:F2} {FineOptions.Value.Currency}" : string.Empty;
         return n.Type switch
         {
             Infrastructure.ViewModel.NotificationKindDto.SubscriptionExpiring =>

@@ -22,17 +22,20 @@ namespace FreeBook.Services.Application
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly RoleManager<IdentityRole> _roleManager;
         private readonly UserImageStorage _images;
+        private readonly IMemberNotificationService _notifications;
         private readonly ILogger<UserManagementService> _logger;
 
         public UserManagementService(
             UserManager<ApplicationUser> userManager,
             RoleManager<IdentityRole> roleManager,
             UserImageStorage images,
+            IMemberNotificationService notifications,
             ILogger<UserManagementService> logger)
         {
             _userManager = userManager;
             _roleManager = roleManager;
             _images = images;
+            _notifications = notifications;
             _logger = logger;
         }
 
@@ -170,9 +173,11 @@ namespace FreeBook.Services.Application
             }
 
             var roleResult = await _userManager.AddToRoleAsync(user, input.RoleName!);
-            return roleResult.Succeeded
-                ? Result.Success(true)
-                : Result.Failure<bool>(ErrorCodes.UserCreateFailed, "Failed to assign role");
+            if (!roleResult.Succeeded)
+                return Result.Failure<bool>(ErrorCodes.UserCreateFailed, "Failed to assign role");
+
+            await _notifications.WelcomeAccountAsync(user.Name ?? input.Name, user.Email ?? input.Email);
+            return Result.Success(true);
         }
 
         private async Task<Result<bool>> UpdateAsync(

@@ -27,9 +27,6 @@ public sealed class FakeEmailService : IEmailService
         return Task.CompletedTask;
     }
 
-    public Task SendTemplateAsync(string to, string templateName, object model, string culture = "ar") =>
-        Task.CompletedTask;
-
     public Task SendBulkAsync(IEnumerable<string> recipients, string subject, string htmlBody) =>
         Task.CompletedTask;
 }

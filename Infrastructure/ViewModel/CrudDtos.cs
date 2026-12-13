@@ -192,6 +192,7 @@ namespace Infrastructure.ViewModel
         public GovernorateDto? Governorate { get; set; }
         public string? Address { get; set; }
         public bool IsBlackListed { get; set; }
+        public string? PreferredCulture { get; set; }
         public DateTime CreatedOn { get; set; }
         public string? ApplicationUserId { get; set; }
         public List<SubscriptionDto> Subscriptions { get; set; } = new();
@@ -212,6 +213,7 @@ namespace Infrastructure.ViewModel
         public Guid GovernorateId { get; set; }
         public string? Address { get; set; }
         public bool IsBlackListed { get; set; }
+        public string? PreferredCulture { get; set; }
         public string? ApplicationUserId { get; set; }
     }
 
@@ -381,5 +383,81 @@ namespace Infrastructure.ViewModel
         public int? Days { get; set; }
         public decimal? Amount { get; set; }
         public string? TargetUrl { get; set; }
+    }
+
+    /// <summary>
+    /// DTO-owned equivalent of <c>Domin.Entity.MemberNotificationKind</c> so views and
+    /// application services never depend on a persistence entity.
+    /// </summary>
+    public enum MemberNotificationKindDto
+    {
+        Welcome = 1,
+        RentalCreated = 2,
+        RentalApproved = 3,
+        RentalRejected = 4,
+        RentalCancelled = 5,
+        RentalReturned = 6,
+        RentalExtended = 7,
+        SubscriptionRenewed = 8,
+        SubscriptionExpiring = 9,
+        RentalOverdue = 10,
+        FineApplied = 11
+    }
+
+    public class MemberNotificationDto
+    {
+        public Guid Id { get; set; }
+        public Guid SubscriberId { get; set; }
+        public string? ApplicationUserId { get; set; }
+        public MemberNotificationKindDto Kind { get; set; }
+        public string DedupeKey { get; set; } = string.Empty;
+        public string? BookTitle { get; set; }
+        public int? Days { get; set; }
+        public decimal? Amount { get; set; }
+        public string? Currency { get; set; }
+        public string? TargetUrl { get; set; }
+        public DateTime CreatedOn { get; set; }
+        public bool IsRead { get; set; }
+        public DateTime? ReadOn { get; set; }
+    }
+
+    public class MemberNotificationCommand
+    {
+        public Guid SubscriberId { get; set; }
+        public string? ApplicationUserId { get; set; }
+        public MemberNotificationKindDto Kind { get; set; }
+        public string DedupeKey { get; set; } = string.Empty;
+        public string? BookTitle { get; set; }
+        public int? Days { get; set; }
+        public decimal? Amount { get; set; }
+        public string? Currency { get; set; }
+        public string? TargetUrl { get; set; }
+    }
+
+    /// <summary>Input for the durable email outbox.</summary>
+    public class EmailOutboxCommand
+    {
+        public string Kind { get; set; } = string.Empty;
+        public string? DedupeKey { get; set; }
+        public string ToEmail { get; set; } = string.Empty;
+        public string Subject { get; set; } = string.Empty;
+        public string HtmlBody { get; set; } = string.Empty;
+        public string? TextBody { get; set; }
+        public string Culture { get; set; } = "ar";
+        public Guid? RelatedEntityId { get; set; }
+    }
+
+    /// <summary>A claimed outbox row, ready to hand to the SMTP transport.</summary>
+    public class EmailOutboxDto
+    {
+        public Guid Id { get; set; }
+        public string Kind { get; set; } = string.Empty;
+        public string ToEmail { get; set; } = string.Empty;
+        public string Subject { get; set; } = string.Empty;
+        public string HtmlBody { get; set; } = string.Empty;
+        public string? TextBody { get; set; }
+        public string Culture { get; set; } = "ar";
+        public int Attempts { get; set; }
+        public Guid? RelatedEntityId { get; set; }
     }
 }

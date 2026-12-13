@@ -2,12 +2,17 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using FreeBook.Jobs;
+using FreeBook.Services.Application;
 using Infrastructure.Common;
 using Infrastructure.Common.Configuration;
 using Infrastructure.Common.Interfaces;
+using Infrastructure.Data;
 using Infrastructure.IRepository;
+using Infrastructure.IRepository.ServiceRepository;
 using Infrastructure.ViewModel;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 
@@ -15,6 +20,35 @@ namespace FreeBook.Tests;
 
 public class FineCalculationJobTests
 {
+    private static FreeBookDbContext CreateContext() =>
+        new(new DbContextOptionsBuilder<FreeBookDbContext>()
+            .UseInMemoryDatabase($"FreeBookFineJob_{Guid.NewGuid():N}")
+            .Options);
+
+    private static FineCalculationJob CreateJob(
+        FreeBookDbContext context,
+        Mock<IRentalRepository> rentals,
+        Mock<INotificationRepository> notifications,
+        Mock<IServiceRepository<SubscriberDto, SubscriberCommand>> subscribers,
+        Mock<ISmsService> sms,
+        FineSettings? settings = null)
+    {
+        var memberNotifications = new MemberNotificationService(
+            new ServicesMemberNotification(context, Mock.Of<ILogger<ServicesMemberNotification>>()),
+            new ServicesEmailOutbox(context, Mock.Of<ILogger<ServicesEmailOutbox>>()),
+            Options.Create(new EmailSettings()),
+            Options.Create(settings ?? new FineSettings()),
+            Mock.Of<ILogger<MemberNotificationService>>());
+
+        return new FineCalculationJob(
+            rentals.Object,
+            subscribers.Object,
+            notifications.Object,
+            memberNotifications,
+            sms.Object,
+            Options.Create(settings ?? new FineSettings { DailyRate = 1m, GracePeriodDays = 0, MaxFinePerBook = 50m }),
+            Mock.Of<ILogger<FineCalculationJob>>());
+    }
     [Fact]
     public async Task CalculateDailyFines_IsIdempotentAndCapsEachCopy()
     {
@@ -63,7 +97,8 @@ public class FineCalculationJobTests
                 Result.Success(seenKeys.Add(command.DedupeKey)));
 
         var sms = new Mock<ISmsService>();
-        var job = CreateJob(rentals, notifications, subscribers, sms);
+        using var context = CreateContext();
+        var job = CreateJob(context, rentals, notifications, subscribers, sms);
 
         await job.CalculateDailyFinesAsync();
 
@@ -105,6 +140,7 @@ public class FineCalculationJobTests
         var rentals = new Mock<IRentalRepository>();
         rentals.Setup(r => r.GetRentalsWithOutstandingFinesAsync())
             .ReturnsAsync(Result.Success(new List<RentalDto> { rental }));
+
         RentalCommand? saved = null;
         rentals.Setup(r => r.SaveAsync(It.IsAny<RentalCommand>(), It.IsAny<Guid?>()))
             .Callback<RentalCommand, Guid?>((command, _) => saved = command)
@@ -123,7 +159,13 @@ public class FineCalculationJobTests
         notifications.Setup(n => n.UpsertAsync(It.IsAny<NotificationCommand>()))
             .ReturnsAsync(Result.Success(true));
 
-        var job = CreateJob(rentals, notifications, subscribers, new Mock<ISmsService>());
+        using var context = CreateContext();
+        var job = CreateJob(
+            context,
+            rentals,
+            notifications,
+            subscribers,
+            new Mock<ISmsService>());
 
         await job.CalculateDailyFinesAsync();
 
@@ -155,8 +197,10 @@ public class FineCalculationJobTests
         rentals.Setup(r => r.GetRentalsWithOutstandingFinesAsync())
             .ReturnsAsync(Result.Success(new List<RentalDto> { rental }));
 
+        using var context = CreateContext();
         var notifications = new Mock<INotificationRepository>();
         var job = CreateJob(
+            context,
             rentals,
             notifications,
             new Mock<IServiceRepository<SubscriberDto, SubscriberCommand>>(),
@@ -186,11 +230,13 @@ public class FineCalculationJobTests
             }
         };
 
+        using var context = CreateContext();
         var rentals = new Mock<IRentalRepository>();
         rentals.Setup(r => r.GetRentalsWithOutstandingFinesAsync())
             .ReturnsAsync(Result.Success(new List<RentalDto> { rental }));
 
         var job = CreateJob(
+            context,
             rentals,
             new Mock<INotificationRepository>(),
             new Mock<IServiceRepository<SubscriberDto, SubscriberCommand>>(),
@@ -201,19 +247,4 @@ public class FineCalculationJobTests
 
         rentals.Verify(r => r.SaveAsync(It.IsAny<RentalCommand>(), It.IsAny<Guid?>()), Times.Never);
     }
-
-    private static FineCalculationJob CreateJob(
-        Mock<IRentalRepository> rentals,
-        Mock<INotificationRepository> notifications,
-        Mock<IServiceRepository<SubscriberDto, SubscriberCommand>> subscribers,
-        Mock<ISmsService> sms,
-        FineSettings? settings = null)
-        => new(
-            rentals.Object,
-            subscribers.Object,
-            notifications.Object,
-            Mock.Of<IEmailService>(),
-            sms.Object,
-            Options.Create(settings ?? new FineSettings { DailyRate = 1m, GracePeriodDays = 0, MaxFinePerBook = 50m }),
-            Mock.Of<ILogger<FineCalculationJob>>());
 }

@@ -213,6 +213,36 @@ namespace Infrastructure.IRepository.ServiceRepository
                 .Map(d => d.CreatedOn, s => s.CreatedOn)
                 .Map(d => d.CompletedOn, s => s.CompletedOn)
                 .Map(d => d.FailureReason, s => s.FailureReason);
+
+            // MemberNotification
+            TypeAdapterConfig<MemberNotification, MemberNotificationDto>
+                .NewConfig()
+                .Map(d => d.Id, s => s.Id)
+                .Map(d => d.SubscriberId, s => s.SubscriberId)
+                .Map(d => d.ApplicationUserId, s => s.ApplicationUserId)
+                .Map(d => d.Kind, s => (MemberNotificationKindDto)(int)s.Kind)
+                .Map(d => d.DedupeKey, s => s.DedupeKey)
+                .Map(d => d.BookTitle, s => s.BookTitle)
+                .Map(d => d.Days, s => s.Days)
+                .Map(d => d.Amount, s => s.Amount)
+                .Map(d => d.Currency, s => s.Currency)
+                .Map(d => d.TargetUrl, s => s.TargetUrl)
+                .Map(d => d.CreatedOn, s => s.CreatedOn)
+                .Map(d => d.IsRead, s => s.IsRead)
+                .Map(d => d.ReadOn, s => s.ReadOn);
+
+            // EmailOutbox -> EmailOutboxDto
+            TypeAdapterConfig<EmailOutboxMessage, EmailOutboxDto>
+                .NewConfig()
+                .Map(d => d.Id, s => s.Id)
+                .Map(d => d.Kind, s => s.Kind)
+                .Map(d => d.ToEmail, s => s.ToEmail)
+                .Map(d => d.Subject, s => s.Subject)
+                .Map(d => d.HtmlBody, s => s.HtmlBody)
+                .Map(d => d.TextBody, s => s.TextBody)
+                .Map(d => d.Culture, s => s.Culture)
+                .Map(d => d.Attempts, s => s.Attempts)
+                .Map(d => d.RelatedEntityId, s => s.RelatedEntityId);
         }
     }
 }

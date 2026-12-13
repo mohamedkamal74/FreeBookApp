@@ -1,33 +1,33 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
-using System.Net;
 using System.Threading.Tasks;
-using Domin.Entity;
-using FreeBook.Resources;
+using FreeBook.Services.Application;
 using Infrastructure.Common.Configuration;
-using Infrastructure.Common.Interfaces;
-using Infrastructure.Data;
 using Infrastructure.IRepository;
 using Infrastructure.ViewModel;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace FreeBook.Services
 {
     /// <summary>
-    /// Orchestrates the overdue notification process:
-    /// finds overdue rental copies, sends localized emails, and records notifications
-    /// to prevent duplicates on subsequent runs.
+    /// Orchestrates the overdue notification process: finds overdue rental copies, writes
+    /// the admin notification row, then hands the event to
+    /// <see cref="MemberNotificationService"/> so the member gets an inbox row and a queued
+    /// email in their preferred language. Copy ids are recorded to prevent duplicates on
+    /// subsequent runs.
     /// </summary>
     public class OverdueNotificationService
     {
+        private const string Channel = "Email";
+        private const string AdminRentalsUrl = "/Admin/Rentals/Rentals";
+
         private readonly IRentalRepository _rentalRepo;
         private readonly IServiceRepository<SubscriberDto, SubscriberCommand> _subscriberRepo;
         private readonly IOverdueNotificationRepository _overdueNotificationRepo;
-        private readonly IEmailService _emailService;
+        private readonly INotificationRepository _notificationRepo;
+        private readonly IMemberNotificationService _memberNotifications;
         private readonly ILogger<OverdueNotificationService> _logger;
         private readonly OverdueNotificationSettings _settings;
 
@@ -35,21 +35,22 @@ namespace FreeBook.Services
             IRentalRepository rentalRepo,
             IServiceRepository<SubscriberDto, SubscriberCommand> subscriberRepo,
             IOverdueNotificationRepository overdueNotificationRepo,
-            IEmailService emailService,
+            INotificationRepository notificationRepo,
+            IMemberNotificationService memberNotifications,
             ILogger<OverdueNotificationService> logger,
             IOptions<OverdueNotificationSettings> settings)
         {
             _rentalRepo = rentalRepo;
             _subscriberRepo = subscriberRepo;
             _overdueNotificationRepo = overdueNotificationRepo;
-            _emailService = emailService;
+            _notificationRepo = notificationRepo;
+            _memberNotifications = memberNotifications;
             _logger = logger;
             _settings = settings.Value;
         }
 
         /// <summary>
-        /// Executes the overdue notification job.
-        /// Returns the number of emails sent.
+        /// Executes the overdue notification job. Returns the number of emails queued.
         /// </summary>
         public async Task<int> SendOverdueNotificationsAsync()
         {
@@ -77,10 +78,10 @@ namespace FreeBook.Services
             }
 
             // 2. Get already notified copy IDs (idempotency)
-            var notifiedResult = await _overdueNotificationRepo.GetNotifiedCopyIdsAsync("Email");
+            var notifiedResult = await _overdueNotificationRepo.GetNotifiedCopyIdsAsync(Channel);
             var notifiedCopyIds = notifiedResult.IsSuccess ? notifiedResult.Value : new HashSet<Guid>();
 
-            int emailsSent = 0;
+            int emailsQueued = 0;
             var now = DateTime.UtcNow;
             var gracePeriod = TimeSpan.FromHours(_settings.GracePeriodHours);
 
@@ -94,25 +95,9 @@ namespace FreeBook.Services
                 }
 
                 var subscriber = subscriberResult.Value;
-                if (string.IsNullOrWhiteSpace(subscriber.Email))
-                {
-                    _logger.LogWarning("Subscriber {SubscriberId} has no email", rental.SubscriberId);
-                    continue;
-                }
-
-                // Get the user's culture (default to en)
-                var culture = GetSubscriberCulture(subscriber);
 
                 foreach (var copy in rental.RentalCopies.Where(c => c.ReturnDate == null && c.EndDate < now))
                 {
-                    // Skip if already notified
-                    if (notifiedCopyIds.Contains(copy.BookCopyId))
-                    {
-                        _logger.LogDebug("Already notified for copy {CopyId}", copy.BookCopyId);
-                        continue;
-                    }
-
-                    // Check grace period
                     var overdueDuration = now - copy.EndDate;
                     if (overdueDuration < gracePeriod)
                     {
@@ -124,85 +109,68 @@ namespace FreeBook.Services
                     var bookTitle = copy.BookCopy?.Book?.Name ?? "Unknown Book";
                     var copySerial = copy.BookCopy?.SerialNumber ?? 0;
 
-                    // Build return URL
-                    var returnUrl = BuildReturnUrl(rental.Id, copy.BookCopyId);
+                    // Admin parity: the alert center sees the same event as the member.
+                    await UpsertAdminNotificationAsync(rental.Id, copy.BookCopyId, subscriber, bookTitle, daysOverdue);
 
-                    // Send localized email
-                    try
+                    if (notifiedCopyIds.Contains(copy.BookCopyId))
                     {
-                        await SendOverdueEmailAsync(
-                            subscriber.Email,
-                            subscriber.FullName,
-                            bookTitle,
-                            copySerial,
-                            copy.EndDate,
-                            daysOverdue,
-                            returnUrl,
-                            culture);
-
-                        // Record notification to prevent duplicates
-                        await _overdueNotificationRepo.RecordAsync(copy.BookCopyId, subscriber.Email, "Email", culture);
-                        emailsSent++;
-
-                        _logger.LogInformation("Sent overdue notification to {Email} for rental {RentalId} copy {CopyId} ({Days} days overdue)",
-                            subscriber.Email, rental.Id, copy.BookCopyId, daysOverdue);
+                        _logger.LogDebug("Already notified for copy {CopyId}", copy.BookCopyId);
+                        continue;
                     }
-                    catch (Exception ex)
+
+                    if (string.IsNullOrWhiteSpace(subscriber.Email))
                     {
-                        _logger.LogError(ex, "Failed to send overdue email to {Email} for rental {RentalId}", subscriber.Email, rental.Id);
+                        _logger.LogWarning("Subscriber {SubscriberId} has no email", rental.SubscriberId);
+                        continue;
                     }
+
+                    await _memberNotifications.OverdueAsync(
+                        subscriber,
+                        rental.Id,
+                        copy.BookCopyId,
+                        bookTitle,
+                        copySerial,
+                        copy.EndDate,
+                        daysOverdue);
+
+                    var culture = _memberNotifications.ResolveCulture(subscriber);
+                    await _overdueNotificationRepo.RecordAsync(copy.BookCopyId, subscriber.Email, Channel, culture);
+                    emailsQueued++;
+
+                    _logger.LogInformation(
+                        "Queued overdue notification to {Email} for rental {RentalId} copy {CopyId} ({Days} days overdue)",
+                        subscriber.Email, rental.Id, copy.BookCopyId, daysOverdue);
                 }
             }
 
-            _logger.LogInformation("Overdue notification job completed. Emails sent: {Count}", emailsSent);
-            return emailsSent;
+            _logger.LogInformation("Overdue notification job completed. Emails queued: {Count}", emailsQueued);
+            return emailsQueued;
         }
 
-        private async Task SendOverdueEmailAsync(
-            string toEmail,
-            string subscriberName,
+        private async Task UpsertAdminNotificationAsync(
+            Guid rentalId,
+            Guid bookCopyId,
+            SubscriberDto subscriber,
             string bookTitle,
-            int copySerial,
-            DateTime dueDate,
-            int daysOverdue,
-            string returnUrl,
-            string culture)
+            int daysOverdue)
         {
-            var cultureInfo = new CultureInfo(culture);
+            var saved = await _notificationRepo.UpsertAsync(new NotificationCommand
+            {
+                Type = NotificationKindDto.RentalOverdue,
+                DedupeKey = $"overdue:{rentalId}:{bookCopyId}",
+                SubscriberName = subscriber.FullName,
+                BookTitle = bookTitle,
+                Days = daysOverdue,
+                TargetUrl = AdminRentalsUrl
+            });
 
-            var subject = string.Format(
-                ResourceWeb.ResourceManager.GetString("msgOverdueSubject", cultureInfo) ?? "msgOverdueSubject",
-                bookTitle);
-            var body = string.Format(
-                ResourceWeb.ResourceManager.GetString("msgOverdueBody", cultureInfo) ?? "msgOverdueBody",
-                WebUtility.HtmlEncode(subscriberName),
-                WebUtility.HtmlEncode(bookTitle),
-                copySerial,
-                dueDate,
-                daysOverdue,
-                WebUtility.HtmlEncode(returnUrl));
-
-            var textBody = $"{subscriberName},\n\n" +
-                $"The book \"{bookTitle}\" (Copy #{copySerial}) was due on {dueDate:yyyy-MM-dd} and is now {daysOverdue} day(s) overdue.\n" +
-                $"Please return the book as soon as possible.\n\n" +
-                $"View your rentals: {returnUrl}\n\n" +
-                $"Thank you,\nBookify Library";
-
-            await _emailService.SendAsync(toEmail, subject, body, textBody);
-        }
-
-        private string BuildReturnUrl(Guid rentalId, Guid copyId)
-        {
-            var baseUrl = _settings.BaseUrl?.TrimEnd('/') ?? "https://localhost:5128";
-            // Point to member's rental page where they can see return options
-            return $"{baseUrl}/Member/Books?rentalId={rentalId}&copyId={copyId}";
-        }
-
-        private string GetSubscriberCulture(SubscriberDto subscriber)
-        {
-            // Try to infer culture from email domain or default to 'en'
-            // Could be extended to store preferred culture on subscriber
-            return "en";
+            if (!saved.IsSuccess)
+            {
+                _logger.LogWarning(
+                    "Failed to save overdue notification for rental {RentalId}: {Error}",
+                    rentalId,
+                    saved.Error?.Message);
+            }
         }
     }
 }

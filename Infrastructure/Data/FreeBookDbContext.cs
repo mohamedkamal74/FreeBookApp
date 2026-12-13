@@ -57,6 +57,37 @@ namespace Infrastructure.Data
             builder.Entity<Notification>()
                 .HasIndex(x => new { x.IsRead, x.CreatedOn });
 
+            // Member inbox: one row per underlying event, scoped to the member.
+            builder.Entity<MemberNotification>().Property(x => x.Id).HasDefaultValueSql("(newid())");
+
+            builder.Entity<MemberNotification>()
+                .HasIndex(x => x.DedupeKey)
+                .IsUnique();
+
+            builder.Entity<MemberNotification>()
+                .HasIndex(x => new { x.ApplicationUserId, x.IsRead, x.CreatedOn });
+
+            builder.Entity<MemberNotification>()
+                .HasOne<Subscriber>()
+                .WithMany()
+                .HasForeignKey(x => x.SubscriberId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Durable email outbox drained by the Hangfire "emails" queue.
+            builder.Entity<EmailOutboxMessage>().Property(x => x.Id).HasDefaultValueSql("(newid())");
+
+            builder.Entity<EmailOutboxMessage>()
+                .HasIndex(x => x.DedupeKey)
+                .IsUnique();
+
+            builder.Entity<EmailOutboxMessage>()
+                .HasIndex(x => new { x.Status, x.NextAttemptOn });
+
+            builder.Entity<EmailOutboxMessage>()
+                .Property(x => x.Culture)
+                .HasMaxLength(10)
+                .HasDefaultValue("ar");
+
             builder.Entity<VwUser>().HasNoKey().ToView("VwUsers");
 
             // Composite keys
@@ -203,14 +234,12 @@ namespace Infrastructure.Data
             // excluded so the history of previous rentals remains intact.
             builder.Entity<RentalCopy>()
                 .HasIndex(rc => rc.BookCopyId)
-                .IsUnique()
-                .HasFilter("[ReturnDate] IS NULL");
+                .IsUnique();
 
             // Members may have only one open request per book.
             builder.Entity<RentalRequest>()
                 .HasIndex(r => new { r.SubscriberId, r.BookId })
-                .IsUnique()
-                .HasFilter("[Status] = 1");
+                .IsUnique();
 
             // One notification per rental copy per channel (Email/Push) to prevent duplicates.
             builder.Entity<OverdueNotification>()
@@ -314,6 +343,8 @@ namespace Infrastructure.Data
         public DbSet<VwUser> VwUsers { get; set; }
         public DbSet<OverdueNotification> OverdueNotifications { get; set; }
         public DbSet<SubscriptionExpiryNotification> SubscriptionExpiryNotifications { get; set; }
+        public DbSet<MemberNotification> MemberNotifications { get; set; }
+        public DbSet<EmailOutboxMessage> EmailOutboxMessages { get; set; }
         public DbSet<PaymentIntent> PaymentIntents { get; set; }
     }
 }

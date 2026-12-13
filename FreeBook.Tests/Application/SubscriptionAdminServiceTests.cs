@@ -10,6 +10,7 @@ using Infrastructure.Common.Interfaces;
 using Infrastructure.IRepository;
 using Infrastructure.ViewModel;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -216,10 +217,12 @@ public class SubscriptionAdminServiceTests
         var subscriptions = new Mock<ISubscriptionRepository>();
         var subscribers = new Mock<IServiceRepository<SubscriberDto, SubscriberCommand>>();
 
+        var memberNotifications = new Mock<IMemberNotificationService>();
+
         var renewal = new SubscriptionRenewalService(
             subscriptions.Object,
             subscribers.Object,
-            Mock.Of<IEmailService>(),
+            memberNotifications.Object,
             NullLogger<SubscriptionRenewalService>.Instance,
             Options.Create(new SubscriptionSettings()));
 

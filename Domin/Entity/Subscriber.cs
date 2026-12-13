@@ -57,6 +57,14 @@ namespace Domin.Entity
 
         public bool IsBlackListed { get; set; } = false;
 
+        /// <summary>
+        /// Preferred language for outgoing mail and in-app messages. Background jobs have
+        /// no request culture, so this is the only reliable per-member signal. Falls back
+        /// to the configured default when empty.
+        /// </summary>
+        [MaxLength(10)]
+        public string? PreferredCulture { get; set; }
+
         public DateTime CreatedOn { get; set; } = DateTime.UtcNow;
 
         /// <summary>
