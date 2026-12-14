@@ -139,7 +139,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 _context.RentalRequests.Add(request);
                 await _context.SaveChangesAsync();
                 return Result.Success(request.Id);
-            }, "CreateRentalRequestForUser");
+            }, "CreateRentalRequestForUser", uniqueViolationErrorCode: ErrorCodes.DuplicatePending);
         }
 
         public Task<Result<Guid?>> ApproveAsync(
@@ -199,7 +199,7 @@ namespace Infrastructure.IRepository.ServiceRepository
 
                 await _context.SaveChangesAsync();
                 return Result.Success<Guid?>(rental.Id);
-            }, "ApproveRentalRequest", uniqueViolationErrorCode: ErrorCodes.CopyChanged);
+            }, "ApproveRentalRequest", concurrencyErrorCode: ErrorCodes.StaleRequest, uniqueViolationErrorCode: ErrorCodes.CopyChanged);
         }
 
         public Task<Result<bool>> RejectAsync(Guid requestId, string? reviewedById, string? reason = null)
@@ -217,7 +217,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 request.RejectionReason = reason;
                 await _context.SaveChangesAsync();
                 return Result.Success(true);
-            }, "RejectRentalRequest");
+            }, "RejectRentalRequest", concurrencyErrorCode: ErrorCodes.StaleRequest);
 
         public Task<Result<bool>> CancelAsync(Guid requestId, string applicationUserId)
         {
@@ -240,7 +240,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 request.ReviewedOn = DateTime.UtcNow;
                 await _context.SaveChangesAsync();
                 return Result.Success(true);
-            }, "CancelRentalRequest");
+            }, "CancelRentalRequest", concurrencyErrorCode: ErrorCodes.StaleRequest);
         }
 
         private IQueryable<RentalRequest> QueryWithDetails() => _context.RentalRequests
