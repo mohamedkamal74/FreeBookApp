@@ -125,7 +125,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                 .Map(d => d.Subscriptions, s => s.Subscriptions)
                 .MaxDepth(2);
 
-            // Subscription - No circular references directly; Subscriber ignores Governorate
+            // Subscription - Subscriber.Subscriptions creates a cycle; MaxDepth breaks it.
             TypeAdapterConfig<Subscription, SubscriptionDto>
                 .NewConfig()
                 .Map(d => d.Id, s => s.Id)
@@ -134,7 +134,8 @@ namespace Infrastructure.IRepository.ServiceRepository
                 .Map(d => d.StartDate, s => s.StartDate)
                 .Map(d => d.EndDate, s => s.EndDate)
                 .Map(d => d.CreatedById, s => s.CreatedById)
-                .Map(d => d.CreatedOn, s => s.CreatedOn);
+                .Map(d => d.CreatedOn, s => s.CreatedOn)
+                .MaxDepth(2);
 
             // Rental - No circular references directly; cycles handled by ignoring on Subscriber/BookCopy
             TypeAdapterConfig<Rental, RentalDto>
