@@ -164,7 +164,7 @@ namespace Infrastructure.IRepository.ServiceRepository
 
                 await _context.SaveChangesAsync();
                 return Result.Success(rental.Id);
-            }, "CreateRentalForAdmin");
+            }, "CreateRentalForAdmin", uniqueViolationErrorCode: ErrorCodes.CopyChanged);
         }
 
         public Task<Result<bool>> ReturnCopyAsync(

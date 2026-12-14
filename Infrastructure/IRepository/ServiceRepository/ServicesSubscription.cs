@@ -190,7 +190,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     subscriberId, newSubscription.Id, paymentIntent.Id);
 
                 return Result.Success(newSubscription.Adapt<SubscriptionDto>());
-            }, "RenewSubscription");
+            }, "RenewSubscription", concurrencyErrorCode: ErrorCodes.StaleRequest);
         }
 
         public override async Task<Result<SubscriptionDto?>> FindByAsync(string name)

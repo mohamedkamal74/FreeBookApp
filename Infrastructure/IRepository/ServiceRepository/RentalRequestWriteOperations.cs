@@ -199,7 +199,7 @@ namespace Infrastructure.IRepository.ServiceRepository
 
                 await _context.SaveChangesAsync();
                 return Result.Success<Guid?>(rental.Id);
-            }, "ApproveRentalRequest");
+            }, "ApproveRentalRequest", uniqueViolationErrorCode: ErrorCodes.CopyChanged);
         }
 
         public Task<Result<bool>> RejectAsync(Guid requestId, string? reviewedById, string? reason = null)

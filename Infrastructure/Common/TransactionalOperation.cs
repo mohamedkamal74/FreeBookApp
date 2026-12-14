@@ -22,12 +22,16 @@ namespace Infrastructure.Common
         /// <param name="logger">Logger for the calling operation.</param>
         /// <param name="action">Async action that receives the transaction (or null if non-relational).</param>
         /// <param name="operationName">Name used in log messages.</param>
+        /// <param name="concurrencyErrorCode">Error code to return on concurrency conflicts.</param>
+        /// <param name="uniqueViolationErrorCode">Error code to return on unique-constraint violations.</param>
         /// <returns>Result with success/failure and error details.</returns>
         public static async Task<Result<T>> RunAsync<T>(
             FreeBookDbContext context,
             ILogger logger,
             Func<IDbContextTransaction?, Task<Result<T>>> action,
-            string operationName)
+            string operationName,
+            string concurrencyErrorCode = ErrorCodes.Concurrency,
+            string uniqueViolationErrorCode = ErrorCodes.UniqueViolation)
         {
             IDbContextTransaction? transaction = null;
             try
@@ -46,13 +50,13 @@ namespace Infrastructure.Common
             {
                 await RollbackAsync(transaction);
                 logger.LogWarning(ex, "Concurrency conflict in {Operation}", operationName);
-                return Result.Failure<T>(ErrorCodes.Concurrency, "Record was modified by another request");
+                return Result.Failure<T>(concurrencyErrorCode, "Record was modified by another request");
             }
             catch (Exception ex) when (RentalWriteErrors.IsUniqueViolation(ex))
             {
                 await RollbackAsync(transaction);
                 logger.LogWarning(ex, "Unique constraint violation in {Operation}", operationName);
-                return Result.Failure<T>(ErrorCodes.UniqueViolation, "Duplicate record");
+                return Result.Failure<T>(uniqueViolationErrorCode, "Duplicate record");
             }
             catch (Exception ex)
             {
@@ -74,13 +78,15 @@ namespace Infrastructure.Common
             FreeBookDbContext context,
             ILogger logger,
             Func<IDbContextTransaction?, Task> action,
-            string operationName)
+            string operationName,
+            string concurrencyErrorCode = ErrorCodes.Concurrency,
+            string uniqueViolationErrorCode = ErrorCodes.UniqueViolation)
         {
             return await RunAsync<bool>(context, logger, async tx =>
             {
                 await action(tx);
                 return Result.Success(true);
-            }, operationName);
+            }, operationName, concurrencyErrorCode, uniqueViolationErrorCode);
         }
 
         private static async Task RollbackAsync(IDbContextTransaction? transaction)
