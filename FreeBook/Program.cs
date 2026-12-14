@@ -149,9 +149,12 @@ try
     builder.Services.AddScoped<IPaymentIntentRepository, ServicesPaymentIntent>();
     builder.Services.AddScoped<IServiceRepository<GovernorateDto, GovernorateCommand>, ServicesGovernorate>();
     builder.Services.AddScoped<IServiceRepository<AreaDto, AreaCommand>, ServicesArea>();
+    builder.Services.AddScoped<INotificationRepository, ServicesNotification>();
     builder.Services.AddScoped<IMemberNotificationRepository, ServicesMemberNotification>();
     builder.Services.AddScoped<IEmailOutboxRepository, ServicesEmailOutbox>();
-    builder.Services.AddScoped<IMemberNotificationService, MemberNotificationService>();
+    builder.Services.AddScoped<FreeBook.Services.SubscriptionRenewalService>();
+    builder.Services.AddScoped<MemberNotificationService>();
+    builder.Services.AddScoped<IMemberNotificationService>(sp => sp.GetRequiredService<MemberNotificationService>());
     builder.Services.AddScoped<FreeBook.Services.Application.MemberNotificationInboxService>();
     builder.Services.AddScoped<FreeBook.Services.Application.RentalAdminService>();
     builder.Services.AddScoped<FreeBook.Services.Application.RentalErrorMessageLocalizer>();

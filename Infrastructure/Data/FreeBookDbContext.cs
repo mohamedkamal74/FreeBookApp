@@ -234,12 +234,14 @@ namespace Infrastructure.Data
             // excluded so the history of previous rentals remains intact.
             builder.Entity<RentalCopy>()
                 .HasIndex(rc => rc.BookCopyId)
-                .IsUnique();
+                .IsUnique()
+                .HasFilter("[ReturnDate] IS NULL");
 
             // Members may have only one open request per book.
             builder.Entity<RentalRequest>()
                 .HasIndex(r => new { r.SubscriberId, r.BookId })
-                .IsUnique();
+                .IsUnique()
+                .HasFilter("[Status] = 1");
 
             // One notification per rental copy per channel (Email/Push) to prevent duplicates.
             builder.Entity<OverdueNotification>()
