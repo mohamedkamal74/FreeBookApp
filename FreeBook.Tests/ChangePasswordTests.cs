@@ -120,15 +120,17 @@ public class ChangePasswordTests : IClassFixture<CustomWebApplicationFactory>
             }));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Contains("/Admin/Accounts/ChangePassword", response.Headers.Location!.OriginalString);
+        var location = response.Headers.Location!.OriginalString;
+        Assert.DoesNotContain("/Admin/Accounts/ChangePassword", location);
+        Assert.Contains("/", location);
 
         Assert.False(await CheckPasswordAsync(selfEmail, OriginalPassword));
         Assert.True(await CheckPasswordAsync(selfEmail, NewPassword));
         Assert.True(await CheckPasswordAsync(otherEmail, OtherPassword));
         Assert.False(await CheckPasswordAsync(otherEmail, NewPassword));
 
-        var afterPost = await client.GetStringAsync("/Admin/Accounts/ChangePassword?culture=en");
-        Assert.Contains(JsonSerializer.Serialize("Password changed successfully"), afterPost);
+        var afterPost = await client.GetStringAsync("/?culture=en");
+        Assert.Contains("Password changed successfully", afterPost);
     }
 
     private HttpClient CreateClient() => _factory.CreateClient(new WebApplicationFactoryClientOptions

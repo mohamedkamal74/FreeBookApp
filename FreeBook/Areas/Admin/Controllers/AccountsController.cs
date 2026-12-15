@@ -209,6 +209,9 @@ namespace FreeBook.Areas.Admin.Controllers
                 "lbNotSave",
                 "lbMsgNotSaveChangePassword");
 
+            if (result.IsSuccess)
+                return RedirectToAction("Index", "Home", new { area = "" });
+
             return RedirectToAction(nameof(ChangePassword));
         }
 
