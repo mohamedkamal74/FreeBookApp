@@ -1520,4 +1520,43 @@
   </data>
   <data name="lbNotificationsDesc" xml:space="preserve">
     <value>تابع هنا كل ما يتعلق بإعاراتك واشتراكك والغرامات.</value>
-  </data></root>
+  </data>  <data name="lbMySummary" xml:space="preserve">
+    <value>ملخصي</value>
+  </data>
+  <data name="lbMySummaryDesc" xml:space="preserve">
+    <value>نظرة سريعة على طلباتك واستعاراتك واشتراكك.</value>
+  </data>
+  <data name="lbRecentActivity" xml:space="preserve">
+    <value>أحدث النشاطات</value>
+  </data>
+  <data name="lbRecentActivityDesc" xml:space="preserve">
+    <value>أحدث الاشتراكات والتجديدات والغرامات غير المدفوعة.</value>
+  </data>
+  <data name="lbType" xml:space="preserve">
+    <value>النوع</value>
+  </data>
+  <data name="lbAmount" xml:space="preserve">
+    <value>المبلغ</value>
+  </data>
+  <data name="lbNewSubscription" xml:space="preserve">
+    <value>اشتراك جديد</value>
+  </data>
+  <data name="lbRenewal" xml:space="preserve">
+    <value>تجديد</value>
+  </data>
+  <data name="lbUnpaid" xml:space="preserve">
+    <value>غير مدفوع</value>
+  </data>
+  <data name="lbPendingRequests" xml:space="preserve">
+    <value>الطلبات المعلقة</value>
+  </data>
+  <data name="lbOverdueRentals" xml:space="preserve">
+    <value>الاستعارات المتأخرة</value>
+  </data>
+  <data name="lbSubscriptionStatus" xml:space="preserve">
+    <value>حالة الاشتراك</value>
+  </data>
+  <data name="lbInactive" xml:space="preserve">
+    <value>غير نشط</value>
+  </data>
+</root>

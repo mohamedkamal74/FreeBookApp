@@ -1,3 +1,4 @@
+using Domin.Entity;
 using Infrastructure.Common;
 using Infrastructure.Data;
 using Infrastructure.IRepository;
@@ -10,6 +11,7 @@ namespace Infrastructure.IRepository.ServiceRepository
     public sealed class ServicesPublicHome : IPublicHomeQueryService
     {
         private const int MaxTake = 24;
+        private const int MaxTimelineTake = 20;
 
         private readonly FreeBookDbContext _context;
         private readonly ILogger<ServicesPublicHome> _logger;
@@ -36,6 +38,110 @@ namespace Infrastructure.IRepository.ServiceRepository
                     ErrorCodes.PublicHomeError,
                     "Failed to load available books",
                     ex.Message);
+            }
+        }
+
+        public async Task<Result<MemberHomeSummaryDto>> GetMemberSummaryAsync(string applicationUserId)
+        {
+            if (string.IsNullOrWhiteSpace(applicationUserId))
+                return Result.Failure<MemberHomeSummaryDto>(ErrorCodes.NotFound, "User is required");
+
+            try
+            {
+                var now = DateTime.UtcNow;
+                var subscriber = await _context.Subscribers
+                    .AsNoTracking()
+                    .Where(x => x.ApplicationUserId == applicationUserId)
+                    .Select(x => new { x.Id })
+                    .FirstOrDefaultAsync();
+
+                if (subscriber is null)
+                {
+                    return Result.Success(new MemberHomeSummaryDto());
+                }
+
+                var pendingRequests = await _context.RentalRequests
+                    .AsNoTracking()
+                    .CountAsync(x => x.SubscriberId == subscriber.Id && x.Status == RentalRequestStatus.Pending);
+
+                var activeCopies = await _context.RentalCopies
+                    .AsNoTracking()
+                    .Where(x => x.ReturnDate == null && x.Rental != null && x.Rental.SubscriberId == subscriber.Id)
+                    .Select(x => new { x.EndDate })
+                    .ToListAsync();
+
+                var activeSubscriptionEnd = await _context.Subscriptions
+                    .AsNoTracking()
+                    .Where(x => x.SubscriberId == subscriber.Id && x.StartDate <= now && x.EndDate >= now)
+                    .OrderByDescending(x => x.EndDate)
+                    .Select(x => (DateTime?)x.EndDate)
+                    .FirstOrDefaultAsync();
+
+                return Result.Success(new MemberHomeSummaryDto
+                {
+                    PendingRequestsCount = pendingRequests,
+                    ActiveRentalsCount = activeCopies.Count,
+                    OverdueRentalsCount = activeCopies.Count(x => x.EndDate < now),
+                    HasActiveSubscription = activeSubscriptionEnd.HasValue,
+                    SubscriptionEndDate = activeSubscriptionEnd
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading member home summary for {ApplicationUserId}", applicationUserId);
+                return Result.Failure<MemberHomeSummaryDto>(ErrorCodes.PublicHomeError, "Failed to load member summary", ex.Message);
+            }
+        }
+
+        public async Task<Result<List<AdminTimelineItemDto>>> GetAdminTimelineAsync(int take = 10)
+        {
+            try
+            {
+                var size = Math.Clamp(take, 1, MaxTimelineTake);
+
+                var subscriptions = await _context.Subscriptions
+                    .AsNoTracking()
+                    .Include(x => x.Subscriber)
+                    .OrderByDescending(x => x.CreatedOn)
+                    .Take(size)
+                    .Select(x => new AdminTimelineItemDto
+                    {
+                        EventType = x.RenewalPaymentIntentId != null ? AdminTimelineEventType.Renewal : AdminTimelineEventType.NewSubscription,
+                        SubscriberName = ((x.Subscriber!.FirstName ?? "") + " " + (x.Subscriber!.LastName ?? "")).Trim(),
+                        OccurredOn = x.CreatedOn,
+                        Amount = null,
+                        IsPaid = null
+                    })
+                    .ToListAsync();
+
+                var fines = await _context.Rentals
+                    .AsNoTracking()
+                    .Include(x => x.Subscriber)
+                    .Where(x => !x.PenaltyPaid && x.TotalFine.HasValue && x.TotalFine.Value > 0)
+                    .OrderByDescending(x => x.StartDate)
+                    .Take(size)
+                    .Select(x => new AdminTimelineItemDto
+                    {
+                        EventType = AdminTimelineEventType.Fine,
+                        SubscriberName = ((x.Subscriber!.FirstName ?? "") + " " + (x.Subscriber!.LastName ?? "")).Trim(),
+                        OccurredOn = x.StartDate,
+                        Amount = x.TotalFine,
+                        IsPaid = x.PenaltyPaid
+                    })
+                    .ToListAsync();
+
+                var timeline = subscriptions
+                    .Concat(fines)
+                    .OrderByDescending(x => x.OccurredOn)
+                    .Take(size)
+                    .ToList();
+
+                return Result.Success(timeline);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading admin home timeline");
+                return Result.Failure<List<AdminTimelineItemDto>>(ErrorCodes.PublicHomeError, "Failed to load admin timeline", ex.Message);
             }
         }
     }

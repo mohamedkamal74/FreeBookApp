@@ -77,6 +77,8 @@
     </div>
 </section>
 
+@if (!isAdmin)
+{
 <!-- ============================================================
      FEATURES / HERO BOXES
      ============================================================ -->
@@ -126,6 +128,7 @@
         </div>
     </div>
 </section>
+}
 
 <!-- ============================================================
      AVAILABLE BOOKS
@@ -253,6 +256,90 @@
         </div>
     </div>
 </section>
+
+@if (isNormalUser && Model.MemberSummary is not null)
+{
+<section class="features" aria-labelledby="member-summary-title">
+    <div class="container-custom">
+        <header class="text-center mb-12 animate-fade-in-up">
+            <h2 id="member-summary-title" class="animate-fade-in-up">@Localizer["lbMySummary"]</h2>
+            <p class="animate-fade-in-up animate-delay-1">@Localizer["lbMySummaryDesc"]</p>
+        </header>
+        <div class="features-grid">
+            <article class="feature-card animate-fade-in-up animate-delay-1">
+                <div class="feature-icon"><i class="fas fa-clock"></i></div>
+                <h3 class="feature-title">@Model.MemberSummary.PendingRequestsCount</h3>
+                <p class="feature-description">@Localizer["lbPendingRequests"]</p>
+                <a asp-controller="Member" asp-action="Orders" class="feature-link">@Localizer["lbOrderBooks"] <i class="fas fa-arrow-right"></i></a>
+            </article>
+            <article class="feature-card animate-fade-in-up animate-delay-2">
+                <div class="feature-icon"><i class="fas fa-book-reader"></i></div>
+                <h3 class="feature-title">@Model.MemberSummary.ActiveRentalsCount</h3>
+                <p class="feature-description">@Localizer["lbActiveRentals"]</p>
+                <a asp-controller="Member" asp-action="MyRentals" class="feature-link">@Localizer["lbMyRentals"] <i class="fas fa-arrow-right"></i></a>
+            </article>
+            <article class="feature-card animate-fade-in-up animate-delay-3">
+                <div class="feature-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                <h3 class="feature-title">@Model.MemberSummary.OverdueRentalsCount</h3>
+                <p class="feature-description">@Localizer["lbOverdueRentals"]</p>
+                <a asp-controller="Member" asp-action="MyRentals" class="feature-link">@Localizer["lbMyRentals"] <i class="fas fa-arrow-right"></i></a>
+            </article>
+            <article class="feature-card animate-fade-in-up animate-delay-3">
+                <div class="feature-icon"><i class="fas fa-id-card"></i></div>
+                <h3 class="feature-title">@(Model.MemberSummary.HasActiveSubscription ? Localizer["lbActive"].Value : Localizer["lbInactive"].Value)</h3>
+                <p class="feature-description">
+                    @Localizer["lbSubscriptionStatus"]
+                    @if (Model.MemberSummary.SubscriptionEndDate.HasValue)
+                    {
+                        <span> - @Model.MemberSummary.SubscriptionEndDate.Value.ToLocalTime().ToString("yyyy-MM-dd")</span>
+                    }
+                </p>
+                <a asp-controller="Member" asp-action="Subscriptions" class="feature-link">@Localizer["lbSubscriptions"] <i class="fas fa-arrow-right"></i></a>
+            </article>
+        </div>
+    </div>
+</section>
+}
+
+@if (isAdmin && Model.AdminTimeline.Count > 0)
+{
+<section class="features" aria-labelledby="admin-timeline-title">
+    <div class="container-custom">
+        <header class="text-center mb-12 animate-fade-in-up">
+            <h2 id="admin-timeline-title" class="animate-fade-in-up">@Localizer["lbRecentActivity"]</h2>
+            <p class="animate-fade-in-up animate-delay-1">@Localizer["lbRecentActivityDesc"]</p>
+        </header>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>@Localizer["lbType"]</th>
+                        <th>@Localizer["lbSubscriber"]</th>
+                        <th>@Localizer["lbDate"]</th>
+                        <th>@Localizer["lbAmount"]</th>
+                        <th>@Localizer["lbStatus"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var item in Model.AdminTimeline)
+                {
+                    var typeKey = item.EventType == AdminTimelineEventType.NewSubscription ? "lbNewSubscription"
+                        : item.EventType == AdminTimelineEventType.Renewal ? "lbRenewal"
+                        : "lbFine";
+                    <tr>
+                        <td>@Localizer[typeKey]</td>
+                        <td>@(string.IsNullOrWhiteSpace(item.SubscriberName) ? "-" : item.SubscriberName)</td>
+                        <td>@item.OccurredOn.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>@(item.Amount.HasValue ? item.Amount.Value.ToString("0.##") : "-")</td>
+                        <td>@(item.EventType == AdminTimelineEventType.Fine ? Localizer["lbUnpaid"].Value : "-")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+}
 
 <!-- ============================================================
      NEWSLETTER (Footer area - rendered by Layout)

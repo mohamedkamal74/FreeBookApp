@@ -303,7 +303,8 @@ public class AuthorizationMatrixTests : IClassFixture<CustomWebApplicationFactor
         var html = await client.GetStringAsync("/?culture=en");
 
         AssertPublicAdminLinks(html, expected: false);
-        Assert.Equal(3, CountFeatureCards(html));
+        Assert.Equal(7, CountFeatureCards(html));
+        Assert.Contains("My Summary", html);
         Assert.DoesNotContain("href=\"/Admin\"", ExtractFooter(html));
         Assert.Contains("/Admin/Accounts/ChangePassword", html);
     }
@@ -317,10 +318,10 @@ public class AuthorizationMatrixTests : IClassFixture<CustomWebApplicationFactor
         var html = await client.GetStringAsync("/?culture=en");
 
         AssertPublicAdminLinks(html, expected: false);
-        Assert.Equal(3, CountFeatureCards(html));
-        Assert.Contains("Browse the library", html);
-        Assert.Contains("Request a rental", html);
-        Assert.Contains("Track your rentals", html);
+        Assert.Equal(0, CountFeatureCards(html));
+        Assert.DoesNotContain("Browse the library</h3>", html);
+        Assert.DoesNotContain("Request a rental</h3>", html);
+        Assert.DoesNotContain("Track your rentals</h3>", html);
         Assert.DoesNotContain("href=\"/hangfire\"", html);
         Assert.DoesNotContain("href=\"/swagger\"", html);
         Assert.Contains("href=\"/Admin/Dashboard/Index\"", html);

@@ -1520,4 +1520,43 @@ Bookify Library</value>
   </data>
   <data name="lbNotificationsDesc" xml:space="preserve">
     <value>Follow everything about your rentals, subscription and fines here.</value>
-  </data></root>
+  </data>  <data name="lbMySummary" xml:space="preserve">
+    <value>My Summary</value>
+  </data>
+  <data name="lbMySummaryDesc" xml:space="preserve">
+    <value>A quick overview of your requests, rentals, and subscription.</value>
+  </data>
+  <data name="lbRecentActivity" xml:space="preserve">
+    <value>Recent Activity</value>
+  </data>
+  <data name="lbRecentActivityDesc" xml:space="preserve">
+    <value>Latest subscriptions, renewals, and unpaid fines.</value>
+  </data>
+  <data name="lbType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="lbAmount" xml:space="preserve">
+    <value>Amount</value>
+  </data>
+  <data name="lbNewSubscription" xml:space="preserve">
+    <value>New Subscription</value>
+  </data>
+  <data name="lbRenewal" xml:space="preserve">
+    <value>Renewal</value>
+  </data>
+  <data name="lbUnpaid" xml:space="preserve">
+    <value>Unpaid</value>
+  </data>
+  <data name="lbPendingRequests" xml:space="preserve">
+    <value>Pending Requests</value>
+  </data>
+  <data name="lbOverdueRentals" xml:space="preserve">
+    <value>Overdue Rentals</value>
+  </data>
+  <data name="lbSubscriptionStatus" xml:space="preserve">
+    <value>Subscription Status</value>
+  </data>
+  <data name="lbInactive" xml:space="preserve">
+    <value>Inactive</value>
+  </data>
+</root>

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Claims;
 using FreeBook.Models;
 using Infrastructure.Common;
 using Infrastructure.IRepository;
@@ -25,6 +26,26 @@ namespace FreeBook.Controllers
             {
                 AvailableBooks = result.ValueOr(new List<AvailableBookCardDto>())
             };
+
+            if (User.Identity?.IsAuthenticated == true)
+            {
+                if (User.IsInRole("Admin"))
+                {
+                    var timeline = await _publicHomeQueries.GetAdminTimelineAsync();
+                    model.AdminTimeline = timeline.ValueOr(new List<AdminTimelineItemDto>());
+                }
+                else
+                {
+                    var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                    if (!string.IsNullOrWhiteSpace(userId))
+                    {
+                        var summary = await _publicHomeQueries.GetMemberSummaryAsync(userId);
+                        if (summary.IsSuccess)
+                            model.MemberSummary = summary.Value;
+                    }
+                }
+            }
+
             return View(model);
         }
 
