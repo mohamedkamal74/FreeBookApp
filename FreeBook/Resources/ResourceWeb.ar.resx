@@ -1634,4 +1634,19 @@
   <data name="msgBookCurrentlyUnavailable" xml:space="preserve">
     <value>لا توجد نسخ متاحة من هذا الكتاب حاليًا.</value>
   </data>
+  <data name="lbAccountMenu" xml:space="preserve">
+    <value>قائمة الحساب</value>
+  </data>
+  <data name="msgConfirmRentalRequest" xml:space="preserve">
+    <value>هل تريد إرسال طلب استعارة لهذا الكتاب؟ ستراجعه المكتبة، ولا تبدأ الاستعارة إلا بعد الموافقة. يمكنك إلغاء الطلب أثناء انتظار الموافقة من قائمة طلباتك.</value>
+  </data>
+  <data name="msgRentalRequestHint" xml:space="preserve">
+    <value>إرسال الطلب يعني إرساله لمراجعة المكتبة. لا تبدأ الاستعارة إلا بعد الموافقة، ويمكنك إلغاء الطلب أثناء الانتظار في أي وقت.</value>
+  </data>
+  <data name="msgConfirmSubscriptionRenewal" xml:space="preserve">
+    <value>هل تريد تجديد اشتراكك الآن لمدة {0} يوم؟ سيتم تسجيل التجديد فورًا وإرسال إشعار تأكيد إليك.</value>
+  </data>
+  <data name="msgSubscriptionRenewalHint" xml:space="preserve">
+    <value>التجديد يمدّ آخر اشتراك لديك فورًا لمدة {0} يوم ويسجّل عملية تجديد. ستصلك رسالة تأكيد.</value>
+  </data>
 </root>

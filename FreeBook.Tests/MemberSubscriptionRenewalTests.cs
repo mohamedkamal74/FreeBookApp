@@ -62,6 +62,12 @@ public class MemberSubscriptionRenewalTests : IClassFixture<CustomWebApplication
 
         Assert.Contains("id=\"tableMemberSubscriptions\"", page);
         Assert.Contains("action=\"/Member/RenewSubscription\"", page);
+        Assert.Contains(
+            $"data-confirm=\"Renew your subscription now for {RenewalPeriodDays} day(s)?",
+            WebUtility.HtmlDecode(page));
+        Assert.Contains(
+            $"Renewing extends your latest subscription immediately for {RenewalPeriodDays} day(s)",
+            WebUtility.HtmlDecode(page));
         Assert.Contains(seed.SubscriptionStartDate.ToString("yyyy-MM-dd"), page);
         Assert.Contains(seed.SubscriptionEndDate.ToString("yyyy-MM-dd"), page);
     }

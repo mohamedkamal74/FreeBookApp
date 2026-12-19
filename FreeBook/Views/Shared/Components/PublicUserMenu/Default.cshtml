@@ -1,0 +1,53 @@
+@model FreeBook.ViewComponents.PublicUserMenuModel
+@inject IStringLocalizer<ResourceWeb> Localizer
+@{
+    var displayName = string.IsNullOrWhiteSpace(Model.DisplayName)
+        ? Localizer["lbAccountMenu"].Value
+        : Model.DisplayName;
+}
+
+<div class="header-user">
+    <details class="user-menu">
+        <summary class="user-menu-toggle" aria-label="@Localizer["lbAccountMenu"]">
+            <span class="user-menu-avatar" aria-hidden="true">
+                @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+                {
+                    <img src="@Model.ImageUrl" alt="" width="32" height="32" />
+                }
+                else
+                {
+                    <i class="fas fa-user"></i>
+                }
+            </span>
+            <span class="user-menu-name">@displayName</span>
+            <i class="fas fa-chevron-down user-menu-caret" aria-hidden="true"></i>
+        </summary>
+        <div class="user-menu-panel">
+            <div class="user-menu-header">
+                <span class="user-menu-display-name">@displayName</span>
+                @if (!string.IsNullOrWhiteSpace(Model.Email))
+                {
+                    <span class="user-menu-email">@Model.Email</span>
+                }
+            </div>
+            <a asp-area="Admin"
+               asp-controller="Accounts"
+               asp-action="ChangePassword"
+               class="user-menu-item">
+                <i class="fas fa-key" aria-hidden="true"></i>
+                <span>@Localizer["lbbtnChangePassword"]</span>
+            </a>
+            <form asp-area="Admin"
+                  asp-controller="Accounts"
+                  asp-action="LogOut"
+                  method="post"
+                  class="user-menu-form">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="user-menu-item is-danger">
+                    <i class="fas fa-sign-out-alt" aria-hidden="true"></i>
+                    <span>@Localizer["lbLogout"]</span>
+                </button>
+            </form>
+        </div>
+    </details>
+</div>

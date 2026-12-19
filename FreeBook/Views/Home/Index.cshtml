@@ -187,22 +187,16 @@
             <div class="available-books-grid">
                 @foreach (var book in Model.Catalog.Items)
                 {
-                    var coverUrl = !string.IsNullOrWhiteSpace(book.ImageThumbnailUrl)
-                        ? book.ImageThumbnailUrl
-                        : book.ImageUrl;
+                    var coverUrl = BookCoverHelper.Resolve(
+                        book.ImageUrl,
+                        book.ImageThumbnailUrl,
+                        book.BookId);
                     <article class="available-book-card animate-fade-in-up" data-book-id="@book.BookId">
                         <div class="available-book-cover">
                             <a asp-controller="Books" asp-action="Details" asp-route-id="@book.BookId"
                                class="available-book-cover-link"
                                aria-label="@($"{Localizer["lbViewDetails"].Value}: {book.Title}")">
-                                @if (!string.IsNullOrWhiteSpace(coverUrl))
-                                {
-                                    <img src="@coverUrl" alt="@Localizer["lbCoverImage"]" loading="lazy" />
-                                }
-                                else
-                                {
-                                    <i class="fas fa-image available-book-placeholder" role="img" title="@Localizer["lbCoverImage"]" aria-label="@Localizer["lbCoverImage"]"></i>
-                                }
+                                <img src="@coverUrl" alt="@Localizer["lbCoverImage"]" loading="lazy" />
                             </a>
                             @if (book.IsAvailableForRental)
                             {

@@ -7,9 +7,11 @@
     var isSignedIn = SignInManager.IsSignedIn(User);
     var isAdmin = isSignedIn && User.IsInRole("Admin");
     var isNormalUser = isSignedIn && !isAdmin;
-    var coverUrl = !string.IsNullOrWhiteSpace(Model.ImageUrl)
-        ? Model.ImageUrl
-        : Model.ImageThumbnailUrl;
+    var coverUrl = BookCoverHelper.Resolve(
+        Model.ImageUrl,
+        Model.ImageThumbnailUrl,
+        Model.BookId,
+        preferThumbnail: false);
     var returnUrl = Context.Request.Path + Context.Request.QueryString;
 }
 
@@ -22,15 +24,7 @@
 
         <div class="book-details-layout">
             <div class="book-details-cover">
-                @if (!string.IsNullOrWhiteSpace(coverUrl))
-                {
-                    <img src="@coverUrl" alt="@Localizer["lbCoverImage"]" />
-                }
-                else
-                {
-                    <i class="fas fa-image available-book-placeholder" role="img"
-                       title="@Localizer["lbCoverImage"]" aria-label="@Localizer["lbCoverImage"]"></i>
-                }
+                <img src="@coverUrl" alt="@Localizer["lbCoverImage"]" />
             </div>
 
             <div class="book-details-info">
@@ -83,7 +77,8 @@
                     {
                         if (Model.AvailableCopiesCount > 0)
                         {
-                            <form asp-controller="Member" asp-action="RequestBook" method="post" class="d-inline">
+                            <form asp-controller="Member" asp-action="RequestBook" method="post" class="d-inline"
+                                  data-confirm="@Localizer["msgConfirmRentalRequest"]">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="BookId" value="@Model.BookId" />
                                 <button type="submit" class="btn btn-primary btn-lg" id="requestBookDetails">
@@ -128,6 +123,13 @@
                         </span>
                         <p class="book-details-unavailable">@Localizer["msgBookCurrentlyUnavailable"]</p>
                     }
+                    @if (!isAdmin && Model.AvailableCopiesCount > 0)
+                    {
+                        <p class="action-hint" role="note">
+                            <i class="fas fa-info-circle" aria-hidden="true"></i>
+                            @Localizer["msgRentalRequestHint"]
+                        </p>
+                    }
                 </div>
             </div>
         </div>
@@ -158,23 +160,16 @@
             <div class="available-books-grid">
                 @foreach (var related in Model.RelatedBooks)
                 {
-                    var relatedCoverUrl = !string.IsNullOrWhiteSpace(related.ImageThumbnailUrl)
-                        ? related.ImageThumbnailUrl
-                        : related.ImageUrl;
+                    var relatedCoverUrl = BookCoverHelper.Resolve(
+                        related.ImageUrl,
+                        related.ImageThumbnailUrl,
+                        related.BookId);
                     <article class="available-book-card" data-book-id="@related.BookId">
                         <div class="available-book-cover">
                             <a asp-controller="Books" asp-action="Details" asp-route-id="@related.BookId"
                                class="available-book-cover-link"
                                aria-label="@($"{Localizer["lbViewDetails"].Value}: {related.Title}")">
-                                @if (!string.IsNullOrWhiteSpace(relatedCoverUrl))
-                                {
-                                    <img src="@relatedCoverUrl" alt="@Localizer["lbCoverImage"]" loading="lazy" />
-                                }
-                                else
-                                {
-                                    <i class="fas fa-image available-book-placeholder" role="img"
-                                       title="@Localizer["lbCoverImage"]" aria-label="@Localizer["lbCoverImage"]"></i>
-                                }
+                                <img src="@relatedCoverUrl" alt="@Localizer["lbCoverImage"]" loading="lazy" />
                             </a>
                             <span class="available-book-badge">
                                 <i class="fas fa-check-circle" aria-hidden="true"></i>

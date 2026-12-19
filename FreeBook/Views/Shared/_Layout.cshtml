@@ -76,17 +76,6 @@
                         <li class="main-nav-item"><a asp-area="Admin" asp-controller="Accounts" asp-action="Login">@Localizer["lbBtnSignIn"]</a></li>
                     }
 
-                    @if (isSignedIn)
-                    {
-                        <li class="main-nav-item"><a asp-area="Admin" asp-controller="Accounts" asp-action="ChangePassword">@Localizer["lbbtnChangePassword"]</a></li>
-                        <li class="main-nav-item">
-                            <form asp-area="Admin" asp-controller="Accounts" asp-action="LogOut" method="post" class="d-inline">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="main-nav-button">@Localizer["lbLogout"]</button>
-                            </form>
-                        </li>
-                    }
-
                     <li class="main-nav-item"><a href="/health">@Localizer["lbHealth"]</a></li>
                 </ul>
             </nav>
@@ -97,6 +86,11 @@
                     <img src="~/web/images/phone-call.svg" alt="" width="20" height="20">
                     <span>+43 4566 7788 2457</span>
                 </div>
+
+                @if (isSignedIn)
+                {
+                    @await Component.InvokeAsync("PublicUserMenu")
+                }
 
                 <!-- Hamburger -->
                 <button class="hamburger" type="button" aria-label="@Localizer["lbToggleMenu"]" aria-expanded="false" aria-controls="main-nav">

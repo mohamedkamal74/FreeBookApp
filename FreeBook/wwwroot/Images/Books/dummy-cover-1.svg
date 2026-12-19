@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" role="img" aria-label="Book cover placeholder">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#312E81"/>
+      <stop offset="1" stop-color="#4F46E5"/>
+    </linearGradient>
+  </defs>
+  <rect width="300" height="400" fill="url(#g1)"/>
+  <circle cx="230" cy="80" r="90" fill="#FFFFFF" fill-opacity="0.08"/>
+  <circle cx="70" cy="330" r="70" fill="#FFFFFF" fill-opacity="0.06"/>
+  <path d="M75 120h150M75 150h110M75 180h130" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="8" stroke-linecap="round"/>
+  <rect x="110" y="220" width="80" height="105" rx="8" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.75" stroke-width="4"/>
+  <path d="M150 220v105" stroke="#FFFFFF" stroke-opacity="0.75" stroke-width="4"/>
+  <path d="M75 360h150" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="4" stroke-linecap="round"/>
+</svg>

@@ -1634,4 +1634,19 @@ Bookify Library</value>
   <data name="msgBookCurrentlyUnavailable" xml:space="preserve">
     <value>This book has no available copies right now.</value>
   </data>
+  <data name="lbAccountMenu" xml:space="preserve">
+    <value>Account menu</value>
+  </data>
+  <data name="msgConfirmRentalRequest" xml:space="preserve">
+    <value>Submit a rental request for this book? The library will review it, and the rental starts only after approval. You can cancel a pending request from your requests list.</value>
+  </data>
+  <data name="msgRentalRequestHint" xml:space="preserve">
+    <value>Submitting sends a rental request for library review. The rental starts only after approval, and you can cancel a pending request at any time.</value>
+  </data>
+  <data name="msgConfirmSubscriptionRenewal" xml:space="preserve">
+    <value>Renew your subscription now for {0} day(s)? The renewal will be recorded immediately and a confirmation notification will be sent to you.</value>
+  </data>
+  <data name="msgSubscriptionRenewalHint" xml:space="preserve">
+    <value>Renewing extends your latest subscription immediately for {0} day(s) and records a renewal entry. You will receive a confirmation notification.</value>
+  </data>
 </root>

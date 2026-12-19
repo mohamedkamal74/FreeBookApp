@@ -45,6 +45,7 @@ public class CatalogIntegrationTests : IClassFixture<CustomWebApplicationFactory
         Assert.Contains(seed.BetaTitle, filteredHtml);
         Assert.Contains($"/Books/Details/{seed.AlphaId}", filteredHtml);
         Assert.Contains($"/Member/Orders?bookId={seed.AlphaId}", filteredHtml);
+        Assert.Contains("src=\"/Images/Books/dummy-cover-", filteredHtml);
         Assert.DoesNotContain(seed.GammaTitle, filteredHtml);
         Assert.DoesNotContain(seed.HiddenTitle, filteredHtml);
         Assert.DoesNotContain(seed.DeletedTitle, filteredHtml);
@@ -104,6 +105,8 @@ public class CatalogIntegrationTests : IClassFixture<CustomWebApplicationFactory
         Assert.Contains("1 of 2 copies available", html);
         Assert.Contains("Sign in to request", html);
         Assert.DoesNotContain("Request rental", html);
+        Assert.Contains("src=\"/Images/Books/dummy-cover-", html);
+        Assert.Contains("Submitting sends a rental request for library review.", html);
         Assert.Contains("id=\"signInToRequest\"", html);
         var signInTag = Regex.Match(html, "<a[^>]*id=\"signInToRequest\"[^>]*>");
         Assert.True(signInTag.Success, "The sign-in CTA should be an anchor with id signInToRequest.");
@@ -169,6 +172,8 @@ public class CatalogIntegrationTests : IClassFixture<CustomWebApplicationFactory
         Assert.Contains(seed.BetaTitle, html);
         Assert.Contains($"/Books/Details/{seed.AlphaId}", html);
         Assert.Contains($"id=\"orderBook_{seed.AlphaId}\"", html);
+        Assert.Contains("data-confirm=\"Submit a rental request for this book?", html);
+        Assert.Contains("Submitting sends a rental request for library review.", html);
         Assert.DoesNotContain(seed.GammaTitle, html);
         Assert.DoesNotContain(seed.HiddenTitle, html);
 
@@ -189,6 +194,7 @@ public class CatalogIntegrationTests : IClassFixture<CustomWebApplicationFactory
             await client.GetStringAsync($"/Books/Details/{seed.AlphaId}?culture=en"));
         Assert.Contains("Request rental", detailsHtml);
         Assert.Contains("id=\"requestBookDetails\"", detailsHtml);
+        Assert.Contains("data-confirm=\"Submit a rental request for this book?", detailsHtml);
         Assert.DoesNotContain("Sign in to request", detailsHtml);
 
         var response = await client.PostAsync("/Member/RequestBook?culture=en", BuildForm(new[]

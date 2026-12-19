@@ -64,12 +64,17 @@
         }
         else
         {
+            <div class="member-action-hint" role="note">
+                <i class="fas fa-info-circle" aria-hidden="true"></i>
+                <span>@Localizer["msgRentalRequestHint"]</span>
+            </div>
             <div class="available-books-grid">
                 @foreach (var book in Model.AvailableBooks)
                 {
-                    var coverUrl = string.IsNullOrWhiteSpace(book.ImageThumbnailUrl)
-                        ? book.ImageUrl
-                        : book.ImageThumbnailUrl;
+                    var coverUrl = BookCoverHelper.Resolve(
+                        book.ImageUrl,
+                        book.ImageThumbnailUrl,
+                        book.BookId);
                     var isSelected = Model.SelectedBookId == book.BookId;
                     <article class="available-book-card@(isSelected ? " is-selected" : string.Empty)"
                              data-book-id="@book.BookId" id="orderBookCard_@book.BookId">
@@ -77,15 +82,7 @@
                             <a asp-controller="Books" asp-action="Details" asp-route-id="@book.BookId"
                                class="available-book-cover-link"
                                aria-label="@($"{Localizer["lbViewDetails"].Value}: {book.Title}")">
-                                @if (!string.IsNullOrWhiteSpace(coverUrl))
-                                {
-                                    <img src="@coverUrl" alt="@Localizer["lbCoverImage"]" loading="lazy" />
-                                }
-                                else
-                                {
-                                    <i class="fas fa-image available-book-placeholder" role="img"
-                                       title="@Localizer["lbCoverImage"]" aria-label="@Localizer["lbCoverImage"]"></i>
-                                }
+                                <img src="@coverUrl" alt="@Localizer["lbCoverImage"]" loading="lazy" />
                             </a>
                             @if (book.IsAvailableForRental)
                             {
@@ -124,7 +121,8 @@
                                 </a>
                                 @if (book.IsAvailableForRental)
                                 {
-                                    <form asp-action="RequestBook" asp-controller="Member" method="post">
+                                    <form asp-action="RequestBook" asp-controller="Member" method="post"
+                                          data-confirm="@Localizer["msgConfirmRentalRequest"]">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="BookId" value="@book.BookId" />
                                         <button type="submit" class="btn btn-primary available-book-action" id="orderBook_@book.BookId"

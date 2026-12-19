@@ -74,9 +74,62 @@
         }
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-    } else {
+    function initUserMenus() {
+        var menus = document.querySelectorAll('.user-menu');
+        if (!menus.length) {
+            return;
+        }
+
+        document.addEventListener('click', function (event) {
+            menus.forEach(function (menu) {
+                if (menu.open && !menu.contains(event.target)) {
+                    menu.removeAttribute('open');
+                }
+            });
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key !== 'Escape') {
+                return;
+            }
+            menus.forEach(function (menu) {
+                if (!menu.open) {
+                    return;
+                }
+                var summary = menu.querySelector('summary');
+                menu.removeAttribute('open');
+                if (summary) {
+                    summary.focus();
+                }
+            });
+        });
+    }
+
+    function initConfirmForms() {
+        var forms = document.querySelectorAll('form[data-confirm]');
+        if (!forms.length) {
+            return;
+        }
+
+        forms.forEach(function (form) {
+            form.addEventListener('submit', function (event) {
+                var message = form.getAttribute('data-confirm');
+                if (message && !window.confirm(message)) {
+                    event.preventDefault();
+                }
+            });
+        });
+    }
+
+    function start() {
         init();
+        initUserMenus();
+        initConfirmForms();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', start);
+    } else {
+        start();
     }
 })();
