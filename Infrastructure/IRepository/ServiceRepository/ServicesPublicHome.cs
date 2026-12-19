@@ -41,6 +41,88 @@ namespace Infrastructure.IRepository.ServiceRepository
             }
         }
 
+        public async Task<Result<CatalogPageDto>> GetCatalogAsync(CatalogQuery query)
+        {
+            try
+            {
+                var normalized = (query ?? new CatalogQuery()).Normalize();
+                var filtered = PublicHomeQueries.FilteredBooks(_context, normalized);
+                var totalCount = await filtered.CountAsync();
+                var pageSize = normalized.PageSize;
+                var totalPages = totalCount == 0
+                    ? 1
+                    : (int)Math.Ceiling(totalCount / (double)pageSize);
+                var page = Math.Min(normalized.Page, totalPages);
+                normalized.Page = page;
+
+                var items = await PublicHomeQueries
+                    .Catalog(_context, normalized)
+                    .Skip((page - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToListAsync();
+                var categories = await PublicHomeQueries.ActiveCategories(_context).ToListAsync();
+
+                return Result.Success(new CatalogPageDto
+                {
+                    Items = items,
+                    Categories = categories,
+                    Page = page,
+                    PageSize = pageSize,
+                    TotalCount = totalCount
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading the public catalog");
+                return Result.Failure<CatalogPageDto>(
+                    ErrorCodes.PublicHomeError,
+                    "Failed to load catalog",
+                    ex.Message);
+            }
+        }
+
+        public async Task<Result<BookDetailsDto?>> GetBookDetailsAsync(Guid bookId)
+        {
+            if (bookId == Guid.Empty)
+                return Result.Success<BookDetailsDto?>(null);
+
+            try
+            {
+                var details = await PublicHomeQueries.BookDetails(_context, bookId).FirstOrDefaultAsync();
+                if (details is null)
+                    return Result.Success<BookDetailsDto?>(null);
+
+                var relatedQuery = details.CategoryId.HasValue
+                    ? new CatalogQuery
+                    {
+                        CategoryId = details.CategoryId,
+                        AvailableOnly = true,
+                        PageSize = 4
+                    }
+                    : new CatalogQuery
+                    {
+                        Author = details.AuthorName,
+                        AvailableOnly = true,
+                        PageSize = 4
+                    };
+
+                details.RelatedBooks = await PublicHomeQueries
+                    .Catalog(_context, relatedQuery, excludeBookId: details.BookId)
+                    .Take(4)
+                    .ToListAsync();
+
+                return Result.Success<BookDetailsDto?>(details);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading public book details for {BookId}", bookId);
+                return Result.Failure<BookDetailsDto?>(
+                    ErrorCodes.PublicHomeError,
+                    "Failed to load book details",
+                    ex.Message);
+            }
+        }
+
         public async Task<Result<MemberHomeSummaryDto>> GetMemberSummaryAsync(string applicationUserId)
         {
             if (string.IsNullOrWhiteSpace(applicationUserId))

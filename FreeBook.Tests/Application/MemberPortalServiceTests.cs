@@ -171,8 +171,8 @@ public class MemberPortalServiceTests
     public async Task GetOrdersAsync_BooksFailure_SetsBooksLoadFailed()
     {
         var (service, requests, _, _, _, publicHome) = Create();
-        publicHome.Setup(x => x.GetAvailableBooksAsync(24))
-            .ReturnsAsync(Result.Failure<List<AvailableBookCardDto>>(ErrorCodes.PublicHomeError, "query failed"));
+        publicHome.Setup(x => x.GetCatalogAsync(It.IsAny<CatalogQuery>()))
+            .ReturnsAsync(Result.Failure<CatalogPageDto>(ErrorCodes.PublicHomeError, "query failed"));
         requests.Setup(x => x.GetByApplicationUserIdAsync(UserId))
             .ReturnsAsync(Result.Success(new List<RentalRequestDto>()));
 
@@ -187,8 +187,8 @@ public class MemberPortalServiceTests
     public async Task GetOrdersAsync_RequestsFailure_SetsRequestsLoadFailed()
     {
         var (service, requests, _, _, _, publicHome) = Create();
-        publicHome.Setup(x => x.GetAvailableBooksAsync(24))
-            .ReturnsAsync(Result.Success(new List<AvailableBookCardDto>()));
+        publicHome.Setup(x => x.GetCatalogAsync(It.IsAny<CatalogQuery>()))
+            .ReturnsAsync(Result.Success(new CatalogPageDto()));
         requests.Setup(x => x.GetByApplicationUserIdAsync(UserId))
             .ReturnsAsync(Result.Failure<List<RentalRequestDto>>(ErrorCodes.GetUserRentalsError, "query failed"));
 

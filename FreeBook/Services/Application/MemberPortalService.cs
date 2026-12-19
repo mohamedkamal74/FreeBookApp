@@ -50,16 +50,24 @@ namespace FreeBook.Services.Application
             _settings = settings.Value;
         }
 
-        public async Task<MemberOrdersViewModel> GetOrdersAsync(string userId, Guid? selectedBookId)
+        public async Task<MemberOrdersViewModel> GetOrdersAsync(
+            string userId,
+            Guid? selectedBookId,
+            CatalogQuery? query = null)
         {
-            var booksResult = await _publicHomeQueries.GetAvailableBooksAsync(24);
+            var normalized = (query ?? new CatalogQuery()).Normalize();
+            var booksResult = await _publicHomeQueries.GetCatalogAsync(normalized);
             var requestsResult = await _rentalRequests.GetByApplicationUserIdAsync(userId);
+
+            var catalog = booksResult.IsSuccess && booksResult.Value is not null
+                ? booksResult.Value
+                : new CatalogPageDto { Page = normalized.Page, PageSize = normalized.PageSize };
+            normalized.Page = catalog.Page;
 
             return new MemberOrdersViewModel
             {
-                AvailableBooks = booksResult.IsSuccess
-                    ? booksResult.Value ?? new List<AvailableBookCardDto>()
-                    : new List<AvailableBookCardDto>(),
+                Catalog = catalog,
+                Query = normalized,
                 Requests = requestsResult.IsSuccess
                     ? requestsResult.Value ?? new List<RentalRequestDto>()
                     : new List<RentalRequestDto>(),

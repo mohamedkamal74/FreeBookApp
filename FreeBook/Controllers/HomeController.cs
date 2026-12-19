@@ -19,13 +19,22 @@ namespace FreeBook.Controllers
             _publicHomeQueries = publicHomeQueries;
         }
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index([FromQuery] CatalogQuery? query = null)
         {
-            var result = await _publicHomeQueries.GetAvailableBooksAsync();
+            var normalized = (query ?? new CatalogQuery()).Normalize();
+            var result = await _publicHomeQueries.GetCatalogAsync(normalized);
+            var catalog = result.IsSuccess && result.Value is not null
+                ? result.Value
+                : new CatalogPageDto { Page = normalized.Page, PageSize = normalized.PageSize };
+            normalized.Page = catalog.Page;
             var model = new PublicHomeViewModel
             {
-                AvailableBooks = result.ValueOr(new List<AvailableBookCardDto>())
+                Catalog = catalog,
+                Query = normalized,
+                CatalogLoadFailed = !result.IsSuccess
             };
+            if (!result.IsSuccess)
+                _logger.LogWarning("Public catalog load failed: {Error}", result.Error?.Message);
 
             if (User.Identity?.IsAuthenticated == true)
             {

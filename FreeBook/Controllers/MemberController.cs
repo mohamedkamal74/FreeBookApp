@@ -44,12 +44,12 @@ namespace FreeBook.Controllers
             _userManager = userManager;
         }
 
-        public async Task<IActionResult> Orders(Guid? bookId = null)
+        public async Task<IActionResult> Orders(Guid? bookId = null, [FromQuery] CatalogQuery? query = null)
         {
             var userId = CurrentUserId();
             return userId is null
                 ? LoginRedirect()
-                : View(await _portal.GetOrdersAsync(userId, bookId));
+                : View(await _portal.GetOrdersAsync(userId, bookId, query));
         }
 
         [HttpPost]

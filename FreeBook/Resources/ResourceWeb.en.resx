@@ -1562,4 +1562,76 @@ Bookify Library</value>
   <data name="msgMemberDataLoadError" xml:space="preserve">
     <value>We couldn't load your data. Please refresh the page or try again later.</value>
   </data>
+  <data name="lbCatalogPageInfo" xml:space="preserve">
+    <value>Page {0} of {1}</value>
+  </data>
+  <data name="lbCatalogPagination" xml:space="preserve">
+    <value>Catalog pagination</value>
+  </data>
+  <data name="lbPreviousPage" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="lbNextPage" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="lbPageSize" xml:space="preserve">
+    <value>Per page</value>
+  </data>
+  <data name="lbSearchBooks" xml:space="preserve">
+    <value>Search books</value>
+  </data>
+  <data name="lbSearchPlaceholder" xml:space="preserve">
+    <value>Search by title, author, publisher...</value>
+  </data>
+  <data name="lbAvailableOnly" xml:space="preserve">
+    <value>Available only</value>
+  </data>
+  <data name="lbIncludeUnavailable" xml:space="preserve">
+    <value>Include unavailable</value>
+  </data>
+  <data name="lbSortBy" xml:space="preserve">
+    <value>Sort by</value>
+  </data>
+  <data name="lbSortTitle" xml:space="preserve">
+    <value>Title (A-Z)</value>
+  </data>
+  <data name="lbSortNewest" xml:space="preserve">
+    <value>Newest first</value>
+  </data>
+  <data name="lbSortAuthor" xml:space="preserve">
+    <value>Author (A-Z)</value>
+  </data>
+  <data name="lbNoMatchingBooks" xml:space="preserve">
+    <value>No books match your search or filters.</value>
+  </data>
+  <data name="lbViewDetails" xml:space="preserve">
+    <value>View details</value>
+  </data>
+  <data name="lbBackToBooks" xml:space="preserve">
+    <value>Back to books</value>
+  </data>
+  <data name="lbBookDetails" xml:space="preserve">
+    <value>Book details</value>
+  </data>
+  <data name="lbNoDescriptionAvailable" xml:space="preserve">
+    <value>No description is available for this book.</value>
+  </data>
+  <data name="lbCopiesAvailableOfTotal" xml:space="preserve">
+    <value>{0} of {1} copies available</value>
+  </data>
+  <data name="lbRequestRental" xml:space="preserve">
+    <value>Request rental</value>
+  </data>
+  <data name="lbSignInToRequest" xml:space="preserve">
+    <value>Sign in to request</value>
+  </data>
+  <data name="lbRelatedBooks" xml:space="preserve">
+    <value>Related books</value>
+  </data>
+  <data name="msgCatalogLoadError" xml:space="preserve">
+    <value>We couldn't load the catalog. Please try again later.</value>
+  </data>
+  <data name="msgBookCurrentlyUnavailable" xml:space="preserve">
+    <value>This book has no available copies right now.</value>
+  </data>
 </root>

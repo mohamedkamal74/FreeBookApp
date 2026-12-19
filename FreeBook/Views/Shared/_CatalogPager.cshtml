@@ -1,0 +1,96 @@
+@model CatalogPagerModel
+@inject IStringLocalizer<ResourceWeb> Localizer
+@if (Model.Catalog.TotalPages > 1)
+{
+    var currentPage = Model.Catalog.Page;
+    var totalPages = Model.Catalog.TotalPages;
+    var startPage = Math.Max(1, currentPage - 2);
+    var endPage = Math.Min(totalPages, currentPage + 2);
+
+    <nav class="catalog-pager" aria-label="@Localizer["lbCatalogPagination"]">
+        @if (Model.Catalog.HasPreviousPage)
+        {
+            <a asp-controller="@Model.Controller"
+               asp-action="@Model.Action"
+               asp-fragment="@Model.Fragment"
+               asp-route-q="@Model.Query.Q"
+               asp-route-categoryId="@Model.Query.CategoryId"
+               asp-route-author="@Model.Query.Author"
+               asp-route-availableOnly="@(Model.Query.AvailableOnly ? "true" : "false")"
+               asp-route-sort="@Model.Query.Sort"
+               asp-route-pageSize="@Model.Query.PageSize"
+               asp-route-page="@(currentPage - 1)"
+               asp-route-bookId="@Model.SelectedBookId"
+               class="catalog-pager-link"
+               rel="prev">
+                <i class="fas fa-chevron-left" aria-hidden="true"></i>
+                @Localizer["lbPreviousPage"]
+            </a>
+        }
+        else
+        {
+            <span class="catalog-pager-link is-disabled" aria-disabled="true">
+                <i class="fas fa-chevron-left" aria-hidden="true"></i>
+                @Localizer["lbPreviousPage"]
+            </span>
+        }
+
+        <span class="catalog-pager-pages">
+            @for (var pageNumber = startPage; pageNumber <= endPage; pageNumber++)
+            {
+                if (pageNumber == currentPage)
+                {
+                    <span class="catalog-pager-page is-current" aria-current="page">@(pageNumber)</span>
+                }
+                else
+                {
+                    <a asp-controller="@Model.Controller"
+                       asp-action="@Model.Action"
+                       asp-fragment="@Model.Fragment"
+                       asp-route-q="@Model.Query.Q"
+                       asp-route-categoryId="@Model.Query.CategoryId"
+                       asp-route-author="@Model.Query.Author"
+                       asp-route-availableOnly="@(Model.Query.AvailableOnly ? "true" : "false")"
+                       asp-route-sort="@Model.Query.Sort"
+                       asp-route-pageSize="@Model.Query.PageSize"
+                       asp-route-page="@(pageNumber)"
+                       asp-route-bookId="@Model.SelectedBookId"
+                       class="catalog-pager-page">
+                        @(pageNumber)
+                    </a>
+                }
+            }
+        </span>
+
+        @if (Model.Catalog.HasNextPage)
+        {
+            <a asp-controller="@Model.Controller"
+               asp-action="@Model.Action"
+               asp-fragment="@Model.Fragment"
+               asp-route-q="@Model.Query.Q"
+               asp-route-categoryId="@Model.Query.CategoryId"
+               asp-route-author="@Model.Query.Author"
+               asp-route-availableOnly="@(Model.Query.AvailableOnly ? "true" : "false")"
+               asp-route-sort="@Model.Query.Sort"
+               asp-route-pageSize="@Model.Query.PageSize"
+               asp-route-page="@(currentPage + 1)"
+               asp-route-bookId="@Model.SelectedBookId"
+               class="catalog-pager-link"
+               rel="next">
+                @Localizer["lbNextPage"]
+                <i class="fas fa-chevron-right" aria-hidden="true"></i>
+            </a>
+        }
+        else
+        {
+            <span class="catalog-pager-link is-disabled" aria-disabled="true">
+                @Localizer["lbNextPage"]
+                <i class="fas fa-chevron-right" aria-hidden="true"></i>
+            </span>
+        }
+
+        <span class="catalog-pager-info">
+            @string.Format(Localizer["lbCatalogPageInfo"].Value, currentPage, totalPages)
+        </span>
+    </nav>
+}

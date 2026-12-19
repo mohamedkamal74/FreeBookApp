@@ -6,7 +6,13 @@ namespace Infrastructure.ViewModel
     /// <summary>Read model for the self-service ordering page.</summary>
     public sealed class MemberOrdersViewModel
     {
-        public List<AvailableBookCardDto> AvailableBooks { get; set; } = new();
+        public CatalogPageDto Catalog { get; set; } = new();
+        public CatalogQuery Query { get; set; } = new();
+        public List<AvailableBookCardDto> AvailableBooks
+        {
+            get => Catalog.Items;
+            set => Catalog.Items = value ?? new();
+        }
         public List<RentalRequestDto> Requests { get; set; } = new();
 
         /// <summary>Book selected from the public home page, highlighted on arrival.</summary>

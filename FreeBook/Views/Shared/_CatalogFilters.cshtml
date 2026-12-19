@@ -1,0 +1,88 @@
+@model CatalogFilterModel
+@inject IStringLocalizer<ResourceWeb> Localizer
+@{
+    var actionUrl = Url.Action(Model.Action, Model.Controller) ?? "/";
+    if (!string.IsNullOrWhiteSpace(Model.Fragment))
+    {
+        actionUrl += "#" + Model.Fragment;
+    }
+}
+
+<form method="get" action="@actionUrl" class="catalog-filters" role="search" aria-label="@Localizer["lbFilter"]">
+    @if (Model.SelectedBookId.HasValue)
+    {
+        <input type="hidden" name="bookId" value="@Model.SelectedBookId.Value" />
+    }
+
+    <div class="catalog-filter-field catalog-filter-search">
+        <label for="catalogSearch">@Localizer["lbSearchBooks"]</label>
+        <input type="search"
+               id="catalogSearch"
+               name="q"
+               value="@Model.Query.Q"
+               placeholder="@Localizer["lbSearchPlaceholder"]"
+               class="form-control" />
+    </div>
+
+    <div class="catalog-filter-field">
+        <label for="catalogCategory">@Localizer["lbCategory"]</label>
+        <select id="catalogCategory" name="categoryId" class="form-control">
+            <option value="">@Localizer["lbAll"]</option>
+            @foreach (var category in Model.Categories)
+            {
+                <option value="@category.Id" selected="@(Model.Query.CategoryId == category.Id)">@category.Name</option>
+            }
+        </select>
+    </div>
+
+    <div class="catalog-filter-field">
+        <label for="catalogAuthor">@Localizer["lbAuthor"]</label>
+        <input type="text"
+               id="catalogAuthor"
+               name="author"
+               value="@Model.Query.Author"
+               placeholder="@Localizer["lbAuthor"]"
+               class="form-control" />
+    </div>
+
+    <div class="catalog-filter-field">
+        <label for="catalogAvailability">@Localizer["lbAvailability"]</label>
+        <select id="catalogAvailability" name="availableOnly" class="form-control">
+            <option value="true" selected="@Model.Query.AvailableOnly">@Localizer["lbAvailableOnly"]</option>
+            <option value="false" selected="@(!Model.Query.AvailableOnly)">@Localizer["lbIncludeUnavailable"]</option>
+        </select>
+    </div>
+
+    <div class="catalog-filter-field">
+        <label for="catalogSort">@Localizer["lbSortBy"]</label>
+        <select id="catalogSort" name="sort" class="form-control">
+            <option value="@CatalogQuery.SortTitle" selected="@(Model.Query.Sort == CatalogQuery.SortTitle)">@Localizer["lbSortTitle"]</option>
+            <option value="@CatalogQuery.SortNewest" selected="@(Model.Query.Sort == CatalogQuery.SortNewest)">@Localizer["lbSortNewest"]</option>
+            <option value="@CatalogQuery.SortAuthor" selected="@(Model.Query.Sort == CatalogQuery.SortAuthor)">@Localizer["lbSortAuthor"]</option>
+        </select>
+    </div>
+
+    <div class="catalog-filter-field catalog-filter-pagesize">
+        <label for="catalogPageSize">@Localizer["lbPageSize"]</label>
+        <select id="catalogPageSize" name="pageSize" class="form-control">
+            @foreach (var size in new[] { 12, 24, 48 })
+            {
+                <option value="@size" selected="@(Model.Query.PageSize == size)">@size</option>
+            }
+        </select>
+    </div>
+
+    <div class="catalog-filter-actions">
+        <button type="submit" class="btn btn-primary">
+            <i class="fas fa-filter" aria-hidden="true"></i>
+            @Localizer["lbApplyFilter"]
+        </button>
+        <a asp-controller="@Model.Controller"
+           asp-action="@Model.Action"
+           asp-fragment="@Model.Fragment"
+           class="btn btn-outline-secondary">
+            <i class="fas fa-undo" aria-hidden="true"></i>
+            @Localizer["lbResetFilter"]
+        </a>
+    </div>
+</form>

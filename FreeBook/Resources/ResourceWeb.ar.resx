@@ -1562,4 +1562,76 @@
   <data name="msgMemberDataLoadError" xml:space="preserve">
     <value>تعذر تحميل بياناتك. يُرجى تحديث الصفحة أو المحاولة مرة أخرى لاحقًا.</value>
   </data>
+  <data name="lbCatalogPageInfo" xml:space="preserve">
+    <value>الصفحة {0} من {1}</value>
+  </data>
+  <data name="lbCatalogPagination" xml:space="preserve">
+    <value>صفحات الفهرس</value>
+  </data>
+  <data name="lbPreviousPage" xml:space="preserve">
+    <value>السابق</value>
+  </data>
+  <data name="lbNextPage" xml:space="preserve">
+    <value>التالي</value>
+  </data>
+  <data name="lbPageSize" xml:space="preserve">
+    <value>لكل صفحة</value>
+  </data>
+  <data name="lbSearchBooks" xml:space="preserve">
+    <value>ابحث في الكتب</value>
+  </data>
+  <data name="lbSearchPlaceholder" xml:space="preserve">
+    <value>ابحث بالعنوان أو المؤلف أو الناشر...</value>
+  </data>
+  <data name="lbAvailableOnly" xml:space="preserve">
+    <value>المتاح فقط</value>
+  </data>
+  <data name="lbIncludeUnavailable" xml:space="preserve">
+    <value>تضمين غير المتاح</value>
+  </data>
+  <data name="lbSortBy" xml:space="preserve">
+    <value>ترتيب حسب</value>
+  </data>
+  <data name="lbSortTitle" xml:space="preserve">
+    <value>العنوان (أ-ي)</value>
+  </data>
+  <data name="lbSortNewest" xml:space="preserve">
+    <value>الأحدث أولاً</value>
+  </data>
+  <data name="lbSortAuthor" xml:space="preserve">
+    <value>المؤلف (أ-ي)</value>
+  </data>
+  <data name="lbNoMatchingBooks" xml:space="preserve">
+    <value>لا توجد كتب تطابق البحث أو الفلاتر.</value>
+  </data>
+  <data name="lbViewDetails" xml:space="preserve">
+    <value>عرض التفاصيل</value>
+  </data>
+  <data name="lbBackToBooks" xml:space="preserve">
+    <value>العودة إلى الكتب</value>
+  </data>
+  <data name="lbBookDetails" xml:space="preserve">
+    <value>تفاصيل الكتاب</value>
+  </data>
+  <data name="lbNoDescriptionAvailable" xml:space="preserve">
+    <value>لا يوجد وصف متاح لهذا الكتاب.</value>
+  </data>
+  <data name="lbCopiesAvailableOfTotal" xml:space="preserve">
+    <value>{0} من أصل {1} نسخة متاحة</value>
+  </data>
+  <data name="lbRequestRental" xml:space="preserve">
+    <value>طلب الاستعارة</value>
+  </data>
+  <data name="lbSignInToRequest" xml:space="preserve">
+    <value>سجّل الدخول للطلب</value>
+  </data>
+  <data name="lbRelatedBooks" xml:space="preserve">
+    <value>كتب ذات صلة</value>
+  </data>
+  <data name="msgCatalogLoadError" xml:space="preserve">
+    <value>تعذر تحميل الفهرس. يُرجى المحاولة مرة أخرى لاحقًا.</value>
+  </data>
+  <data name="msgBookCurrentlyUnavailable" xml:space="preserve">
+    <value>لا توجد نسخ متاحة من هذا الكتاب حاليًا.</value>
+  </data>
 </root>

@@ -2,6 +2,22 @@
 @inject IStringLocalizer<ResourceWeb> Localizer
 @{
     ViewData["Title"] = Localizer["lbOrderBooks"];
+    var catalogFilterModel = new CatalogFilterModel
+    {
+        Query = Model.Query,
+        Categories = Model.Catalog.Categories,
+        Controller = "Member",
+        Action = "Orders",
+        SelectedBookId = Model.SelectedBookId
+    };
+    var catalogPagerModel = new CatalogPagerModel
+    {
+        Catalog = Model.Catalog,
+        Query = Model.Query,
+        Controller = "Member",
+        Action = "Orders",
+        SelectedBookId = Model.SelectedBookId
+    };
 }
 
 <div class="container-custom py-5">
@@ -26,15 +42,24 @@
     <section class="available-books" id="orderBooks" aria-labelledby="order-books-title">
         <h2 class="mb-4">@Localizer["lbAvailableBooks"]</h2>
 
+        <partial name="_CatalogFilters" model="catalogFilterModel" />
+
+        @{
+            var hasCatalogFilters = !string.IsNullOrWhiteSpace(Model.Query.Q)
+                || Model.Query.CategoryId.HasValue
+                || !string.IsNullOrWhiteSpace(Model.Query.Author)
+                || !Model.Query.AvailableOnly;
+        }
+
         @if (Model.BooksLoadFailed)
         {
             @* The error banner above is the state; a "no books" empty state would be misleading. *@
         }
-        else if (Model.AvailableBooks.Count == 0)
+        else if (Model.Catalog.TotalCount == 0)
         {
             <div class="available-books-empty" role="status">
                 <i class="fas fa-book-open" aria-hidden="true"></i>
-                <p>@Localizer["lbNoBooksAvailable"]</p>
+                <p>@(hasCatalogFilters ? Localizer["lbNoMatchingBooks"].Value : Localizer["lbNoBooksAvailable"].Value)</p>
             </div>
         }
         else
@@ -49,18 +74,38 @@
                     <article class="available-book-card@(isSelected ? " is-selected" : string.Empty)"
                              data-book-id="@book.BookId" id="orderBookCard_@book.BookId">
                         <div class="available-book-cover">
-                            @if (!string.IsNullOrWhiteSpace(coverUrl))
+                            <a asp-controller="Books" asp-action="Details" asp-route-id="@book.BookId"
+                               class="available-book-cover-link"
+                               aria-label="@($"{Localizer["lbViewDetails"].Value}: {book.Title}")">
+                                @if (!string.IsNullOrWhiteSpace(coverUrl))
+                                {
+                                    <img src="@coverUrl" alt="@Localizer["lbCoverImage"]" loading="lazy" />
+                                }
+                                else
+                                {
+                                    <i class="fas fa-image available-book-placeholder" role="img"
+                                       title="@Localizer["lbCoverImage"]" aria-label="@Localizer["lbCoverImage"]"></i>
+                                }
+                            </a>
+                            @if (book.IsAvailableForRental)
                             {
-                                <img src="@coverUrl" alt="@Localizer["lbCoverImage"]" loading="lazy" />
+                                <span class="available-book-badge">
+                                    <i class="fas fa-check-circle" aria-hidden="true"></i>
+                                    @Localizer["lbAvailable"]
+                                </span>
                             }
                             else
                             {
-                                <i class="fas fa-image available-book-placeholder" role="img"
-                                   title="@Localizer["lbCoverImage"]" aria-label="@Localizer["lbCoverImage"]"></i>
+                                <span class="available-book-badge is-unavailable">
+                                    <i class="fas fa-times-circle" aria-hidden="true"></i>
+                                    @Localizer["lbUnavailable"]
+                                </span>
                             }
                         </div>
                         <div class="available-book-body">
-                            <h3 class="available-book-title">@book.Title</h3>
+                            <h3 class="available-book-title">
+                                <a asp-controller="Books" asp-action="Details" asp-route-id="@book.BookId">@book.Title</a>
+                            </h3>
                             <dl class="available-book-meta">
                                 <div>
                                     <dt>@Localizer["lbAuthor"]</dt>
@@ -71,19 +116,38 @@
                                     <dd>@(string.IsNullOrWhiteSpace(book.CategoryName) ? "—" : book.CategoryName)</dd>
                                 </div>
                             </dl>
-                            <form asp-action="RequestBook" asp-controller="Member" method="post">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="BookId" value="@book.BookId" />
-                                <button type="submit" class="btn btn-primary" id="orderBook_@book.BookId"
-                                        @(isSelected ? "autofocus" : null)>
-                                    <i class="fas fa-plus" aria-hidden="true"></i>
-                                    @Localizer["lbOrderBook"]
-                                </button>
-                            </form>
+                            <div class="available-book-actions">
+                                <a asp-controller="Books" asp-action="Details" asp-route-id="@book.BookId"
+                                   class="btn btn-outline-primary available-book-action">
+                                    <i class="fas fa-info-circle" aria-hidden="true"></i>
+                                    @Localizer["lbViewDetails"]
+                                </a>
+                                @if (book.IsAvailableForRental)
+                                {
+                                    <form asp-action="RequestBook" asp-controller="Member" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="BookId" value="@book.BookId" />
+                                        <button type="submit" class="btn btn-primary available-book-action" id="orderBook_@book.BookId"
+                                                @(isSelected ? "autofocus" : null)>
+                                            <i class="fas fa-plus" aria-hidden="true"></i>
+                                            @Localizer["lbOrderBook"]
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="btn btn-secondary disabled available-book-action" aria-disabled="true">
+                                        <i class="fas fa-ban" aria-hidden="true"></i>
+                                        @Localizer["lbUnavailable"]
+                                    </span>
+                                }
+                            </div>
                         </div>
                     </article>
                 }
             </div>
+
+            <partial name="_CatalogPager" model="catalogPagerModel" />
         }
     </section>
 

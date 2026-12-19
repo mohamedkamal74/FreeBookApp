@@ -76,7 +76,15 @@ public class PublicHomeCardsTests : IClassFixture<CustomWebApplicationFactory>
             .GetTypes()
             .Where(type => type.Namespace == "Domin.Entity")
             .ToHashSet();
-        var dtoTypes = new[] { typeof(AvailableBookCardDto), typeof(PublicHomeViewModel) };
+        var dtoTypes = new[]
+        {
+            typeof(AvailableBookCardDto),
+            typeof(CatalogQuery),
+            typeof(CatalogCategoryDto),
+            typeof(CatalogPageDto),
+            typeof(BookDetailsDto),
+            typeof(PublicHomeViewModel)
+        };
 
         foreach (var dtoType in dtoTypes)
         {
@@ -101,10 +109,28 @@ public class PublicHomeCardsTests : IClassFixture<CustomWebApplicationFactory>
             .Options);
 
         var sql = PublicHomeQueries.AvailableBooks(context).Take(12).ToQueryString();
+        var catalogSql = PublicHomeQueries.Catalog(context, new CatalogQuery
+        {
+            Q = "history",
+            CategoryId = Guid.NewGuid(),
+            Author = "author",
+            AvailableOnly = false,
+            Sort = CatalogQuery.SortNewest,
+            Page = 2,
+            PageSize = 6
+        }).ToQueryString();
+        var detailsSql = PublicHomeQueries.BookDetails(context, Guid.NewGuid()).ToQueryString();
 
         Assert.False(string.IsNullOrWhiteSpace(sql));
         Assert.Contains("SELECT", sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("IsAvailableForRental", sql);
+
+        Assert.Contains("SELECT", catalogSql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("LIKE", catalogSql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("PublishingDate", catalogSql);
+
+        Assert.Contains("SELECT", detailsSql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Description", detailsSql);
     }
 
     [Fact]

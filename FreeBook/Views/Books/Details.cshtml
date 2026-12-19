@@ -1,0 +1,211 @@
+@model BookDetailsDto
+@inject IStringLocalizer<ResourceWeb> Localizer
+@inject SignInManager<ApplicationUser> SignInManager
+@using Microsoft.AspNetCore.Identity
+@{
+    ViewData["Title"] = Model.Title;
+    var isSignedIn = SignInManager.IsSignedIn(User);
+    var isAdmin = isSignedIn && User.IsInRole("Admin");
+    var isNormalUser = isSignedIn && !isAdmin;
+    var coverUrl = !string.IsNullOrWhiteSpace(Model.ImageUrl)
+        ? Model.ImageUrl
+        : Model.ImageThumbnailUrl;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<section class="book-details-page" aria-labelledby="book-details-title">
+    <div class="container-custom">
+        <a asp-controller="Home" asp-action="Index" asp-fragment="availableBooks" class="book-details-back">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i>
+            @Localizer["lbBackToBooks"]
+        </a>
+
+        <div class="book-details-layout">
+            <div class="book-details-cover">
+                @if (!string.IsNullOrWhiteSpace(coverUrl))
+                {
+                    <img src="@coverUrl" alt="@Localizer["lbCoverImage"]" />
+                }
+                else
+                {
+                    <i class="fas fa-image available-book-placeholder" role="img"
+                       title="@Localizer["lbCoverImage"]" aria-label="@Localizer["lbCoverImage"]"></i>
+                }
+            </div>
+
+            <div class="book-details-info">
+                <span class="available-books-eyebrow">
+                    <i class="fas fa-book-open" aria-hidden="true"></i>
+                    @Localizer["lbBookDetails"]
+                </span>
+                <h1 id="book-details-title">@Model.Title</h1>
+
+                <dl class="book-details-meta">
+                    <div>
+                        <dt>@Localizer["lbAuthor"]</dt>
+                        <dd>@(string.IsNullOrWhiteSpace(Model.AuthorName) ? "—" : Model.AuthorName)</dd>
+                    </div>
+                    <div>
+                        <dt>@Localizer["lbCategory"]</dt>
+                        <dd>
+                            @if (!string.IsNullOrWhiteSpace(Model.CategoryName) && Model.CategoryId.HasValue)
+                            {
+                                <a asp-controller="Home"
+                                   asp-action="Index"
+                                   asp-route-categoryId="@Model.CategoryId"
+                                   asp-fragment="availableBooks">
+                                    @Model.CategoryName
+                                </a>
+                            }
+                            else
+                            {
+                                <span>@(string.IsNullOrWhiteSpace(Model.CategoryName) ? "—" : Model.CategoryName)</span>
+                            }
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>@Localizer["lbPublisher"]</dt>
+                        <dd>@(string.IsNullOrWhiteSpace(Model.Publisher) ? "—" : Model.Publisher)</dd>
+                    </div>
+                    <div>
+                        <dt>@Localizer["lbPublishingDate"]</dt>
+                        <dd>@(Model.PublishingDate.HasValue ? Model.PublishingDate.Value.ToString("yyyy-MM-dd") : "—")</dd>
+                    </div>
+                </dl>
+
+                <div class="book-details-availability @(Model.AvailableCopiesCount > 0 ? "is-available" : "is-unavailable")">
+                    <i class="fas @(Model.AvailableCopiesCount > 0 ? "fa-check-circle" : "fa-times-circle")" aria-hidden="true"></i>
+                    <span>@string.Format(Localizer["lbCopiesAvailableOfTotal"].Value, Model.AvailableCopiesCount, Model.TotalCopiesCount)</span>
+                </div>
+
+                <div class="book-details-actions">
+                    @if (isNormalUser)
+                    {
+                        if (Model.AvailableCopiesCount > 0)
+                        {
+                            <form asp-controller="Member" asp-action="RequestBook" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="BookId" value="@Model.BookId" />
+                                <button type="submit" class="btn btn-primary btn-lg" id="requestBookDetails">
+                                    <i class="fas fa-plus" aria-hidden="true"></i>
+                                    @Localizer["lbRequestRental"]
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn btn-secondary btn-lg" disabled>
+                                <i class="fas fa-ban" aria-hidden="true"></i>
+                                @Localizer["lbUnavailable"]
+                            </button>
+                            <p class="book-details-unavailable">@Localizer["msgBookCurrentlyUnavailable"]</p>
+                        }
+                    }
+                    else if (isAdmin)
+                    {
+                        <a asp-area="Admin" asp-controller="Books" asp-action="Books" class="btn btn-primary btn-lg">
+                            <i class="fas fa-edit" aria-hidden="true"></i>
+                            @Localizer["lbManageBook"]
+                        </a>
+                    }
+                    else if (Model.AvailableCopiesCount > 0)
+                    {
+                        <a asp-area="Admin"
+                           asp-controller="Accounts"
+                           asp-action="Login"
+                           asp-route-returnUrl="@returnUrl"
+                           class="btn btn-primary btn-lg"
+                           id="signInToRequest">
+                            <i class="fas fa-sign-in-alt" aria-hidden="true"></i>
+                            @Localizer["lbSignInToRequest"]
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="btn btn-secondary btn-lg disabled" aria-disabled="true">
+                            <i class="fas fa-ban" aria-hidden="true"></i>
+                            @Localizer["lbUnavailable"]
+                        </span>
+                        <p class="book-details-unavailable">@Localizer["msgBookCurrentlyUnavailable"]</p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <section class="book-details-description" aria-labelledby="book-description-title">
+            <h2 id="book-description-title">@Localizer["lbBookDescription"]</h2>
+            <p>
+                @(string.IsNullOrWhiteSpace(Model.Description)
+                    ? Localizer["lbNoDescriptionAvailable"].Value
+                    : Model.Description)
+            </p>
+        </section>
+    </div>
+</section>
+
+@if (Model.RelatedBooks.Count > 0)
+{
+    <section class="available-books book-details-related" aria-labelledby="related-books-title">
+        <div class="container-custom">
+            <header class="available-books-header">
+                <span class="available-books-eyebrow">
+                    <i class="fas fa-layer-group" aria-hidden="true"></i>
+                    @Localizer["lbRelatedBooks"]
+                </span>
+                <h2 id="related-books-title">@Localizer["lbRelatedBooks"]</h2>
+            </header>
+
+            <div class="available-books-grid">
+                @foreach (var related in Model.RelatedBooks)
+                {
+                    var relatedCoverUrl = !string.IsNullOrWhiteSpace(related.ImageThumbnailUrl)
+                        ? related.ImageThumbnailUrl
+                        : related.ImageUrl;
+                    <article class="available-book-card" data-book-id="@related.BookId">
+                        <div class="available-book-cover">
+                            <a asp-controller="Books" asp-action="Details" asp-route-id="@related.BookId"
+                               class="available-book-cover-link"
+                               aria-label="@($"{Localizer["lbViewDetails"].Value}: {related.Title}")">
+                                @if (!string.IsNullOrWhiteSpace(relatedCoverUrl))
+                                {
+                                    <img src="@relatedCoverUrl" alt="@Localizer["lbCoverImage"]" loading="lazy" />
+                                }
+                                else
+                                {
+                                    <i class="fas fa-image available-book-placeholder" role="img"
+                                       title="@Localizer["lbCoverImage"]" aria-label="@Localizer["lbCoverImage"]"></i>
+                                }
+                            </a>
+                            <span class="available-book-badge">
+                                <i class="fas fa-check-circle" aria-hidden="true"></i>
+                                @Localizer["lbAvailable"]
+                            </span>
+                        </div>
+                        <div class="available-book-body">
+                            <h3 class="available-book-title">
+                                <a asp-controller="Books" asp-action="Details" asp-route-id="@related.BookId">@related.Title</a>
+                            </h3>
+                            <dl class="available-book-meta">
+                                <div>
+                                    <dt>@Localizer["lbAuthor"]</dt>
+                                    <dd>@(string.IsNullOrWhiteSpace(related.AuthorName) ? "—" : related.AuthorName)</dd>
+                                </div>
+                                <div>
+                                    <dt>@Localizer["lbCategory"]</dt>
+                                    <dd>@(string.IsNullOrWhiteSpace(related.CategoryName) ? "—" : related.CategoryName)</dd>
+                                </div>
+                            </dl>
+                            <div class="available-book-actions">
+                                <a asp-controller="Books" asp-action="Details" asp-route-id="@related.BookId"
+                                   class="btn btn-outline-primary available-book-action">
+                                    <i class="fas fa-info-circle" aria-hidden="true"></i>
+                                    @Localizer["lbViewDetails"]
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+        </div>
+    </section>
+}
