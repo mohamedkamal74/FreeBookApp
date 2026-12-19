@@ -1559,4 +1559,7 @@ Bookify Library</value>
   <data name="lbInactive" xml:space="preserve">
     <value>Inactive</value>
   </data>
+  <data name="msgMemberDataLoadError" xml:space="preserve">
+    <value>We couldn't load your data. Please refresh the page or try again later.</value>
+  </data>
 </root>

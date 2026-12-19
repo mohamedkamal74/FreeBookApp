@@ -150,7 +150,53 @@ public class MemberPortalServiceTests
 
         var result = await service.GetRentalsAsync(UserId);
 
+        Assert.False(result.LoadFailed);
         Assert.Equal(expected, result.Rentals);
+    }
+
+    [Fact]
+    public async Task GetRentalsAsync_RepositoryFails_SetsLoadFailedAndReturnsEmptyList()
+    {
+        var (service, _, rentals, _, _, _) = Create();
+        rentals.Setup(x => x.GetByApplicationUserIdAsync(UserId))
+            .ReturnsAsync(Result.Failure<List<RentalDto>>(ErrorCodes.GetUserRentalsError, "query failed"));
+
+        var result = await service.GetRentalsAsync(UserId);
+
+        Assert.True(result.LoadFailed);
+        Assert.Empty(result.Rentals);
+    }
+
+    [Fact]
+    public async Task GetOrdersAsync_BooksFailure_SetsBooksLoadFailed()
+    {
+        var (service, requests, _, _, _, publicHome) = Create();
+        publicHome.Setup(x => x.GetAvailableBooksAsync(24))
+            .ReturnsAsync(Result.Failure<List<AvailableBookCardDto>>(ErrorCodes.PublicHomeError, "query failed"));
+        requests.Setup(x => x.GetByApplicationUserIdAsync(UserId))
+            .ReturnsAsync(Result.Success(new List<RentalRequestDto>()));
+
+        var result = await service.GetOrdersAsync(UserId, null);
+
+        Assert.True(result.BooksLoadFailed);
+        Assert.False(result.RequestsLoadFailed);
+        Assert.Empty(result.AvailableBooks);
+    }
+
+    [Fact]
+    public async Task GetOrdersAsync_RequestsFailure_SetsRequestsLoadFailed()
+    {
+        var (service, requests, _, _, _, publicHome) = Create();
+        publicHome.Setup(x => x.GetAvailableBooksAsync(24))
+            .ReturnsAsync(Result.Success(new List<AvailableBookCardDto>()));
+        requests.Setup(x => x.GetByApplicationUserIdAsync(UserId))
+            .ReturnsAsync(Result.Failure<List<RentalRequestDto>>(ErrorCodes.GetUserRentalsError, "query failed"));
+
+        var result = await service.GetOrdersAsync(UserId, null);
+
+        Assert.False(result.BooksLoadFailed);
+        Assert.True(result.RequestsLoadFailed);
+        Assert.Empty(result.Requests);
     }
 
     [Fact]

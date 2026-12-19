@@ -11,12 +11,21 @@ namespace Infrastructure.ViewModel
 
         /// <summary>Book selected from the public home page, highlighted on arrival.</summary>
         public Guid? SelectedBookId { get; set; }
+
+        /// <summary>True when the catalog query failed; the view must not show a false empty state.</summary>
+        public bool BooksLoadFailed { get; set; }
+
+        /// <summary>True when the request query failed; the view must not show a false empty state.</summary>
+        public bool RequestsLoadFailed { get; set; }
     }
 
     /// <summary>Read model for the member's rentals and their copies.</summary>
     public sealed class MemberRentalsViewModel
     {
         public List<RentalDto> Rentals { get; set; } = new();
+
+        /// <summary>True when the rental query failed; the view must not show a false empty state.</summary>
+        public bool LoadFailed { get; set; }
     }
 
     public sealed class MemberOrderCommand

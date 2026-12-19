@@ -16,8 +16,19 @@
         <p class="lead">@Localizer["lbMyRentalsDesc"]</p>
     </header>
 
+    @if (Model.LoadFailed)
+    {
+        <div class="alert alert-danger member-flash" role="alert" aria-live="assertive">
+            @Localizer["msgMemberDataLoadError"]
+        </div>
+    }
+
     <section class="mt-5" id="myRentals" aria-labelledby="my-rentals-title">
-        @if (Model.Rentals.Count == 0 || !Model.Rentals.Any(r => r.RentalCopies.Count > 0))
+        @if (Model.LoadFailed)
+        {
+            @* The error banner above is the state; a "no rentals" empty state would be misleading. *@
+        }
+        else if (Model.Rentals.Count == 0 || !Model.Rentals.Any(r => r.RentalCopies.Count > 0))
         {
             <div class="available-books-empty" role="status">
                 <i class="fas fa-book-open" aria-hidden="true"></i>

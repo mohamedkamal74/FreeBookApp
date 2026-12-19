@@ -1664,4 +1664,7 @@
   <data name="lbInactive" xml:space="preserve">
     <value>غير نشط</value>
   </data>
+  <data name="msgMemberDataLoadError" xml:space="preserve">
+    <value>تعذر تحميل بياناتك. يُرجى تحديث الصفحة أو المحاولة مرة أخرى لاحقًا.</value>
+  </data>
 </root>

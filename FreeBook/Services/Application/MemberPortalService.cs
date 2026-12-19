@@ -63,7 +63,9 @@ namespace FreeBook.Services.Application
                 Requests = requestsResult.IsSuccess
                     ? requestsResult.Value ?? new List<RentalRequestDto>()
                     : new List<RentalRequestDto>(),
-                SelectedBookId = selectedBookId
+                SelectedBookId = selectedBookId,
+                BooksLoadFailed = !booksResult.IsSuccess,
+                RequestsLoadFailed = !requestsResult.IsSuccess
             };
         }
 
@@ -108,7 +110,8 @@ namespace FreeBook.Services.Application
             {
                 Rentals = result.IsSuccess
                     ? result.Value ?? new List<RentalDto>()
-                    : new List<RentalDto>()
+                    : new List<RentalDto>(),
+                LoadFailed = !result.IsSuccess
             };
         }
 
