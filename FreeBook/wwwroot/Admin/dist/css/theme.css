@@ -56,7 +56,10 @@
   --bk-transition: 150ms ease;
 }
 
-/* Dark-mode tweaks (AdminLTE uses .dark-mode class on body) */
+/* Dark-mode tweaks. The admin layout applies data-theme="dark" on <html>
+   (same bookify-theme localStorage key as the public site, so the choice is
+   shared); .dark-mode on body is kept for AdminLTE convention. */
+html[data-theme="dark"],
 body.dark-mode {
   --bk-bg: #0F172A;
   --bk-bg-card: #1E293B;
@@ -236,6 +239,13 @@ a, button, .btn, .card, .form-control, .badge, .dropdown-item,
 .main-header .nav-link:hover {
   color: var(--bk-primary) !important;
   background: var(--bk-primary-light) !important;
+}
+
+/* Light/dark toggle: a button carrying the .nav-link look, minus the UA chrome */
+.main-header .theme-toggle-btn {
+  background: none;
+  border: 0;
+  cursor: pointer;
 }
 
 /* ============================================================

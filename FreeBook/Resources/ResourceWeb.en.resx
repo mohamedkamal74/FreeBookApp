@@ -1655,4 +1655,7 @@ Bookify Library</value>
   <data name="lbConfirmActionAccept" xml:space="preserve">
     <value>Confirm</value>
   </data>
+  <data name="lbToggleTheme" xml:space="preserve">
+    <value>Toggle theme</value>
+  </data>
 </root>

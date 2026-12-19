@@ -1655,4 +1655,7 @@
   <data name="lbConfirmActionAccept" xml:space="preserve">
     <value>تأكيد</value>
   </data>
+  <data name="lbToggleTheme" xml:space="preserve">
+    <value>تبديل المظهر</value>
+  </data>
 </root>

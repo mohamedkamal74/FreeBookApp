@@ -18,6 +18,18 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="description" content="@Localizer["lbWelcomeDesc"]">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+@* Apply the saved theme before first paint so there is no flash of the wrong theme.
+   Default is light; dark only when the visitor previously toggled it. *@
+<script>
+    (function () {
+        try {
+            var saved = localStorage.getItem('bookify-theme');
+            document.documentElement.setAttribute('data-theme', saved === 'dark' ? 'dark' : 'light');
+        } catch (e) {
+            document.documentElement.setAttribute('data-theme', 'light');
+        }
+    })();
+</script>
 <!-- Fonts: Inter (EN) + Cairo (AR) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,7 +45,9 @@
 <!-- Bookify Public Theme (loads last to override Bootstrap) -->
 <link rel="stylesheet" type="text/css" href="~/web/styles/public-theme.css" asp-append-version="true">
 </head>
-<body>
+<body data-confirm-default-title="@Localizer["lbConfirmActionTitle"]"
+      data-confirm-accept="@Localizer["lbConfirmActionAccept"]"
+      data-confirm-cancel="@Localizer["lbCancelButtonText"]">
 
 <a class="skip-link" href="#main-content">@Localizer["lbSkipToContent"]</a>
 
@@ -81,6 +95,12 @@
             </nav>
 
             <div class="header-side">
+                <button type="button" class="theme-toggle" id="themeToggle"
+                        aria-label="@Localizer["lbToggleTheme"]"
+                        aria-pressed="false"
+                        title="@Localizer["lbToggleTheme"]">
+                    <i class="fas fa-moon" aria-hidden="true"></i>
+                </button>
                 @await Html.PartialAsync("_LanguageSwitcher")
                 <div class="header-contact">
                     <img src="~/web/images/phone-call.svg" alt="" width="20" height="20">
@@ -184,41 +204,11 @@
 
 </div>
 
-<div class="modal fade"
-     id="confirmActionModal"
-     data-default-title="@Localizer["lbConfirmActionTitle"]"
-     tabindex="-1"
-     role="dialog"
-     aria-labelledby="confirmActionTitle"
-     aria-describedby="confirmActionMessage"
-     aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" role="document">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="confirmActionTitle">@Localizer["lbConfirmActionTitle"]</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="@Localizer["lbClose"]">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-            <div class="modal-body">
-                <p id="confirmActionMessage" class="mb-0"></p>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal" id="confirmActionCancel">
-                    @Localizer["lbCancelButtonText"]
-                </button>
-                <button type="button" class="btn btn-primary" id="confirmActionAccept">
-                    @Localizer["lbConfirmActionAccept"]
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<script src="~/web/js/jquery-3.2.1.min.js"></script>
-<script src="~/web/styles/bootstrap4/popper.js"></script>
-<script src="~/web/styles/bootstrap4/bootstrap.min.js"></script>
-<script src="~/web/js/nav.js"></script>
+<script src="~/web/js/jquery-3.2.1.min.js" asp-append-version="true"></script>
+<script src="~/web/styles/bootstrap4/popper.js" asp-append-version="true"></script>
+<script src="~/web/styles/bootstrap4/bootstrap.min.js" asp-append-version="true"></script>
+<script src="~/Admin/plugins/sweetalert2/sweetalert2.all.min.js" asp-append-version="true"></script>
+<script src="~/web/js/nav.js" asp-append-version="true"></script>
 <script>
     document.querySelectorAll('[data-year]').forEach(function (el) {
         el.textContent = new Date().getFullYear();

@@ -63,9 +63,10 @@ public class MemberSubscriptionRenewalTests : IClassFixture<CustomWebApplication
         Assert.Contains("id=\"tableMemberSubscriptions\"", page);
         Assert.Contains("action=\"/Member/RenewSubscription\"", page);
         Assert.Contains("data-confirm-title=\"Renew Subscription\"", page);
-        Assert.Contains("id=\"confirmActionModal\"", page);
-        Assert.Contains("id=\"confirmActionAccept\"", page);
-        Assert.Contains("id=\"confirmActionCancel\"", page);
+        Assert.Contains("sweetalert2.all.min.js", page);
+        Assert.Contains("data-confirm-accept=\"Confirm\"", page);
+        Assert.Contains("data-confirm-cancel=\"Cancel\"", page);
+        Assert.DoesNotContain("id=\"confirmActionModal\"", page);
         Assert.Contains(
             $"data-confirm=\"Renew your subscription now for {RenewalPeriodDays} day(s)?",
             WebUtility.HtmlDecode(page));

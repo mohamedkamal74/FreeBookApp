@@ -106,89 +106,96 @@
     }
 
     function initConfirmForms() {
-        var forms = document.querySelectorAll('form[data-confirm]');
-        if (!forms.length) {
+        var body = document.body;
+        var defaultTitle = body.getAttribute('data-confirm-default-title') || '';
+        var acceptText = body.getAttribute('data-confirm-accept') || '';
+        var cancelText = body.getAttribute('data-confirm-cancel') || '';
+        var isRtl = (document.documentElement.getAttribute('dir') || '').toLowerCase() === 'rtl';
+
+        function submitConfirmed(form) {
+            // form.submit() bypasses this submit handler on purpose: the user
+            // already accepted, so we must not open the dialog a second time.
+            HTMLFormElement.prototype.submit.call(form);
+        }
+
+        document.addEventListener('submit', function (event) {
+            var form = event.target;
+            if (!form || form.tagName !== 'FORM' || !form.hasAttribute('data-confirm')) {
+                return;
+            }
+
+            var message = form.getAttribute('data-confirm');
+            if (!message) {
+                return;
+            }
+
+            event.preventDefault();
+
+            if (typeof window.Swal === 'undefined' || typeof window.Swal.fire !== 'function') {
+                if (window.confirm(message)) {
+                    submitConfirmed(form);
+                }
+                return;
+            }
+
+            var title = form.getAttribute('data-confirm-title') || defaultTitle;
+            window.Swal.fire({
+                title: title,
+                text: message,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: acceptText,
+                cancelButtonText: cancelText,
+                reverseButtons: isRtl
+            }).then(function (result) {
+                if (result && (result.isConfirmed || result.value)) {
+                    submitConfirmed(form);
+                }
+            });
+        });
+    }
+
+    function initThemeToggle() {
+        var toggle = document.getElementById('themeToggle');
+        if (!toggle) {
             return;
         }
 
-        var modalElement = document.getElementById('confirmActionModal');
-        var $modal = modalElement && window.jQuery ? window.jQuery(modalElement) : null;
-        var useModal = $modal && typeof $modal.modal === 'function';
-        var titleElement = document.getElementById('confirmActionTitle');
-        var messageElement = document.getElementById('confirmActionMessage');
-        var acceptButton = document.getElementById('confirmActionAccept');
-        var defaultTitle = modalElement ? modalElement.getAttribute('data-default-title') || '' : '';
-        var pendingForm = null;
+        var icon = toggle.querySelector('i');
+        var STORAGE_KEY = 'bookify-theme';
 
-        function submitConfirmed(form) {
-            form.dataset.confirmed = 'true';
-            if (typeof form.requestSubmit === 'function') {
-                form.requestSubmit();
-            } else {
-                form.submit();
-            }
+        function isDark() {
+            return document.documentElement.getAttribute('data-theme') === 'dark';
         }
 
-        if (useModal) {
-            $modal.on('hidden.bs.modal', function () {
-                pendingForm = null;
-                if (titleElement) {
-                    titleElement.textContent = defaultTitle;
-                }
-                if (messageElement) {
-                    messageElement.textContent = '';
-                }
-            });
-
-            if (acceptButton) {
-                acceptButton.addEventListener('click', function () {
-                    var form = pendingForm;
-                    pendingForm = null;
-                    $modal.modal('hide');
-                    if (form) {
-                        submitConfirmed(form);
-                    }
-                });
+        function render() {
+            var dark = isDark();
+            if (icon) {
+                icon.className = dark ? 'fas fa-sun' : 'fas fa-moon';
             }
+            toggle.setAttribute('aria-pressed', dark ? 'true' : 'false');
         }
 
-        forms.forEach(function (form) {
-            form.addEventListener('submit', function (event) {
-                if (form.dataset.confirmed === 'true') {
-                    delete form.dataset.confirmed;
-                    return;
-                }
-
-                var message = form.getAttribute('data-confirm');
-                if (!message) {
-                    return;
-                }
-
-                event.preventDefault();
-                if (!useModal) {
-                    if (window.confirm(message)) {
-                        submitConfirmed(form);
-                    }
-                    return;
-                }
-
-                pendingForm = form;
-                if (titleElement) {
-                    titleElement.textContent =
-                        form.getAttribute('data-confirm-title') || defaultTitle;
-                }
-                if (messageElement) {
-                    messageElement.textContent = message;
-                }
-                $modal.modal('show');
-            });
+        toggle.addEventListener('click', function () {
+            var next = isDark() ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            try {
+                localStorage.setItem(STORAGE_KEY, next);
+            } catch (e) {
+                /* Storage unavailable (private mode); the theme still applies to this page. */
+            }
+            render();
         });
+
+        // Sync the icon/aria state with the theme the bootstrap script already applied.
+        render();
     }
 
     function start() {
         init();
         initUserMenus();
         initConfirmForms();
+        initThemeToggle();
     }
 
     if (document.readyState === 'loading') {

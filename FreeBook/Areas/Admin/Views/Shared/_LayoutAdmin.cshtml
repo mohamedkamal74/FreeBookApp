@@ -18,6 +18,18 @@
     <title>@documentTitle</title>
     <!-- Tell the browser to be responsive to screen width -->
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @* Apply the saved theme before first paint so there is no flash of the wrong theme.
+       Shares the bookify-theme key with the public site; theme.css reads this attribute. *@
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('bookify-theme');
+                document.documentElement.setAttribute('data-theme', saved === 'dark' ? 'dark' : 'light');
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
     <!-- Font Awesome -->
     <link rel="stylesheet" href="~/Admin/plugins/fontawesome-free/css/all.min.css">
     <!-- Tempusdominus Bbootstrap 4 -->
@@ -66,14 +78,9 @@
                     <a class="nav-link" data-widget="pushmenu" href="#"><i class="fas fa-bars"></i></a>
                 </li>
                 <li class="nav-item d-none d-sm-inline-block">
-                    @if (isAdmin)
-                    {
-                        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="nav-link">@Localizer["lbHomePage"]</a>
-                    }
-                    else
-                    {
-                        <a asp-area="" asp-controller="Home" asp-action="Index" class="nav-link">@Localizer["lbHomePage"]</a>
-                    }
+                    @* "Home" always means the public storefront; the dashboards stay
+                       reachable from the sidebar. *@
+                    <a asp-area="" asp-controller="Home" asp-action="Index" class="nav-link">@Localizer["lbHomePage"]</a>
                 </li>
             </ul>
 
@@ -85,6 +92,14 @@
                         @await Component.InvokeAsync("NotificationBadge")
                     </li>
                 }
+                <li class="nav-item">
+                    <button type="button" class="nav-link theme-toggle-btn" id="themeToggle"
+                            aria-label="@Localizer["lbToggleTheme"]"
+                            aria-pressed="false"
+                            title="@Localizer["lbToggleTheme"]">
+                        <i class="fas fa-moon" aria-hidden="true"></i>
+                    </button>
+                </li>
                 <li class="nav-item">
                     @await Html.PartialAsync("_LanguageSwitcher")
                 </li>

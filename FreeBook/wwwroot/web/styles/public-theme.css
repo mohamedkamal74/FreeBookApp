@@ -88,20 +88,21 @@
   --bk-font-sans: var(--bk-font-arabic);
 }
 
-/* Dark mode (optional, for future) */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bk-bg: #0F172A;
-    --bk-bg-alt: #1E293B;
-    --bk-bg-card: #1E293B;
-    --bk-border: #334155;
-    --bk-border-strong: #475569;
-    --bk-text: #F1F5F9;
-    --bk-text-muted: #94A3B8;
-    --bk-text-light: #64748B;
-    --bk-primary-light: #312E81;
-    --bk-violet-light: #2E1065;
-  }
+/* Dark mode — applied only when the visitor explicitly chooses it.
+   The bootstrap script in _Layout.cshtml defaults to light and persists the
+   choice in localStorage (bookify-theme), so the site stays light until the
+   user toggles to dark. */
+:root[data-theme="dark"] {
+  --bk-bg: #0F172A;
+  --bk-bg-alt: #1E293B;
+  --bk-bg-card: #1E293B;
+  --bk-border: #334155;
+  --bk-border-strong: #475569;
+  --bk-text: #F1F5F9;
+  --bk-text-muted: #94A3B8;
+  --bk-text-light: #64748B;
+  --bk-primary-light: #312E81;
+  --bk-violet-light: #2E1065;
 }
 
 /* ============================================================
@@ -133,6 +134,8 @@ body {
   background-color: var(--bk-bg);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* Smooth light/dark switch. Kept off child surfaces to avoid repaint jank. */
+  transition: background-color var(--bk-transition), color var(--bk-transition);
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -701,6 +704,36 @@ img {
   font-size: 1.25rem;
 }
 
+/* Light/dark theme toggle (header) */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  background: var(--bk-bg-card);
+  border: 1px solid var(--bk-border);
+  border-radius: var(--bk-radius-full);
+  color: var(--bk-text);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color var(--bk-transition-fast), box-shadow var(--bk-transition-fast), color var(--bk-transition-fast);
+}
+
+.theme-toggle:hover,
+.theme-toggle:focus-visible {
+  outline: none;
+  border-color: var(--bk-primary);
+  box-shadow: 0 0 0 3px var(--bk-primary-light);
+  color: var(--bk-primary);
+}
+
+.theme-toggle i {
+  pointer-events: none;
+}
+
 .lang-switcher {
   display: inline-flex;
   align-items: center;
@@ -774,7 +807,7 @@ body.nav-open {
   .header {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    background: #fff;
+    background: var(--bk-bg-card);
   }
 
   .header-contact {
@@ -1024,6 +1057,37 @@ body.nav-open {
 }
 
 /* ============================================================
+   10b) TABLES — theme-aware so dark mode stays readable
+   ------------------------------------------------------------
+   Bootstrap pins .table text to #212529, which is near-black on
+   near-black once the dark palette flips the backgrounds (e.g. the
+   admin "Recent Activity" timeline). Route text and borders through
+   the design tokens instead, same approach as the admin theme.css.
+   ============================================================ */
+.table {
+  color: var(--bk-text);
+}
+
+.table th,
+.table td {
+  border-color: var(--bk-border);
+}
+
+.table thead th {
+  color: var(--bk-text);
+  border-bottom: 2px solid var(--bk-border-strong);
+}
+
+.table-striped tbody tr:nth-of-type(odd) {
+  background-color: var(--bk-bg-alt);
+}
+
+.table-hover tbody tr:hover {
+  background-color: var(--bk-bg-alt);
+  color: var(--bk-text);
+}
+
+/* ============================================================
    11) AVAILABLE BOOK CARDS + STATS STRIP
    ============================================================ */
 #availableBooks {
@@ -1235,21 +1299,10 @@ body.nav-open {
   color: var(--bk-info);
 }
 
-/* Shared confirmation dialog */
-#confirmActionModal .modal-content {
-  border: 0;
-  border-radius: var(--bk-radius-xl);
-  box-shadow: var(--bk-shadow-lg);
-}
-
-#confirmActionModal .modal-header,
-#confirmActionModal .modal-footer {
-  border-color: var(--bk-border);
-}
-
-#confirmActionModal .modal-body {
-  color: var(--bk-text);
-  line-height: 1.65;
+/* Shared confirmation dialog (SweetAlert2) */
+.swal2-popup {
+  font-family: inherit;
+  border-radius: var(--bk-radius-lg);
 }
 
 .available-book-badge.is-unavailable {

@@ -140,6 +140,46 @@
         });
     }
 
+    /**
+     * Light/dark theme toggle. Shares the bookify-theme localStorage key and
+     * the data-theme attribute on <html> with the public site, so the choice
+     * follows the user between the storefront and the admin. theme.css applies
+     * the dark palette from html[data-theme="dark"]; default is light.
+     */
+    function initThemeToggle() {
+        const toggle = document.getElementById('themeToggle');
+        if (!toggle) { return; }
+
+        const icon = toggle.querySelector('i');
+        const STORAGE_KEY = 'bookify-theme';
+
+        function isDark() {
+            return document.documentElement.getAttribute('data-theme') === 'dark';
+        }
+
+        function render() {
+            const dark = isDark();
+            if (icon) {
+                icon.className = dark ? 'fas fa-sun' : 'fas fa-moon';
+            }
+            toggle.setAttribute('aria-pressed', dark ? 'true' : 'false');
+        }
+
+        toggle.addEventListener('click', function () {
+            const next = isDark() ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            try {
+                localStorage.setItem(STORAGE_KEY, next);
+            } catch (e) {
+                /* Storage unavailable (private mode); the theme still applies to this page. */
+            }
+            render();
+        });
+
+        // Sync the icon/aria state with the theme the layout bootstrap applied.
+        render();
+    }
+
     window.initDataTablesLanguage = initDataTablesLanguage;
     window.clearValidation = clearValidation;
     window.confirmDelete = confirmDelete;
@@ -148,4 +188,5 @@
     initDataTablesLanguage();
     bindConfirmForms();
     labelCharts();
+    initThemeToggle();
 })();
