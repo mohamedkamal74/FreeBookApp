@@ -1649,4 +1649,10 @@
   <data name="msgSubscriptionRenewalHint" xml:space="preserve">
     <value>التجديد يمدّ آخر اشتراك لديك فورًا لمدة {0} يوم ويسجّل عملية تجديد. ستصلك رسالة تأكيد.</value>
   </data>
+  <data name="lbConfirmActionTitle" xml:space="preserve">
+    <value>تأكيد العملية</value>
+  </data>
+  <data name="lbConfirmActionAccept" xml:space="preserve">
+    <value>تأكيد</value>
+  </data>
 </root>

@@ -122,7 +122,8 @@
                                 @if (book.IsAvailableForRental)
                                 {
                                     <form asp-action="RequestBook" asp-controller="Member" method="post"
-                                          data-confirm="@Localizer["msgConfirmRentalRequest"]">
+                                          data-confirm="@Localizer["msgConfirmRentalRequest"]"
+                                          data-confirm-title="@Localizer["lbOrderBook"]">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="BookId" value="@book.BookId" />
                                         <button type="submit" class="btn btn-primary available-book-action" id="orderBook_@book.BookId"

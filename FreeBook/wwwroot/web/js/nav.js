@@ -111,12 +111,76 @@
             return;
         }
 
+        var modalElement = document.getElementById('confirmActionModal');
+        var $modal = modalElement && window.jQuery ? window.jQuery(modalElement) : null;
+        var useModal = $modal && typeof $modal.modal === 'function';
+        var titleElement = document.getElementById('confirmActionTitle');
+        var messageElement = document.getElementById('confirmActionMessage');
+        var acceptButton = document.getElementById('confirmActionAccept');
+        var defaultTitle = modalElement ? modalElement.getAttribute('data-default-title') || '' : '';
+        var pendingForm = null;
+
+        function submitConfirmed(form) {
+            form.dataset.confirmed = 'true';
+            if (typeof form.requestSubmit === 'function') {
+                form.requestSubmit();
+            } else {
+                form.submit();
+            }
+        }
+
+        if (useModal) {
+            $modal.on('hidden.bs.modal', function () {
+                pendingForm = null;
+                if (titleElement) {
+                    titleElement.textContent = defaultTitle;
+                }
+                if (messageElement) {
+                    messageElement.textContent = '';
+                }
+            });
+
+            if (acceptButton) {
+                acceptButton.addEventListener('click', function () {
+                    var form = pendingForm;
+                    pendingForm = null;
+                    $modal.modal('hide');
+                    if (form) {
+                        submitConfirmed(form);
+                    }
+                });
+            }
+        }
+
         forms.forEach(function (form) {
             form.addEventListener('submit', function (event) {
-                var message = form.getAttribute('data-confirm');
-                if (message && !window.confirm(message)) {
-                    event.preventDefault();
+                if (form.dataset.confirmed === 'true') {
+                    delete form.dataset.confirmed;
+                    return;
                 }
+
+                var message = form.getAttribute('data-confirm');
+                if (!message) {
+                    return;
+                }
+
+                event.preventDefault();
+                if (!useModal) {
+                    if (window.confirm(message)) {
+                        submitConfirmed(form);
+                    }
+                    return;
+                }
+
+                pendingForm = form;
+                if (titleElement) {
+                    titleElement.textContent =
+                        form.getAttribute('data-confirm-title') || defaultTitle;
+                }
+                if (messageElement) {
+                    messageElement.textContent = message;
+                }
+                $modal.modal('show');
             });
         });
     }

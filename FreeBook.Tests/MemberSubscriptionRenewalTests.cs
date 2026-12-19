@@ -58,10 +58,14 @@ public class MemberSubscriptionRenewalTests : IClassFixture<CustomWebApplication
         var seed = await SeedMemberAsync();
         var client = await LoginAsync(seed.Email);
 
-        var page = await client.GetStringAsync("/Member/Subscriptions?culture=en");
+        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/Member/Subscriptions?culture=en"));
 
         Assert.Contains("id=\"tableMemberSubscriptions\"", page);
         Assert.Contains("action=\"/Member/RenewSubscription\"", page);
+        Assert.Contains("data-confirm-title=\"Renew Subscription\"", page);
+        Assert.Contains("id=\"confirmActionModal\"", page);
+        Assert.Contains("id=\"confirmActionAccept\"", page);
+        Assert.Contains("id=\"confirmActionCancel\"", page);
         Assert.Contains(
             $"data-confirm=\"Renew your subscription now for {RenewalPeriodDays} day(s)?",
             WebUtility.HtmlDecode(page));

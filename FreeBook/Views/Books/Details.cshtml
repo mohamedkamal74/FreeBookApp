@@ -78,7 +78,8 @@
                         if (Model.AvailableCopiesCount > 0)
                         {
                             <form asp-controller="Member" asp-action="RequestBook" method="post" class="d-inline"
-                                  data-confirm="@Localizer["msgConfirmRentalRequest"]">
+                                  data-confirm="@Localizer["msgConfirmRentalRequest"]"
+                                  data-confirm-title="@Localizer["lbRequestRental"]">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="BookId" value="@Model.BookId" />
                                 <button type="submit" class="btn btn-primary btn-lg" id="requestBookDetails">

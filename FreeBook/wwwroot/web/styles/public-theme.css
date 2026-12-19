@@ -1235,6 +1235,23 @@ body.nav-open {
   color: var(--bk-info);
 }
 
+/* Shared confirmation dialog */
+#confirmActionModal .modal-content {
+  border: 0;
+  border-radius: var(--bk-radius-xl);
+  box-shadow: var(--bk-shadow-lg);
+}
+
+#confirmActionModal .modal-header,
+#confirmActionModal .modal-footer {
+  border-color: var(--bk-border);
+}
+
+#confirmActionModal .modal-body {
+  color: var(--bk-text);
+  line-height: 1.65;
+}
+
 .available-book-badge.is-unavailable {
   background: var(--bk-danger);
 }

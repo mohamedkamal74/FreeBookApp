@@ -1649,4 +1649,10 @@ Bookify Library</value>
   <data name="msgSubscriptionRenewalHint" xml:space="preserve">
     <value>Renewing extends your latest subscription immediately for {0} day(s) and records a renewal entry. You will receive a confirmation notification.</value>
   </data>
+  <data name="lbConfirmActionTitle" xml:space="preserve">
+    <value>Confirm action</value>
+  </data>
+  <data name="lbConfirmActionAccept" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
 </root>
