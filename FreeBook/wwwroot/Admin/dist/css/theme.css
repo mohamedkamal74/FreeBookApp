@@ -71,6 +71,22 @@ body.dark-mode {
   --bk-violet-light: #2E1065;
 }
 
+/* Dark-mode contrast: a few components use --bk-primary as text on a
+   --bk-primary-light tint. Both tokens are dark in dark mode, so brighten those
+   specific text colors instead of changing the brand palette everywhere. */
+html[data-theme="dark"] .main-header .nav-link:hover,
+html[data-theme="dark"] .table thead th,
+html[data-theme="dark"] .badge-primary,
+html[data-theme="dark"] .alert-primary,
+html[data-theme="dark"] .sidebar .nav-treeview .nav-link.active,
+body.dark-mode .main-header .nav-link:hover,
+body.dark-mode .table thead th,
+body.dark-mode .badge-primary,
+body.dark-mode .alert-primary,
+body.dark-mode .sidebar .nav-treeview .nav-link.active {
+  color: #C7D2FE !important;
+}
+
 /* ============================================================
    2) GLOBAL BASE
    ============================================================ */
@@ -222,10 +238,74 @@ a, button, .btn, .card, .form-control, .badge, .dropdown-item,
   box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
 }
 
+/* AdminLTE only styles the avatar here. Give the name / Change Password /
+   Logout text an explicit light color so it can never blend into the gradient
+   sidebar. */
+.user-panel .info,
+.user-panel .info a,
+.user-panel .info .btn-link {
+  color: rgba(255, 255, 255, 0.92) !important;
+}
+
+.user-panel .info a:hover,
+.user-panel .info .btn-link:hover {
+  color: #fff !important;
+}
+
+/* "Labels always visible": AdminLTE hides these in sidebar-collapse. Undo both
+   the hiding and the width/offset collapse so the sidebar keeps its full labels.
+   theme.css loads after custom.css / responsive-rtl.css, so these win. */
+.sidebar-mini.sidebar-collapse .main-sidebar,
+.sidebar-mini.sidebar-collapse .main-sidebar::before {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  width: 250px !important;
+}
+
+.sidebar-mini.sidebar-collapse .brand-link {
+  width: 250px !important;
+}
+
+.sidebar-mini.sidebar-collapse .brand-text,
+.sidebar-mini.sidebar-collapse .nav-sidebar .nav-link p,
+.sidebar-mini.sidebar-collapse .sidebar .user-panel > .info {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+.sidebar-mini.sidebar-collapse .nav-sidebar .nav-link p {
+  width: auto !important;
+}
+
+.sidebar-mini.sidebar-collapse .sidebar .user-panel,
+.sidebar-mini.sidebar-collapse .sidebar .user-panel > .info {
+  overflow: visible !important;
+  white-space: normal !important;
+}
+
+html[dir="ltr"] .sidebar-mini.sidebar-collapse .content-wrapper,
+html[dir="ltr"] .sidebar-mini.sidebar-collapse .main-footer,
+html[dir="ltr"] .sidebar-mini.sidebar-collapse .main-header {
+  margin-left: 250px !important;
+  margin-right: 0 !important;
+}
+
+html[dir="rtl"] .sidebar-mini.sidebar-collapse .content-wrapper,
+html[dir="rtl"] .sidebar-mini.sidebar-collapse .main-footer,
+html[dir="rtl"] .sidebar-mini.sidebar-collapse .main-header {
+  margin-right: 250px !important;
+  margin-left: 0 !important;
+}
+
 /* ============================================================
    4) NAVBAR
    ============================================================ */
-.main-header .navbar {
+/* The element itself carries both classes: <nav class="main-header navbar ...">.
+   The old descendant selector (.main-header .navbar) never matched, so the
+   AdminLTE white navbar stayed white while dark mode turned its links light. */
+.main-header.navbar {
   background: var(--bk-bg-card) !important;
   border-bottom: 1px solid var(--bk-border) !important;
   box-shadow: var(--bk-shadow-sm);
@@ -313,7 +393,8 @@ a, button, .btn, .card, .form-control, .badge, .dropdown-item,
   white-space: nowrap;
 }
 
-.table tbody td {
+.table tbody td,
+.table tbody th {
   padding: 0.875rem 1rem !important;
   border-color: var(--bk-border) !important;
   vertical-align: middle;
@@ -337,6 +418,103 @@ a, button, .btn, .card, .form-control, .badge, .dropdown-item,
 
 .table-striped tbody tr:nth-of-type(odd):hover {
   background: var(--bk-primary-light) !important;
+}
+
+/* Bootstrap 4 paints .table-bordered borders on the table and its <th> as well
+   as <td>. With only the <td> rule themed, light grid lines stayed visible in
+   dark mode. */
+.table-bordered,
+.table-bordered th,
+.table-bordered td {
+  border-color: var(--bk-border) !important;
+}
+
+.table-bordered thead th {
+  border-bottom: 2px solid var(--bk-primary) !important;
+}
+
+/* Dark semantic rows. Bootstrap's .table-primary / .table-success /
+   .table-warning / .table-danger (and friends) keep light pastel backgrounds;
+   with light table text that becomes unreadable in dark mode. Override both the
+   row and its cells (Bootstrap paints the cells directly), including hover. */
+html[data-theme="dark"] .table tbody tr.table-primary,
+body.dark-mode .table tbody tr.table-primary {
+  --ctx-bg: #1E1B4B;
+  --ctx-hover-bg: #312E81;
+  --ctx-text: #C7D2FE;
+  --ctx-border: #4338CA;
+}
+
+html[data-theme="dark"] .table tbody tr.table-success,
+body.dark-mode .table tbody tr.table-success {
+  --ctx-bg: #064E3B;
+  --ctx-hover-bg: #065F46;
+  --ctx-text: #A7F3D0;
+  --ctx-border: #047857;
+}
+
+html[data-theme="dark"] .table tbody tr.table-info,
+body.dark-mode .table tbody tr.table-info {
+  --ctx-bg: #083344;
+  --ctx-hover-bg: #155E75;
+  --ctx-text: #A5F3FC;
+  --ctx-border: #0E7490;
+}
+
+html[data-theme="dark"] .table tbody tr.table-warning,
+body.dark-mode .table tbody tr.table-warning {
+  --ctx-bg: #451A03;
+  --ctx-hover-bg: #78350F;
+  --ctx-text: #FDE68A;
+  --ctx-border: #B45309;
+}
+
+html[data-theme="dark"] .table tbody tr.table-danger,
+body.dark-mode .table tbody tr.table-danger {
+  --ctx-bg: #450A0A;
+  --ctx-hover-bg: #7F1D1D;
+  --ctx-text: #FECACA;
+  --ctx-border: #B91C1C;
+}
+
+html[data-theme="dark"] .table tbody tr.table-secondary,
+html[data-theme="dark"] .table tbody tr.table-active,
+html[data-theme="dark"] .table tbody tr.table-light,
+body.dark-mode .table tbody tr.table-secondary,
+body.dark-mode .table tbody tr.table-active,
+body.dark-mode .table tbody tr.table-light {
+  --ctx-bg: #334155;
+  --ctx-hover-bg: #475569;
+  --ctx-text: #E2E8F0;
+  --ctx-border: #475569;
+}
+
+html[data-theme="dark"] .table tbody tr.table-dark,
+body.dark-mode .table tbody tr.table-dark {
+  --ctx-bg: #0F172A;
+  --ctx-hover-bg: #1E293B;
+  --ctx-text: #F1F5F9;
+  --ctx-border: #334155;
+}
+
+html[data-theme="dark"] .table tbody tr[class*="table-"],
+html[data-theme="dark"] .table tbody tr[class*="table-"] > td,
+html[data-theme="dark"] .table tbody tr[class*="table-"] > th,
+body.dark-mode .table tbody tr[class*="table-"],
+body.dark-mode .table tbody tr[class*="table-"] > td,
+body.dark-mode .table tbody tr[class*="table-"] > th {
+  background-color: var(--ctx-bg) !important;
+  color: var(--ctx-text) !important;
+  border-color: var(--ctx-border) !important;
+}
+
+html[data-theme="dark"] .table tbody tr[class*="table-"]:hover,
+html[data-theme="dark"] .table tbody tr[class*="table-"]:hover > td,
+html[data-theme="dark"] .table tbody tr[class*="table-"]:hover > th,
+body.dark-mode .table tbody tr[class*="table-"]:hover,
+body.dark-mode .table tbody tr[class*="table-"]:hover > td,
+body.dark-mode .table tbody tr[class*="table-"]:hover > th {
+  background-color: var(--ctx-hover-bg) !important;
 }
 
 /* ============================================================
@@ -500,6 +678,15 @@ a, button, .btn, .card, .form-control, .badge, .dropdown-item,
   margin: 0 0.125rem;
 }
 
+/* DataTables toolbar text should follow the same muted token as the rest of
+   the dark UI, instead of falling back to Bootstrap's near-black labels. */
+.dataTables_wrapper .dataTables_length,
+.dataTables_wrapper .dataTables_filter,
+.dataTables_wrapper .dataTables_info,
+.dataTables_wrapper .dataTables_processing {
+  color: var(--bk-text-muted);
+}
+
 /* PDF reuses the print view (the only export that shapes Arabic), but reads
    as the "official" save-as-PDF action. */
 .dt-buttons-spaced .btn.buttons-pdf {
@@ -532,6 +719,25 @@ a, button, .btn, .card, .form-control, .badge, .dropdown-item,
 .badge-warning { background: var(--bk-warning-light) !important; color: #92400E !important; }
 .badge-info    { background: var(--bk-info-light) !important; color: #0E7490 !important; }
 .badge-secondary { background: #E2E8F0 !important; color: #475569 !important; }
+
+/* Badges sit inside the admin tables; in dark mode their light Bootstrap tints
+   were the other half of the mismatch. Keep the semantic hue, darken the chip. */
+html[data-theme="dark"] .badge-primary,
+body.dark-mode .badge-primary { background: #312E81 !important; color: #C7D2FE !important; }
+html[data-theme="dark"] .badge-success,
+body.dark-mode .badge-success { background: #064E3B !important; color: #A7F3D0 !important; }
+html[data-theme="dark"] .badge-info,
+body.dark-mode .badge-info { background: #083344 !important; color: #A5F3FC !important; }
+html[data-theme="dark"] .badge-warning,
+body.dark-mode .badge-warning { background: #451A03 !important; color: #FDE68A !important; }
+html[data-theme="dark"] .badge-danger,
+body.dark-mode .badge-danger { background: #450A0A !important; color: #FECACA !important; }
+html[data-theme="dark"] .badge-secondary,
+html[data-theme="dark"] .badge-light,
+body.dark-mode .badge-secondary,
+body.dark-mode .badge-light { background: #334155 !important; color: #E2E8F0 !important; }
+html[data-theme="dark"] .badge-dark,
+body.dark-mode .badge-dark { background: #0F172A !important; color: #F1F5F9 !important; }
 
 /* ============================================================
    9) FORMS
@@ -759,6 +965,7 @@ a, button, .btn, .card, .form-control, .badge, .dropdown-item,
    14) PAGINATION
    ============================================================ */
 .pagination .page-link {
+  background: var(--bk-bg-card) !important;
   border: 1px solid var(--bk-border) !important;
   color: var(--bk-text) !important;
   margin: 0 2px;
@@ -772,10 +979,23 @@ a, button, .btn, .card, .form-control, .badge, .dropdown-item,
   border-color: var(--bk-primary) !important;
 }
 
+/* In dark mode --bk-primary is also dark; brighten the hover label. */
+html[data-theme="dark"] .pagination .page-link:hover,
+body.dark-mode .pagination .page-link:hover {
+  color: #C7D2FE !important;
+}
+
 .pagination .page-item.active .page-link {
   background: var(--bk-primary) !important;
   border-color: var(--bk-primary) !important;
   color: #fff !important;
+}
+
+.pagination .page-item.disabled .page-link {
+  background: var(--bk-bg) !important;
+  color: var(--bk-text-muted) !important;
+  border-color: var(--bk-border) !important;
+  opacity: 0.65;
 }
 
 /* ============================================================

@@ -184,9 +184,23 @@
     window.clearValidation = clearValidation;
     window.confirmDelete = confirmDelete;
     window.confirmAction = confirmAction;
+    window.initThemeToggle = initThemeToggle;
 
-    initDataTablesLanguage();
-    bindConfirmForms();
-    labelCharts();
-    initThemeToggle();
+    // Keep the initializers independent. An error in an optional feature (e.g.
+    // DataTables or Swal not present on a page) must not prevent the theme toggle
+    // from binding, and vice versa.
+    [
+        initThemeToggle,
+        initDataTablesLanguage,
+        bindConfirmForms,
+        labelCharts
+    ].forEach(function (initializer) {
+        try {
+            initializer();
+        } catch (error) {
+            if (window.console && console.warn) {
+                console.warn('Bookify initializer failed:', error);
+            }
+        }
+    });
 })();

@@ -389,10 +389,11 @@
     <script src="~/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
     <!-- Shared localized strings (DataTables + common dialogs), emitted once -->
     @await Html.PartialAsync("_JsStrings")
-    <!-- Shared helpers (clearValidation, confirmDelete) -->
-    <script src="~/Models/Common.js"></script>
+    <!-- Shared helpers (clearValidation, confirmDelete, theme toggle). Versioned so
+         a stale cached copy cannot leave the toggle button unbound. -->
+    <script src="~/Models/Common.js" asp-append-version="true"></script>
     <!-- Shared report table/export setup -->
-    <script src="~/Models/Reports.js"></script>
+    <script src="~/Models/Reports.js" asp-append-version="true"></script>
     <!-- Sidebar active link highlighter -->
     <script>
         (function () {

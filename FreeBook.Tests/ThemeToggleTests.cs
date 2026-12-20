@@ -97,8 +97,104 @@ public class ThemeToggleTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Contains("bookify-theme", html);
         Assert.Contains("document.documentElement.setAttribute('data-theme'", html);
 
+        // The handler is versioned so a stale cached Common.js cannot leave the
+        // button present but unbound.
+        Assert.Contains("src=\"/Models/Common.js?v=", html);
+
         var css = await client.GetStringAsync("/Admin/dist/css/theme.css");
         Assert.Contains("html[data-theme=\"dark\"]", css);
+    }
+
+    [Fact]
+    public async Task AdminLayout_LoadsVersionedCommonJsWithThemeInitializer()
+    {
+        var email = await SeedUserAsync("Admin");
+        var client = await LoginAsync(email);
+
+        var html = WebUtility.HtmlDecode(await client.GetStringAsync("/Admin/Dashboard/Index?culture=en"));
+
+        Assert.Contains("src=\"/Models/Common.js?v=", html);
+        Assert.Contains("src=\"/Models/Reports.js?v=", html);
+
+        var js = await client.GetStringAsync("/Models/Common.js");
+        Assert.Contains("bookify-theme", js);
+        Assert.Contains("window.initThemeToggle = initThemeToggle;", js);
+        Assert.Contains("initThemeToggle,", js);
+        Assert.Contains("forEach(function (initializer)", js);
+    }
+
+    [Fact]
+    public async Task AdminThemeCss_KeepsLabelsVisibleAndFixesNavbarContrast()
+    {
+        var client = CreateClient();
+
+        var css = await client.GetStringAsync("/Admin/dist/css/theme.css");
+
+        // The navbar element carries both classes on the same tag.
+        Assert.Contains(".main-header.navbar", css);
+        Assert.DoesNotContain(".main-header .navbar {", css);
+
+        // User-panel text gets an explicit readable color.
+        Assert.Contains(".user-panel .info a,", css);
+        Assert.Contains("rgba(255, 255, 255, 0.92) !important;", css);
+
+        // AdminLTE's collapsed state no longer hides the labels.
+        Assert.Contains(".sidebar-mini.sidebar-collapse .brand-text", css);
+        Assert.Contains("visibility: visible !important;", css);
+        Assert.Contains("opacity: 1 !important;", css);
+        Assert.Contains("width: auto !important;", css);
+
+        // Dark tints used as text get a brighter override.
+        Assert.Contains("html[data-theme=\"dark\"] .table thead th", css);
+        Assert.Contains("#C7D2FE !important;", css);
+    }
+
+    [Fact]
+    public async Task AdminThemeCss_DarkensTableRowsPaginationAndBadges()
+    {
+        var client = CreateClient();
+
+        var css = await client.GetStringAsync("/Admin/dist/css/theme.css");
+
+        // Bootstrap's contextual row backgrounds stay light pastel otherwise.
+        Assert.Contains("html[data-theme=\"dark\"] .table tbody tr.table-danger", css);
+        Assert.Contains("--ctx-bg: #450A0A;", css);
+        Assert.Contains("tr[class*=\"table-\"] > td", css);
+        Assert.Contains("tr[class*=\"table-\"]:hover > th", css);
+
+        // Bordered tables must not keep Bootstrap's #dee2e6 grid lines.
+        Assert.Contains(".table-bordered th,", css);
+        Assert.Contains(".table-bordered thead th", css);
+
+        // DataTables pagination keeps Bootstrap's white page-link background
+        // unless the theme explicitly sets one, plus a themed disabled state.
+        Assert.Contains(".pagination .page-link {", css);
+        Assert.Contains("background: var(--bk-bg-card) !important;", css);
+        Assert.Contains(".pagination .page-item.disabled .page-link", css);
+        Assert.Contains("html[data-theme=\"dark\"] .pagination .page-link:hover", css);
+        Assert.Contains(".dataTables_wrapper .dataTables_info", css);
+
+        // Badges inside the tables follow the dark palette too.
+        Assert.Contains("html[data-theme=\"dark\"] .badge-success", css);
+        Assert.Contains("html[data-theme=\"dark\"] .badge-danger", css);
+        Assert.Contains("#FECACA !important;", css);
+    }
+
+    [Fact]
+    public async Task CategoriesPage_TabControlsUseThemeTokens()
+    {
+        var email = await SeedUserAsync("Admin");
+        var client = await LoginAsync(email);
+
+        var html = WebUtility.HtmlDecode(
+            await client.GetStringAsync("/Admin/Categories/Categories?culture=en"));
+
+        Assert.Contains(".tab {", html);
+        Assert.Contains("border: 1px solid var(--bk-border);", html);
+        Assert.Contains("background-color: var(--bk-bg);", html);
+        Assert.DoesNotContain("#f1f1f1", html);
+        Assert.DoesNotContain("#ddd", html);
+        Assert.DoesNotContain("#ccc", html);
     }
 
     [Fact]

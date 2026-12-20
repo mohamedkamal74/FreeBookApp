@@ -6,16 +6,18 @@
 }
 
 <style>
-    /* Style the tab */
+    /* These tabs wrap the category tables, so they follow the same theme
+       tokens. The old light-gray palette stayed light in dark mode and left
+       the tab labels unreadable. */
     .tab {
         overflow: hidden;
-        border: 1px solid #ccc;
-        background-color: #f1f1f1;
+        border: 1px solid var(--bk-border);
+        background-color: var(--bk-bg);
     }
 
-        /* Style the buttons that are used to open the tab content */
         .tab button {
-            background-color: inherit;
+            background-color: transparent;
+            color: var(--bk-text);
             float: right;
             border: none;
             outline: none;
@@ -24,21 +26,19 @@
             transition: 0.3s;
         }
 
-            /* Change background color of buttons on hover */
             .tab button:hover {
-                background-color: #ddd;
+                background-color: var(--bk-border);
             }
 
-            /* Create an active/current tablink class */
             .tab button.active {
-                background-color: #ccc;
+                background-color: var(--bk-primary-light);
+                color: var(--bk-text);
             }
 
-    /* Style the tab content */
     .tabcontent {
         display: none;
         padding: 6px 12px;
-        border: 1px solid #ccc;
+        border: 1px solid var(--bk-border);
         border-top: none;
     }
 
