@@ -87,6 +87,7 @@
 
                     @if (!isSignedIn)
                     {
+                        <li class="main-nav-item"><a asp-controller="Account" asp-action="Register">@Localizer["lbCreateAccount"]</a></li>
                         <li class="main-nav-item"><a asp-area="Admin" asp-controller="Accounts" asp-action="Login">@Localizer["lbBtnSignIn"]</a></li>
                     }
 
@@ -167,6 +168,7 @@
                     }
                     @if (!isSignedIn)
                     {
+                        <li><a asp-controller="Account" asp-action="Register">@Localizer["lbCreateAccount"]</a></li>
                         <li><a asp-area="Admin" asp-controller="Accounts" asp-action="Login">@Localizer["lbBtnSignIn"]</a></li>
                     }
                     <li><a href="/health">@Localizer["lbHealth"]</a></li>

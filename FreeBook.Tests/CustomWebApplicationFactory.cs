@@ -125,6 +125,7 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 });
 
                 AddTestPolicy("login");
+                AddTestPolicy("register");
                 AddTestPolicy("forgot-password");
                 AddTestPolicy("reset-password");
             });

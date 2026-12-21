@@ -27,6 +27,9 @@ namespace FreeBook.Services.Application
 
         public string UserSave(string? code, string fallbackKey) => code switch
         {
+            ErrorCodes.UserAlreadyExists => Text("msgEmailAlreadyRegistered"),
+            ErrorCodes.PasswordAlreadySet => Text("msgPasswordAlreadySet"),
+            ErrorCodes.ExternalLoginRequired => Text("msgSetPasswordRequiresGoogle"),
             ErrorCodes.RoleNotFound => Text("msgRoleNotFound"),
             ErrorCodes.CannotChangeOwnAdminRole => Text("msgCannotChangeOwnAdminRole"),
             ErrorCodes.CannotRemoveLastAdminRole => Text("msgCannotRemoveLastAdminRole"),

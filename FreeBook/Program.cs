@@ -69,6 +69,7 @@ try
         // application. A single anonymous client can no longer exhaust the login
         // allowance for everybody else.
         options.AddPolicy<string>("login", ClientRateLimitPolicy.PerClient);
+        options.AddPolicy<string>("register", ClientRateLimitPolicy.PerClient);
         options.AddPolicy<string>("forgot-password", ClientRateLimitPolicy.PerClient);
         options.AddPolicy<string>("reset-password", ClientRateLimitPolicy.PerClient);
     });

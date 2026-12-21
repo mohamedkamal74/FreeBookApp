@@ -76,6 +76,72 @@ namespace FreeBook.Services.Application
             return true;
         }
 
+        /// <summary>
+        /// Self-service sign-up always creates an active local account in the fixed
+        /// User role. A caller cannot post RoleName or any other privileged field.
+        /// The new account is signed in immediately so email/password works at once.
+        /// </summary>
+        public async Task<Result> RegisterUserAsync(PublicRegisterViewModel input)
+        {
+            var email = input.Email!.Trim();
+            if (await _userManager.FindByEmailAsync(email) is not null)
+                return Result.Failure(ErrorCodes.UserAlreadyExists, "Email is already registered");
+
+            if (!await EnsureUserRoleExistsAsync())
+                return Result.Failure(ErrorCodes.RoleNotFound, "User role not found");
+
+            var user = new ApplicationUser
+            {
+                UserName = email,
+                Email = email,
+                Name = input.Name!.Trim(),
+                ActiveUser = true,
+                EmailConfirmed = true,
+                ImageUser = string.Empty
+            };
+
+            var created = await _userManager.CreateAsync(user, input.Password!);
+            if (!created.Succeeded)
+                return Result.Failure(ErrorCodes.UserCreateFailed, "Failed to create user");
+
+            var roleResult = await _userManager.AddToRoleAsync(user, DefaultExternalRole);
+            if (!roleResult.Succeeded)
+            {
+                // Do not leave an account behind that cannot be used or recovered.
+                await _userManager.DeleteAsync(user);
+                return Result.Failure(ErrorCodes.UserCreateFailed, "Failed to assign role");
+            }
+
+            await _signInManager.SignInAsync(user, isPersistent: false);
+            return Result.Success();
+        }
+
+        /// <summary>
+        /// Adds a first password to a signed-in account created by an external
+        /// provider. An existing password is never overwritten without the current
+        /// password; those users must use <see cref="ChangePasswordAsync"/>.
+        /// </summary>
+        public async Task<Result> SetInitialPasswordAsync(string userId, string newPassword)
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user is null)
+                return Result.Failure(ErrorCodes.UserNotFound, "User not found");
+
+            if (await _userManager.HasPasswordAsync(user))
+                return Result.Failure(ErrorCodes.PasswordAlreadySet, "Account already has a password");
+
+            var logins = await _userManager.GetLoginsAsync(user);
+            if (logins.Count == 0)
+                return Result.Failure(ErrorCodes.ExternalLoginRequired, "No external login is linked");
+
+            var result = await _userManager.AddPasswordAsync(user, newPassword);
+            if (!result.Succeeded)
+                return Result.Failure(ErrorCodes.UserUpdateFailed, "Password setup failed");
+
+            await _signInManager.RefreshSignInAsync(user);
+            return Result.Success();
+        }
+
         public AuthenticationProperties CreateExternalLoginProperties(
             string callbackUrl,
             string? returnUrl)
@@ -241,7 +307,7 @@ namespace FreeBook.Services.Application
                 return Failure("msgExternalLoginFailed");
             }
 
-            if (!await EnsureExternalRoleExistsAsync())
+            if (!await EnsureUserRoleExistsAsync())
                 return Failure("msgExternalLoginFailed");
 
             var roles = await _userManager.GetRolesAsync(user);
@@ -264,7 +330,7 @@ namespace FreeBook.Services.Application
                 null);
         }
 
-        private async Task<bool> EnsureExternalRoleExistsAsync()
+        private async Task<bool> EnsureUserRoleExistsAsync()
         {
             if (await _roleManager.RoleExistsAsync(DefaultExternalRole))
                 return true;

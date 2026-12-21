@@ -30,13 +30,25 @@
                     <span class="user-menu-email">@Model.Email</span>
                 }
             </div>
-            <a asp-area="Admin"
-               asp-controller="Accounts"
-               asp-action="ChangePassword"
-               class="user-menu-item">
-                <i class="fas fa-key" aria-hidden="true"></i>
-                <span>@Localizer["lbbtnChangePassword"]</span>
-            </a>
+            @if (Model.HasPassword)
+            {
+                <a asp-area="Admin"
+                   asp-controller="Accounts"
+                   asp-action="ChangePassword"
+                   class="user-menu-item">
+                    <i class="fas fa-key" aria-hidden="true"></i>
+                    <span>@Localizer["lbbtnChangePassword"]</span>
+                </a>
+            }
+            else
+            {
+                <a asp-controller="Account"
+                   asp-action="SetPassword"
+                   class="user-menu-item">
+                    <i class="fas fa-key" aria-hidden="true"></i>
+                    <span>@Localizer["lbSetPassword"]</span>
+                </a>
+            }
             <form asp-area="Admin"
                   asp-controller="Accounts"
                   asp-action="LogOut"

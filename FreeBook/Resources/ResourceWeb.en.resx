@@ -24,6 +24,12 @@
   <data name="lbChangePasswordDesc" xml:space="preserve">
     <value>Update your account password.</value>
   </data>
+  <data name="lbCreateAccount" xml:space="preserve">
+    <value>Create account</value>
+  </data>
+  <data name="lbCreateAccountDesc" xml:space="preserve">
+    <value>Create a Bookify account with your email and password.</value>
+  </data>
   <data name="lbCurrentPassword" xml:space="preserve">
     <value>Current password</value>
   </data>
@@ -137,6 +143,12 @@
   </data>
   <data name="lbPassword" xml:space="preserve">
     <value>Password</value>
+  </data>
+  <data name="lbSetPassword" xml:space="preserve">
+    <value>Set password</value>
+  </data>
+  <data name="lbSetPasswordDesc" xml:space="preserve">
+    <value>You signed in with Google. Add a password to sign in with email next time.</value>
   </data>
   <data name="lbRegisters" xml:space="preserve">
     <value>Users</value>
@@ -804,6 +816,18 @@
   <data name="msgPasswordResetSuccess" xml:space="preserve">
     <value>Your password has been reset. Please sign in with the new password.</value>
   </data>
+  <data name="msgPasswordSet" xml:space="preserve">
+    <value>Password added successfully. You can now sign in with email and password.</value>
+  </data>
+  <data name="msgPasswordSetFailed" xml:space="preserve">
+    <value>Could not add a password.</value>
+  </data>
+  <data name="msgPasswordAlreadySet" xml:space="preserve">
+    <value>This account already has a password. Use Change password instead.</value>
+  </data>
+  <data name="msgSetPasswordRequiresGoogle" xml:space="preserve">
+    <value>A password can only be added to a Google account.</value>
+  </data>
   <data name="msgPasswordResetError" xml:space="preserve">
     <value>We could not reset your password. The link may be invalid or expired.</value>
   </data>
@@ -818,6 +842,15 @@
   </data>
   <data name="msgConfirmationEmailSubject" xml:space="preserve">
     <value>Confirm your Bookify email address</value>
+  </data>
+  <data name="msgAccountCreated" xml:space="preserve">
+    <value>Your account was created and you are now signed in.</value>
+  </data>
+  <data name="msgEmailAlreadyRegistered" xml:space="preserve">
+    <value>An account with this email already exists.</value>
+  </data>
+  <data name="msgRegistrationFailed" xml:space="preserve">
+    <value>Account registration failed.</value>
   </data>
   <data name="msgConfirmationEmailBody" xml:space="preserve">
     <value>Use the link below to confirm your Bookify email address.</value>

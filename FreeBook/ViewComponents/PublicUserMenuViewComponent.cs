@@ -12,6 +12,7 @@ namespace FreeBook.ViewComponents
         public string DisplayName { get; init; } = string.Empty;
         public string? Email { get; init; }
         public string? ImageUrl { get; init; }
+        public bool HasPassword { get; init; }
     }
 
     /// <summary>
@@ -47,7 +48,8 @@ namespace FreeBook.ViewComponents
             {
                 DisplayName = displayName ?? string.Empty,
                 Email = user?.Email,
-                ImageUrl = imageUrl
+                ImageUrl = imageUrl,
+                HasPassword = user is not null && await _userManager.HasPasswordAsync(user)
             });
         }
     }

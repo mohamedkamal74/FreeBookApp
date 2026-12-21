@@ -131,7 +131,10 @@ namespace Infrastructure.Common
 
         // Accounts: users.
         public const string UserCreateFailed = "USER_CREATE_FAILED";
+        public const string UserAlreadyExists = "USER_ALREADY_EXISTS";
         public const string UserUpdateFailed = "USER_UPDATE_FAILED";
+        public const string PasswordAlreadySet = "PASSWORD_ALREADY_SET";
+        public const string ExternalLoginRequired = "EXTERNAL_LOGIN_REQUIRED";
         public const string CannotChangeOwnAdminRole = "CANNOT_CHANGE_OWN_ADMIN_ROLE";
         public const string CannotRemoveLastAdminRole = "CANNOT_REMOVE_LAST_ADMIN_ROLE";
         public const string CannotDeactivateLastAdmin = "CANNOT_DEACTIVATE_LAST_ADMIN";

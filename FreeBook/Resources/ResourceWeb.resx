@@ -129,6 +129,12 @@
   <data name="lbChangePasswordDesc" xml:space="preserve">
     <value>حدّث كلمة مرور حسابك.</value>
   </data>
+  <data name="lbCreateAccount" xml:space="preserve">
+    <value>إنشاء حساب</value>
+  </data>
+  <data name="lbCreateAccountDesc" xml:space="preserve">
+    <value>أنشئ حساباً في Bookify باستخدام بريدك الإلكتروني وكلمة المرور.</value>
+  </data>
   <data name="lbCurrentPassword" xml:space="preserve">
     <value>كلمة المرور الحالية</value>
   </data>
@@ -242,6 +248,12 @@
   </data>
   <data name="lbPassword" xml:space="preserve">
     <value>كلمة المرور</value>
+  </data>
+  <data name="lbSetPassword" xml:space="preserve">
+    <value>إضافة كلمة مرور</value>
+  </data>
+  <data name="lbSetPasswordDesc" xml:space="preserve">
+    <value>سجّلت الدخول عبر Google. أضف كلمة مرور لتتمكن من الدخول بالبريد وكلمة المرور لاحقاً.</value>
   </data>
   <data name="lbRegisters" xml:space="preserve">
     <value>المستخدمين</value>
@@ -909,6 +921,18 @@
   <data name="msgPasswordResetSuccess" xml:space="preserve">
     <value>تمت إعادة تعيين كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.</value>
   </data>
+  <data name="msgPasswordSet" xml:space="preserve">
+    <value>تمت إضافة كلمة المرور بنجاح. يمكنك الآن الدخول بالبريد وكلمة المرور.</value>
+  </data>
+  <data name="msgPasswordSetFailed" xml:space="preserve">
+    <value>لم يتم إضافة كلمة المرور.</value>
+  </data>
+  <data name="msgPasswordAlreadySet" xml:space="preserve">
+    <value>هذا الحساب لديه كلمة مرور بالفعل. استخدم تغيير كلمة المرور.</value>
+  </data>
+  <data name="msgSetPasswordRequiresGoogle" xml:space="preserve">
+    <value>يمكن إضافة كلمة مرور لحسابات Google فقط.</value>
+  </data>
   <data name="msgPasswordResetError" xml:space="preserve">
     <value>تعذّر إعادة تعيين كلمة المرور. قد يكون الرابط غير صالح أو منتهي الصلاحية.</value>
   </data>
@@ -923,6 +947,15 @@
   </data>
   <data name="msgConfirmationEmailSubject" xml:space="preserve">
     <value>تأكيد بريدك الإلكتروني في Bookify</value>
+  </data>
+  <data name="msgAccountCreated" xml:space="preserve">
+    <value>تم إنشاء حسابك وتسجيل دخولك.</value>
+  </data>
+  <data name="msgEmailAlreadyRegistered" xml:space="preserve">
+    <value>يوجد حساب مسجّل بهذا البريد الإلكتروني بالفعل.</value>
+  </data>
+  <data name="msgRegistrationFailed" xml:space="preserve">
+    <value>لم يتم إنشاء الحساب.</value>
   </data>
   <data name="msgConfirmationEmailBody" xml:space="preserve">
     <value>استخدم الرابط أدناه لتأكيد بريدك الإلكتروني في Bookify.</value>
