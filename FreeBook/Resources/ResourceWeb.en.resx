@@ -1691,4 +1691,172 @@ Bookify Library</value>
   <data name="lbToggleTheme" xml:space="preserve">
     <value>Toggle theme</value>
   </data>
+  <data name="lbMembershipRequest" xml:space="preserve">
+    <value>Membership Request</value>
+  </data>
+  <data name="lbMembershipRequestDesc" xml:space="preserve">
+    <value>Request library membership to order books and rent.</value>
+  </data>
+  <data name="msgMembershipNotRequested" xml:space="preserve">
+    <value>You have not requested membership yet.</value>
+  </data>
+  <data name="msgMembershipPending" xml:space="preserve">
+    <value>Your membership request is under review.</value>
+  </data>
+  <data name="msgMembershipRejected" xml:space="preserve">
+    <value>Your membership request was rejected.</value>
+  </data>
+  <data name="msgMembershipReapplyHint" xml:space="preserve">
+    <value>You can submit a new request.</value>
+  </data>
+  <data name="msgMembershipApprovedInactive" xml:space="preserve">
+    <value>Your membership was approved but the subscription is not active yet.</value>
+  </data>
+  <data name="msgMembershipActive" xml:space="preserve">
+    <value>Your membership is active and you can order books.</value>
+  </data>
+  <data name="msgMembershipDuplicatePending" xml:space="preserve">
+    <value>You already have a pending membership request.</value>
+  </data>
+  <data name="msgMembershipSubmitFailed" xml:space="preserve">
+    <value>Failed to submit membership request.</value>
+  </data>
+  <data name="msgMembershipSubmitted" xml:space="preserve">
+    <value>Membership request submitted successfully and is under review.</value>
+  </data>
+  <data name="msgMembershipNotFound" xml:space="preserve">
+    <value>Membership request not found.</value>
+  </data>
+  <data name="msgMembershipAlreadyReviewed" xml:space="preserve">
+    <value>The membership request was already reviewed.</value>
+  </data>
+  <data name="msgMembershipReviewFailed" xml:space="preserve">
+    <value>Failed to review membership request.</value>
+  </data>
+  <data name="msgMembershipApproved" xml:space="preserve">
+    <value>Membership approved and subscription activated.</value>
+  </data>
+  <data name="msgConfirmMembershipSubmit" xml:space="preserve">
+    <value>Do you want to submit the membership request?</value>
+  </data>
+  <data name="msgConfirmMembershipApprove" xml:space="preserve">
+    <value>Do you want to approve this request and activate the subscription?</value>
+  </data>
+  <data name="msgConfirmMembershipReject" xml:space="preserve">
+    <value>Do you want to reject this request?</value>
+  </data>
+  <data name="lbBtnSubmitMembership" xml:space="preserve">
+    <value>Submit Request</value>
+  </data>
+  <data name="lbBtnRequestMembership" xml:space="preserve">
+    <value>Request Membership</value>
+  </data>
+  <data name="lbBtnApprove" xml:space="preserve">
+    <value>Approve</value>
+  </data>
+  <data name="lbBtnReject" xml:space="preserve">
+    <value>Reject</value>
+  </data>
+  <data name="lbSelectGovernorate" xml:space="preserve">
+    <value>Select Governorate</value>
+  </data>
+  <data name="lbSelectArea" xml:space="preserve">
+    <value>Select Area</value>
+  </data>
+  <data name="msgMembershipEmailReadOnly" xml:space="preserve">
+    <value>Email is derived from your account and cannot be changed here.</value>
+  </data>
+  <data name="lbProfile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="lbProfileDesc" xml:space="preserve">
+    <value>Manage your account details and membership information.</value>
+  </data>
+  <data name="msgProfileNameHint" xml:space="preserve">
+    <value>Display name between 5 and 20 characters.</value>
+  </data>
+  <data name="msgProfileEmailReadOnly" xml:space="preserve">
+    <value>Email is read-only until a verified change-email flow exists.</value>
+  </data>
+  <data name="lbProfileImage" xml:space="preserve">
+    <value>Profile Image</value>
+  </data>
+  <data name="lbProfileImageAlt" xml:space="preserve">
+    <value>User profile image</value>
+  </data>
+  <data name="lbPasswordStatus" xml:space="preserve">
+    <value>Password Status</value>
+  </data>
+  <data name="lbPasswordSet" xml:space="preserve">
+    <value>Set</value>
+  </data>
+  <data name="lbPasswordNotSet" xml:space="preserve">
+    <value>Not Set</value>
+  </data>
+  <data name="msgProfilePasswordChangeLink" xml:space="preserve">
+    <value>Change password from the account page.</value>
+  </data>
+  <data name="msgProfilePasswordSetLink" xml:space="preserve">
+    <value>Set an initial password from the Set Password page.</value>
+  </data>
+  <data name="lbBtnSaveProfile" xml:space="preserve">
+    <value>Save Profile</value>
+  </data>
+  <data name="msgProfileUpdateFailed" xml:space="preserve">
+    <value>Failed to update profile.</value>
+  </data>
+  <data name="msgProfileUpdated" xml:space="preserve">
+    <value>Profile updated.</value>
+  </data>
+  <data name="msgNoMembershipRequests" xml:space="preserve">
+    <value>No membership requests.</value>
+  </data>
+  <data name="lbUnknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="lbFullName" xml:space="preserve">
+    <value>Full Name</value>
+  </data>
+  <data name="lbCreatedOn" xml:space="preserve">
+    <value>Created On</value>
+  </data>
+  <data name="msgOrderRequiresActiveSubscription" xml:space="preserve">
+    <value>An active subscription is required to order books.</value>
+  </data>
+  <data name="lbBackToOrders" xml:space="preserve">
+    <value>Back to Orders</value>
+  </data>
+  <data name="lbBackToHome" xml:space="preserve">
+    <value>Back to Home</value>
+  </data>
+  <data name="lbMembershipPending" xml:space="preserve">
+    <value>Membership Pending</value>
+  </data>
+  <data name="lbMembershipRequests" xml:space="preserve">
+    <value>Membership Requests</value>
+  </data>
+  <data name="lbName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="msgMembershipApprovedEmailSubject" xml:space="preserve">
+    <value>Your membership was approved</value>
+  </data>
+  <data name="msgMembershipApprovedEmailBody" xml:space="preserve">
+    <value>Hello {0}, your membership request was approved and your subscription is active from {1} to {2}. You can now order books.</value>
+  </data>
+  <data name="msgMembershipApprovedEmailText" xml:space="preserve">
+    <value>{0}, your membership was approved. Subscription active from {1} to {2}.</value>
+  </data>
+  <data name="msgMembershipNoForm" xml:space="preserve">
+    <value>You cannot submit a new request in this state.</value>
+  </data>
+  <data name="msgMembershipRejectedEmailSubject" xml:space="preserve">
+    <value>Your membership request was rejected</value>
+  </data>
+  <data name="msgMembershipRejectedEmailBody" xml:space="preserve">
+    <value>Hello {0}, your membership request was rejected. Reason: {1}. You can submit a new request from the membership page.</value>
+  </data>
+  <data name="msgMembershipRejectedEmailText" xml:space="preserve">
+    <value>{0}, your membership request was rejected. Reason: {1}.</value>
+  </data>
 </root>

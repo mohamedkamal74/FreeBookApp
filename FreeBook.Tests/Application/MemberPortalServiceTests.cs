@@ -35,6 +35,24 @@ public class MemberPortalServiceTests
         var publicHome = new Mock<IPublicHomeQueryService>();
 
         var memberNotifications = new Mock<IMemberNotificationService>();
+        var users = new Mock<UserManager<ApplicationUser>>(
+            Mock.Of<IUserStore<ApplicationUser>>(),
+            null!,
+            null!,
+            null!,
+            null!,
+            null!,
+            null!,
+            null!,
+            null!);
+        var membership = new MembershipService(
+            Mock.Of<IMembershipRequestRepository>(),
+            Mock.Of<IServiceRepository<SubscriberDto, SubscriberCommand>>(),
+            Mock.Of<ISubscriptionRepository>(),
+            Mock.Of<IServiceRepository<AreaDto, AreaCommand>>(),
+            Mock.Of<IServiceRepository<GovernorateDto, GovernorateCommand>>(),
+            users.Object,
+            memberNotifications.Object);
 
         var renewal = new SubscriptionRenewalService(
             subscriptions.Object,
@@ -54,6 +72,7 @@ public class MemberPortalServiceTests
             subscribers.Object,
             renewal,
             memberNotifications.Object,
+            membership,
             Options.Create(new SubscriptionSettings
             {
                 RenewalPeriodDays = renewalPeriodDays

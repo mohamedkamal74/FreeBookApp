@@ -21,7 +21,8 @@ namespace Domin.Entity
         SubscriptionRenewed = 8,
         SubscriptionExpiring = 9,
         RentalOverdue = 10,
-        FineApplied = 11
+        FineApplied = 11,
+        MembershipApproved = 12
     }
 
     public class MemberNotification

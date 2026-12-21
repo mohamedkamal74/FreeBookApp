@@ -1,5 +1,6 @@
 using System.Threading.Tasks;
 using Domin.Entity;
+using FreeBook.Services.Application;
 using Infrastructure.ViewModel;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -13,6 +14,8 @@ namespace FreeBook.ViewComponents
         public string? Email { get; init; }
         public string? ImageUrl { get; init; }
         public bool HasPassword { get; init; }
+        public MemberMembershipState MembershipState { get; init; }
+        public string? MembershipRejectionReason { get; init; }
     }
 
     /// <summary>
@@ -22,10 +25,14 @@ namespace FreeBook.ViewComponents
     public class PublicUserMenuViewComponent : ViewComponent
     {
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly MembershipService _membership;
 
-        public PublicUserMenuViewComponent(UserManager<ApplicationUser> userManager)
+        public PublicUserMenuViewComponent(
+            UserManager<ApplicationUser> userManager,
+            MembershipService membership)
         {
             _userManager = userManager;
+            _membership = membership;
         }
 
         public async Task<IViewComponentResult> InvokeAsync()
@@ -44,12 +51,18 @@ namespace FreeBook.ViewComponents
                 ? null
                 : $"{Helper.PathImageUser}/{imageUser}";
 
+            var membership = user is null
+                ? new MemberMembershipStatus(MemberMembershipState.None, null)
+                : await _membership.GetStatusAsync(user.Id);
+
             return View(new PublicUserMenuModel
             {
                 DisplayName = displayName ?? string.Empty,
                 Email = user?.Email,
                 ImageUrl = imageUrl,
-                HasPassword = user is not null && await _userManager.HasPasswordAsync(user)
+                HasPassword = user is not null && await _userManager.HasPasswordAsync(user),
+                MembershipState = membership.State,
+                MembershipRejectionReason = membership.RejectionReason
             });
         }
     }

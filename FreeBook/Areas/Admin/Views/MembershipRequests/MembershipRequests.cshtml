@@ -1,0 +1,120 @@
+@model Infrastructure.ViewModel.AdminMembershipRequestsViewModel
+@inject IStringLocalizer<ResourceWeb> Localizer
+@{
+    ViewData["Title"] = Localizer["lbMembershipRequests"];
+}
+
+<div class="content-wrapper">
+    <div class="content-header">
+        <div class="container-fluid">
+            <div class="row mb-2">
+                <div class="col-sm-6">
+                    <h1 class="m-0 text-dark">@Localizer["lbMembershipRequests"]</h1>
+                </div>
+                <div class="col-sm-6">
+                    <ol class="breadcrumb float-sm-right">
+                        <li class="breadcrumb-item"><a href="/Admin/Dashboard/Index"> @Localizer["lbHomePage"]</a></li>
+                        <li class="breadcrumb-item active">@Localizer["lbMembershipRequests"]</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between">
+            <h3 class="card-title">@Localizer["lbMembershipRequests"]</h3>
+        </div>
+        <div class="card-body">
+            @if (Model.Requests.Count == 0)
+            {
+                <div class="available-books-empty" role="status">
+                    <i class="fas fa-inbox" aria-hidden="true"></i>
+                    <p>@Localizer["msgNoMembershipRequests"]</p>
+                </div>
+            }
+            else
+            {
+                <table id="tableMembershipRequests" class="table table-bordered table-hover table-striped">
+                    <thead>
+                        <tr>
+                            <th scope="col">@Localizer["lbFullName"]</th>
+                            <th scope="col">@Localizer["lbEmail"]</th>
+                            <th scope="col">@Localizer["lbMobileNumber"]</th>
+                            <th scope="col">@Localizer["lbCreatedOn"]</th>
+                            <th scope="col">@Localizer["lbStatus"]</th>
+                            <th scope="col">@Localizer["lbActions"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var request in Model.Requests)
+                        {
+                            var statusClass = request.Status switch
+                            {
+                                Infrastructure.ViewModel.MembershipRequestStatusDto.Pending => "badge badge-warning",
+                                Infrastructure.ViewModel.MembershipRequestStatusDto.Approved => "badge badge-success",
+                                Infrastructure.ViewModel.MembershipRequestStatusDto.Rejected => "badge badge-danger",
+                                _ => "badge badge-secondary"
+                            };
+                            var statusText = request.Status switch
+                            {
+                                Infrastructure.ViewModel.MembershipRequestStatusDto.Pending => Localizer["lbPending"],
+                                Infrastructure.ViewModel.MembershipRequestStatusDto.Approved => Localizer["lbApproved"],
+                                Infrastructure.ViewModel.MembershipRequestStatusDto.Rejected => Localizer["lbRejected"],
+                                _ => Localizer["lbUnknown"]
+                            };
+                            <tr>
+                                <td>@request.FullName</td>
+                                <td>@request.Email</td>
+                                <td>@request.MobileNumber</td>
+                                <td>@request.CreatedOn.ToString("yyyy-MM-dd HH:mm")</td>
+                                <td><span class="@statusClass">@statusText</span></td>
+                                <td>
+                                    @if (request.Status == Infrastructure.ViewModel.MembershipRequestStatusDto.Pending)
+                                    {
+                                        <form asp-action="Approve" asp-controller="MembershipRequests"
+                                              asp-area="Admin" method="post"
+                                              style="display:inline;" data-confirm="@Localizer["msgConfirmMembershipApprove"]">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="requestId" value="@request.Id" />
+                                            <input type="date" name="StartDate" class="form-control form-control-sm d-inline-block w-auto"
+                                                   value="@Model.Approval.StartDate.ToString("yyyy-MM-dd")" />
+                                            <input type="date" name="EndDate" class="form-control form-control-sm d-inline-block w-auto"
+                                                   value="@Model.Approval.EndDate.ToString("yyyy-MM-dd")" />
+                                            <button type="submit" class="btn btn-success btn-sm"
+                                                    title="@Localizer["lbBtnApprove"]" aria-label="@Localizer["lbBtnApprove"]">
+                                                <i class="fas fa-check" aria-hidden="true"></i>
+                                            </button>
+                                        </form>
+                                        <form asp-action="Reject" asp-controller="MembershipRequests"
+                                              asp-area="Admin" method="post"
+                                              style="display:inline;"
+                                              data-confirm="@Localizer["msgConfirmMembershipReject"]">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="requestId" value="@request.Id" />
+                                            <textarea name="Reason" class="form-control form-control-sm d-inline-block w-auto"
+                                                      placeholder="@Localizer["lbRejectionReason"]" rows="1"></textarea>
+                                            <button type="submit" class="btn btn-danger btn-sm"
+                                                    title="@Localizer["lbBtnReject"]" aria-label="@Localizer["lbBtnReject"]">
+                                                <i class="fas fa-times" aria-hidden="true"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+
+    <form id="deleteForm" method="post" class="d-none">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Id" id="deleteFormMembershipRequestId" />
+    </form>
+</div>

@@ -23,6 +23,8 @@ namespace FreeBook.Controllers
 
         private readonly MemberPortalService _portal;
         private readonly MemberNotificationInboxService _inbox;
+        private readonly MembershipService _membership;
+        private readonly MembershipErrorMessageLocalizer _membershipMessages;
         private readonly RentalErrorMessageLocalizer _rentalMessages;
         private readonly SubscriptionErrorMessageLocalizer _subscriptionMessages;
         private readonly FlashPresenter _feedback;
@@ -31,6 +33,8 @@ namespace FreeBook.Controllers
         public MemberController(
             MemberPortalService portal,
             MemberNotificationInboxService inbox,
+            MembershipService membership,
+            MembershipErrorMessageLocalizer membershipMessages,
             RentalErrorMessageLocalizer rentalMessages,
             SubscriptionErrorMessageLocalizer subscriptionMessages,
             FlashPresenter feedback,
@@ -38,6 +42,8 @@ namespace FreeBook.Controllers
         {
             _portal = portal;
             _inbox = inbox;
+            _membership = membership;
+            _membershipMessages = membershipMessages;
             _rentalMessages = rentalMessages;
             _subscriptionMessages = subscriptionMessages;
             _feedback = feedback;
@@ -50,6 +56,39 @@ namespace FreeBook.Controllers
             return userId is null
                 ? LoginRedirect()
                 : View(await _portal.GetOrdersAsync(userId, bookId, query));
+        }
+
+        public async Task<IActionResult> Membership()
+        {
+            var userId = CurrentUserId();
+            if (userId is null)
+                return LoginRedirect();
+
+            var model = await _membership.GetMemberPageAsync(userId);
+            return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Membership(MembershipRequestForm model)
+        {
+            var userId = CurrentUserId();
+            if (userId is null)
+                return LoginRedirect();
+
+            var result = await _membership.SubmitAsync(userId, model);
+            if (!result.IsSuccess)
+            {
+                _feedback.Failure(
+                    result,
+                    "lbNotSave",
+                    _membershipMessages.Submit);
+                var page = await _membership.GetMemberPageAsync(userId);
+                return View(page);
+            }
+
+            _feedback.Success("lbSave", "msgMembershipSubmitted");
+            return RedirectToAction(nameof(Membership));
         }
 
         [HttpPost]

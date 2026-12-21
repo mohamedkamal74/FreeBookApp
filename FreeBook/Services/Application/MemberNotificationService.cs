@@ -20,6 +20,7 @@ namespace FreeBook.Services.Application
         private const string LoginUrl = "/Admin/Accounts/Login";
         private const string RentalsUrl = "/Member/MyRentals";
         private const string SubscriptionsUrl = "/Member/Subscriptions";
+        private const string MembershipUrl = "/Member/Membership";
 
         private readonly IMemberNotificationRepository _memberNotifications;
         private readonly IEmailOutboxRepository _outbox;
@@ -70,6 +71,44 @@ namespace FreeBook.Services.Application
                 culture,
                 EmailTemplates.Welcome(culture, name, Url(LoginUrl)),
                 relatedEntityId: null);
+        }
+
+        /// <summary>Approval notification uses the linked account created by the same transaction.</summary>
+        public Task MembershipApprovedAsync(SubscriberDto subscriber, DateTime startDate, DateTime endDate) =>
+            DispatchAsync(
+                subscriber,
+                EmailTemplates.MembershipApprovedKind,
+                $"membership:{subscriber.ApplicationUserId}:approved:{startDate:o}:{endDate:o}",
+                MemberNotificationKindDto.MembershipApproved,
+                SubscriptionsUrl,
+                EmailTemplates.MembershipApproved(
+                    ResolveCulture(subscriber), subscriber.FullName, startDate, endDate, Url(SubscriptionsUrl)),
+                relatedEntityId: subscriber.Id);
+
+        /// <summary>
+        /// Rejection happens before a Subscriber exists, so the member inbox row cannot
+        /// be written yet. The decision is delivered by e-mail and shown on the profile.
+        /// </summary>
+        public Task MembershipRejectedAsync(
+            Guid requestId,
+            string name,
+            string email,
+            string? reason,
+            string? culture = null)
+        {
+            if (string.IsNullOrWhiteSpace(email))
+                return Task.CompletedTask;
+
+            var resolvedCulture = EmailTemplates.NormalizeCulture(
+                string.IsNullOrWhiteSpace(culture) ? _settings.DefaultCulture : culture);
+            return EnqueueAsync(
+                EmailTemplates.MembershipRejectedKind,
+                $"membership:{requestId}:rejected",
+                email,
+                resolvedCulture,
+                EmailTemplates.MembershipRejected(
+                    resolvedCulture, name, reason, Url(MembershipUrl)),
+                relatedEntityId: requestId);
         }
 
         public Task RentalCreatedAsync(

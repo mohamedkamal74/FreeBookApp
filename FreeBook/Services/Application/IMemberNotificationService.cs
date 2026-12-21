@@ -15,6 +15,8 @@ namespace FreeBook.Services.Application
     {
         Task WelcomeAsync(SubscriberDto subscriber);
         Task WelcomeAccountAsync(string name, string? email);
+        Task MembershipApprovedAsync(SubscriberDto subscriber, DateTime startDate, DateTime endDate);
+        Task MembershipRejectedAsync(Guid requestId, string name, string email, string? reason, string? culture = null);
         Task RentalCreatedAsync(SubscriberDto subscriber, Guid rentalId, Guid bookCopyId, string bookTitle, int copySerial, DateTime dueDate);
         Task RentalApprovedAsync(SubscriberDto subscriber, Guid rentalId, Guid bookCopyId, string bookTitle, int copySerial, DateTime dueDate);
         Task RentalRejectedAsync(SubscriberDto subscriber, Guid requestId, string bookTitle, string? reason);

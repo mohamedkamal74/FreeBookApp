@@ -48,6 +48,16 @@ namespace Infrastructure.Data
             builder.Entity<Subscription>().Property(x => x.Id).HasDefaultValueSql("(newid())");
             builder.Entity<Notification>().Property(x => x.Id).HasDefaultValueSql("(newid())");
             builder.Entity<RentalRequest>().Property(x => x.Id).HasDefaultValueSql("(newid())");
+            builder.Entity<MembershipRequest>().Property(x => x.Id).HasDefaultValueSql("(newid())");
+
+            // A user may have many historical applications but only one open request.
+            builder.Entity<MembershipRequest>()
+                .HasIndex(x => x.ApplicationUserId)
+                .IsUnique()
+                .HasFilter("[Status] = 1");
+
+            builder.Entity<MembershipRequest>()
+                .HasIndex(x => new { x.Status, x.CreatedOn });
 
             // One row per underlying event even when a recurring job runs daily.
             builder.Entity<Notification>()
@@ -340,6 +350,7 @@ namespace Infrastructure.Data
         public DbSet<Area> Areas { get; set; }
         public DbSet<Subscriber> Subscribers { get; set; }
         public DbSet<Subscription> Subscriptions { get; set; }
+        public DbSet<MembershipRequest> MembershipRequests { get; set; }
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<RentalRequest> RentalRequests { get; set; }
         public DbSet<VwUser> VwUsers { get; set; }

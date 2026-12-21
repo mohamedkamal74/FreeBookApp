@@ -146,6 +146,7 @@ try
     builder.Services.AddScoped<IRentalRequestRepository, ServicesRentalRequest>();
     builder.Services.AddScoped<ISubscriberRepository, ServicesSubscriber>();
     builder.Services.AddScoped<IServiceRepository<SubscriberDto, SubscriberCommand>, ServicesSubscriber>();
+    builder.Services.AddScoped<IMembershipRequestRepository, ServicesMembershipRequest>();
     builder.Services.AddScoped<ISubscriptionRepository, ServicesSubscription>();
     builder.Services.AddScoped<IPaymentIntentRepository, ServicesPaymentIntent>();
     builder.Services.AddScoped<IServiceRepository<GovernorateDto, GovernorateCommand>, ServicesGovernorate>();
@@ -161,8 +162,11 @@ try
     builder.Services.AddScoped<FreeBook.Services.Application.RentalErrorMessageLocalizer>();
     builder.Services.AddScoped<FreeBook.Services.Application.SubscriptionErrorMessageLocalizer>();
     builder.Services.AddScoped<FreeBook.Services.Application.MemberPortalService>();
+    builder.Services.AddScoped<FreeBook.Services.Application.MembershipService>();
+    builder.Services.AddScoped<FreeBook.Services.Application.AccountProfileService>();
     builder.Services.AddScoped<FreeBook.Services.Application.SubscriptionAdminService>();
     builder.Services.AddScoped<FreeBook.Services.Application.SubscriberAdminService>();
+    builder.Services.AddScoped<FreeBook.Services.Application.MembershipErrorMessageLocalizer>();
     builder.Services.AddScoped<FreeBook.Services.Application.SubscriberErrorMessageLocalizer>();
     builder.Services.AddScoped<FreeBook.Services.Application.BookAdminService>();
     builder.Services.AddScoped<FreeBook.Services.Application.BookCopyAdminService>();

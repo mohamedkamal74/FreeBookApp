@@ -39,6 +39,32 @@
         </div>
     }
 
+    @switch (Model.MembershipState)
+    {
+        case Infrastructure.ViewModel.MemberMembershipState.None:
+        case Infrastructure.ViewModel.MemberMembershipState.Rejected:
+            <div class="alert alert-warning member-flash" role="alert" aria-live="polite">
+                <i class="fas fa-id-card" aria-hidden="true"></i>
+                <span>@Localizer["msgOrderNotLinked"]</span>
+                <a asp-controller="Member" asp-action="Membership" class="alert-link">
+                    @Localizer["lbBtnRequestMembership"]
+                </a>
+            </div>
+            break;
+        case Infrastructure.ViewModel.MemberMembershipState.Pending:
+            <div class="alert alert-info member-flash" role="alert" aria-live="polite">
+                <i class="fas fa-clock" aria-hidden="true"></i>
+                <span>@Localizer["msgMembershipPending"]</span>
+            </div>
+            break;
+        case Infrastructure.ViewModel.MemberMembershipState.ApprovedInactive:
+            <div class="alert alert-info member-flash" role="alert" aria-live="polite">
+                <i class="fas fa-id-card" aria-hidden="true"></i>
+                <span>@Localizer["msgMembershipApprovedInactive"]</span>
+            </div>
+            break;
+    }
+
     <section class="available-books" id="orderBooks" aria-labelledby="order-books-title">
         <h2 class="mb-4">@Localizer["lbAvailableBooks"]</h2>
 
@@ -127,7 +153,10 @@
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="BookId" value="@book.BookId" />
                                         <button type="submit" class="btn btn-primary available-book-action" id="orderBook_@book.BookId"
-                                                @(isSelected ? "autofocus" : null)>
+                                                @(isSelected ? "autofocus" : null)
+                                                @(!Model.CanOrder ? "disabled" : null)
+                                                @(!Model.CanOrder ? "aria-disabled=\"true\"" : null)
+                                                title="@(!Model.CanOrder ? Localizer["msgOrderRequiresActiveSubscription"] : string.Empty)">
                                             <i class="fas fa-plus" aria-hidden="true"></i>
                                             @Localizer["lbOrderBook"]
                                         </button>

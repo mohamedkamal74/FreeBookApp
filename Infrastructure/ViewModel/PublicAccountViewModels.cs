@@ -25,6 +25,20 @@ namespace Infrastructure.ViewModel
         public string? ConfirmPassword { get; set; }
     }
 
+    /// <summary>Signed-in account overview. E-mail is displayed but not editable here.</summary>
+    public sealed class AccountProfileViewModel
+    {
+        public string Name { get; set; } = string.Empty;
+
+        [EmailAddress(ErrorMessageResourceType = typeof(ResourceData), ErrorMessageResourceName = "RegisterEmailError")]
+        public string Email { get; set; } = string.Empty;
+
+        public string? ImageUrl { get; set; }
+        public bool HasPassword { get; set; }
+        public MemberMembershipState MembershipState { get; set; }
+        public string? MembershipRejectionReason { get; set; }
+    }
+
     /// <summary>First password for an account that was created through Google.</summary>
     public sealed class SetPasswordViewModel
     {

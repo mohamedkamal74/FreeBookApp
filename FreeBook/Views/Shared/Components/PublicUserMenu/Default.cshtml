@@ -30,6 +30,41 @@
                     <span class="user-menu-email">@Model.Email</span>
                 }
             </div>
+            <a asp-controller="Account"
+               asp-action="Profile"
+               class="user-menu-item">
+                <i class="fas fa-user" aria-hidden="true"></i>
+                <span>@Localizer["lbProfile"]</span>
+            </a>
+            @switch (Model.MembershipState)
+            {
+                case Infrastructure.ViewModel.MemberMembershipState.None:
+                case Infrastructure.ViewModel.MemberMembershipState.Rejected:
+                    <a asp-controller="Member"
+                       asp-action="Membership"
+                       class="user-menu-item">
+                        <i class="fas fa-id-card" aria-hidden="true"></i>
+                        <span>@Localizer["lbBtnRequestMembership"]</span>
+                    </a>
+                    break;
+                case Infrastructure.ViewModel.MemberMembershipState.Pending:
+                    <a asp-controller="Member"
+                       asp-action="Membership"
+                       class="user-menu-item is-disabled" aria-disabled="true">
+                        <i class="fas fa-clock" aria-hidden="true"></i>
+                        <span>@Localizer["lbMembershipPending"]</span>
+                    </a>
+                    break;
+                case Infrastructure.ViewModel.MemberMembershipState.ApprovedInactive:
+                case Infrastructure.ViewModel.MemberMembershipState.Active:
+                    <a asp-controller="Member"
+                       asp-action="Subscriptions"
+                       class="user-menu-item">
+                        <i class="fas fa-id-card" aria-hidden="true"></i>
+                        <span>@Localizer["lbMySubscriptions"]</span>
+                    </a>
+                    break;
+            }
             @if (Model.HasPassword)
             {
                 <a asp-area="Admin"

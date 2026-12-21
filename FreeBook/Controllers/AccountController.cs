@@ -19,17 +19,20 @@ namespace FreeBook.Controllers
         private readonly AccountErrorMessageLocalizer _messages;
         private readonly FlashPresenter _feedback;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly AccountProfileService _profile;
 
         public AccountController(
             AccountAuthService auth,
             AccountErrorMessageLocalizer messages,
             FlashPresenter feedback,
-            UserManager<ApplicationUser> userManager)
+            UserManager<ApplicationUser> userManager,
+            AccountProfileService profile)
         {
             _auth = auth;
             _messages = messages;
             _feedback = feedback;
             _userManager = userManager;
+            _profile = profile;
         }
 
         [AllowAnonymous]
@@ -111,6 +114,50 @@ namespace FreeBook.Controllers
 
             _feedback.Success("lbSave", "msgPasswordSet");
             return RedirectToAction("Index", "Home");
+        }
+
+        [Authorize]
+        public async Task<IActionResult> Profile()
+        {
+            var userId = _userManager.GetUserId(User);
+            if (string.IsNullOrWhiteSpace(userId))
+                return Challenge();
+
+            var model = await _profile.GetAsync(userId);
+            if (model is null)
+                return NotFound();
+
+            return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize]
+        public async Task<IActionResult> Profile(AccountProfileViewModel model, IFormFile? imageFile)
+        {
+            var userId = _userManager.GetUserId(User);
+            if (string.IsNullOrWhiteSpace(userId))
+                return Challenge();
+
+            if (!ModelState.IsValid)
+            {
+                model = await _profile.GetAsync(userId) ?? model;
+                return View(model);
+            }
+
+            var result = await _profile.UpdateAsync(userId, model.Name, imageFile);
+            if (!result.IsSuccess)
+            {
+                _feedback.Failure(
+                    result,
+                    "lbNotSave",
+                    code => _messages.UserSave(code, "msgProfileUpdateFailed"));
+                var fresh = await _profile.GetAsync(userId);
+                return View(fresh ?? model);
+            }
+
+            _feedback.Success("lbSave", "msgProfileUpdated");
+            return RedirectToAction(nameof(Profile));
         }
     }
 }

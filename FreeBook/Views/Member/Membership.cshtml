@@ -1,0 +1,148 @@
+@model Infrastructure.ViewModel.MemberMembershipViewModel
+@inject IStringLocalizer<ResourceWeb> Localizer
+@{
+    ViewData["Title"] = Localizer["lbMembershipRequest"];
+    var state = Model.State;
+}
+
+<div class="container-custom py-5">
+    @await Html.PartialAsync("_FlashMessage")
+
+    <header class="text-center mb-5">
+        <span class="available-books-eyebrow">
+            <i class="fas fa-id-card" aria-hidden="true"></i>
+            @Localizer["lbMemberArea"]
+        </span>
+        <h1 id="membership-title">@Localizer["lbMembershipRequest"]</h1>
+        <p class="lead">@Localizer["lbMembershipRequestDesc"]</p>
+    </header>
+
+    <section class="membership-status mb-4">
+        @switch (state)
+        {
+            case Infrastructure.ViewModel.MemberMembershipState.None:
+                <div class="alert alert-info member-flash" role="alert" aria-live="polite">
+                    <i class="fas fa-info-circle" aria-hidden="true"></i>
+                    <span>@Localizer["msgMembershipNotRequested"]</span>
+                </div>
+                break;
+            case Infrastructure.ViewModel.MemberMembershipState.Pending:
+                <div class="alert alert-warning member-flash" role="alert" aria-live="polite">
+                    <i class="fas fa-clock" aria-hidden="true"></i>
+                    <span>@Localizer["msgMembershipPending"]</span>
+                </div>
+                break;
+            case Infrastructure.ViewModel.MemberMembershipState.Rejected:
+                <div class="alert alert-danger member-flash" role="alert" aria-live="polite">
+                    <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+                    <span>@Localizer["msgMembershipRejected"]</span>
+                    @if (!string.IsNullOrWhiteSpace(Model.RejectionReason))
+                    {
+                        <div class="small text-muted mt-2">@Model.RejectionReason</div>
+                    }
+                    <p class="mt-2">@Localizer["msgMembershipReapplyHint"]</p>
+                </div>
+                break;
+            case Infrastructure.ViewModel.MemberMembershipState.ApprovedInactive:
+                <div class="alert alert-info member-flash" role="alert" aria-live="polite">
+                    <i class="fas fa-id-card" aria-hidden="true"></i>
+                    <span>@Localizer["msgMembershipApprovedInactive"]</span>
+                </div>
+                break;
+            case Infrastructure.ViewModel.MemberMembershipState.Active:
+                <div class="alert alert-success member-flash" role="alert" aria-live="polite">
+                    <i class="fas fa-check-circle" aria-hidden="true"></i>
+                    <span>@Localizer["msgMembershipActive"]</span>
+                </div>
+                break;
+        }
+    </section>
+
+    @if (Model.CanSubmit)
+    {
+        <form asp-action="Membership" asp-controller="Member" method="post"
+              class="card p-4 needs-validation"
+              data-confirm="@Localizer["msgConfirmMembershipSubmit"]">
+            @Html.AntiForgeryToken()
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="control-label" asp-for="Request.FirstName">@Localizer["lbFirstName"]</label>
+                    <input type="text" asp-for="Request.FirstName" class="form-control" id="firstName"/>
+                    <span asp-validation-for="Request.FirstName" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label class="control-label" asp-for="Request.LastName">@Localizer["lbLastName"]</label>
+                    <input type="text" asp-for="Request.LastName" class="form-control" id="lastName"/>
+                    <span asp-validation-for="Request.LastName" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label class="control-label" asp-for="Request.DateOfBirth">@Localizer["lbDateOfBirth"]</label>
+                    <input type="date" asp-for="Request.DateOfBirth" class="form-control" id="dateOfBirth"/>
+                    <span asp-validation-for="Request.DateOfBirth" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label class="control-label" asp-for="Request.NationalId">@Localizer["lbNationalId"]</label>
+                    <input type="text" asp-for="Request.NationalId" class="form-control" id="nationalId"/>
+                    <span asp-validation-for="Request.NationalId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label class="control-label" asp-for="Request.MobileNumber">@Localizer["lbMobileNumber"]</label>
+                    <input type="text" asp-for="Request.MobileNumber" class="form-control" id="mobileNumber"/>
+                    <span asp-validation-for="Request.MobileNumber" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check mt-4 d-flex align-items-center">
+                        <input type="checkbox" asp-for="Request.HasWhatsApp" class="form-check-input me-2" id="hasWhatsApp"/>
+                        <label class="form-check-label mb-0" for="hasWhatsApp">@Localizer["lbHasWhatsApp"]</label>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <label class="control-label" asp-for="Request.Email">@Localizer["lbEmail"]</label>
+                    <input type="email" asp-for="Request.Email" class="form-control" id="email" readonly/>
+                    <span asp-validation-for="Request.Email" class="text-danger"></span>
+                    <div class="form-text text-muted">@Localizer["msgMembershipEmailReadOnly"]</div>
+                </div>
+                <div class="col-md-6">
+                    <label class="control-label" asp-for="Request.GovernorateId">@Localizer["lbGovernorate"]</label>
+                    <select asp-for="Request.GovernorateId" class="form-control" id="governorateId"
+                            asp-items="@(new SelectList(Model.Governorates,"Id","Name"))">
+                        <option value="">@Localizer["lbSelectGovernorate"]</option>
+                    </select>
+                    <span asp-validation-for="Request.GovernorateId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label class="control-label" asp-for="Request.AreaId">@Localizer["lbArea"]</label>
+                    <select asp-for="Request.AreaId" class="form-control" id="areaId"
+                            asp-items="@(new SelectList(Model.Areas,"Id","Name"))">
+                        <option value="">@Localizer["lbSelectArea"]</option>
+                    </select>
+                    <span asp-validation-for="Request.AreaId" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <label class="control-label" asp-for="Request.Address">@Localizer["lbAddress"]</label>
+                    <textarea asp-for="Request.Address" class="form-control" id="address" rows="3"></textarea>
+                    <span asp-validation-for="Request.Address" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="mt-4 d-flex justify-content-between">
+                <a asp-action="Orders" asp-controller="Member" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                    @Localizer["lbBackToOrders"]
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-paper-plane" aria-hidden="true"></i>
+                    @Localizer["lbBtnSubmitMembership"]
+                </button>
+            </div>
+        </form>
+    }
+    else
+    {
+        <div class="alert alert-secondary member-flash" role="alert" aria-live="polite">
+            <i class="fas fa-lock" aria-hidden="true"></i>
+            <span>@Localizer["msgMembershipNoForm"]</span>
+        </div>
+    }
+</div>

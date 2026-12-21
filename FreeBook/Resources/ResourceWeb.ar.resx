@@ -1691,4 +1691,172 @@
   <data name="lbToggleTheme" xml:space="preserve">
     <value>تبديل المظهر</value>
   </data>
+  <data name="lbMembershipRequest" xml:space="preserve">
+    <value>طلب العضوية</value>
+  </data>
+  <data name="lbMembershipRequestDesc" xml:space="preserve">
+    <value>اطلب عضوية المكتبة لتمكنك من طلب الكتب والاستعارة.</value>
+  </data>
+  <data name="msgMembershipNotRequested" xml:space="preserve">
+    <value>لم تقدم طلب عضوية بعد.</value>
+  </data>
+  <data name="msgMembershipPending" xml:space="preserve">
+    <value>طلب العضوية قيد المراجعة.</value>
+  </data>
+  <data name="msgMembershipRejected" xml:space="preserve">
+    <value>تم رفض طلب العضوية.</value>
+  </data>
+  <data name="msgMembershipReapplyHint" xml:space="preserve">
+    <value>يمكنك تقديم طلب جديد.</value>
+  </data>
+  <data name="msgMembershipApprovedInactive" xml:space="preserve">
+    <value>تمت الموافقة على عضويتك ولكن الاشتراك غير فعال بعد.</value>
+  </data>
+  <data name="msgMembershipActive" xml:space="preserve">
+    <value>عضويتك نشطة ويمكنك طلب الكتب.</value>
+  </data>
+  <data name="msgMembershipDuplicatePending" xml:space="preserve">
+    <value>لديك طلب عضوية قيد الانتظار بالفعل.</value>
+  </data>
+  <data name="msgMembershipSubmitFailed" xml:space="preserve">
+    <value>فشل إرسال طلب العضوية.</value>
+  </data>
+  <data name="msgMembershipSubmitted" xml:space="preserve">
+    <value>تم إرسال طلب العضوية بنجاح وجاري مراجعته.</value>
+  </data>
+  <data name="msgMembershipNotFound" xml:space="preserve">
+    <value>طلب العضوية غير موجود.</value>
+  </data>
+  <data name="msgMembershipAlreadyReviewed" xml:space="preserve">
+    <value>تمت مراجعة طلب العضوية مسبقاً.</value>
+  </data>
+  <data name="msgMembershipReviewFailed" xml:space="preserve">
+    <value>فشل مراجعة طلب العضوية.</value>
+  </data>
+  <data name="msgMembershipApproved" xml:space="preserve">
+    <value>تمت الموافقة على العضوية وتفعيل الاشتراك.</value>
+  </data>
+  <data name="msgConfirmMembershipSubmit" xml:space="preserve">
+    <value>هل ترغب في إرسال طلب العضوية؟</value>
+  </data>
+  <data name="msgConfirmMembershipApprove" xml:space="preserve">
+    <value>هل ترغب في الموافقة على هذا الطلب وتفعيل الاشتراك؟</value>
+  </data>
+  <data name="msgConfirmMembershipReject" xml:space="preserve">
+    <value>هل ترغب في رفض هذا الطلب؟</value>
+  </data>
+  <data name="lbBtnSubmitMembership" xml:space="preserve">
+    <value>إرسال الطلب</value>
+  </data>
+  <data name="lbBtnRequestMembership" xml:space="preserve">
+    <value>طلب العضوية</value>
+  </data>
+  <data name="lbBtnApprove" xml:space="preserve">
+    <value>موافقة</value>
+  </data>
+  <data name="lbBtnReject" xml:space="preserve">
+    <value>رفض</value>
+  </data>
+  <data name="lbSelectGovernorate" xml:space="preserve">
+    <value>اختر محافظة</value>
+  </data>
+  <data name="lbSelectArea" xml:space="preserve">
+    <value>اختر منطقة</value>
+  </data>
+  <data name="msgMembershipEmailReadOnly" xml:space="preserve">
+    <value>البريد الإلكتروني مستمد من حسابك ولا يمكن تعديله هنا.</value>
+  </data>
+  <data name="lbProfile" xml:space="preserve">
+    <value>الملف الشخصي</value>
+  </data>
+  <data name="lbProfileDesc" xml:space="preserve">
+    <value>إدارة بيانات حسابك ومعلومات العضوية.</value>
+  </data>
+  <data name="msgProfileNameHint" xml:space="preserve">
+    <value>اسم العرض بين 5 و 20 حرفاً.</value>
+  </data>
+  <data name="msgProfileEmailReadOnly" xml:space="preserve">
+    <value>البريد الإلكتروني للقراءة فقط حتى يتم إضافة flow تغيير البريد المؤكد.</value>
+  </data>
+  <data name="lbProfileImage" xml:space="preserve">
+    <value>صورة الملف الشخصي</value>
+  </data>
+  <data name="lbProfileImageAlt" xml:space="preserve">
+    <value>صورة المستخدم</value>
+  </data>
+  <data name="lbPasswordStatus" xml:space="preserve">
+    <value>حالة كلمة المرور</value>
+  </data>
+  <data name="lbPasswordSet" xml:space="preserve">
+    <value>محددة</value>
+  </data>
+  <data name="lbPasswordNotSet" xml:space="preserve">
+    <value>غير محددة</value>
+  </data>
+  <data name="msgProfilePasswordChangeLink" xml:space="preserve">
+    <value>تغيير كلمة المرور من صفحة الحساب.</value>
+  </data>
+  <data name="msgProfilePasswordSetLink" xml:space="preserve">
+    <value>حدد كلمة مرور أولية من صفحة إعداد كلمة المرور.</value>
+  </data>
+  <data name="lbBtnSaveProfile" xml:space="preserve">
+    <value>حفظ الملف الشخصي</value>
+  </data>
+  <data name="msgProfileUpdateFailed" xml:space="preserve">
+    <value>فشل تحديث الملف الشخصي.</value>
+  </data>
+  <data name="msgProfileUpdated" xml:space="preserve">
+    <value>تم تحديث الملف الشخصي.</value>
+  </data>
+  <data name="msgNoMembershipRequests" xml:space="preserve">
+    <value>لا توجد طلبات عضوية.</value>
+  </data>
+  <data name="lbUnknown" xml:space="preserve">
+    <value>غير معروف</value>
+  </data>
+  <data name="lbFullName" xml:space="preserve">
+    <value>الاسم الكامل</value>
+  </data>
+  <data name="lbCreatedOn" xml:space="preserve">
+    <value>تاريخ الإنشاء</value>
+  </data>
+  <data name="msgOrderRequiresActiveSubscription" xml:space="preserve">
+    <value>يلزم وجود اشتراك نشط لطلب الكتب.</value>
+  </data>
+  <data name="lbBackToOrders" xml:space="preserve">
+    <value>العودة إلى طلبات الكتب</value>
+  </data>
+  <data name="lbBackToHome" xml:space="preserve">
+    <value>العودة إلى الصفحة الرئيسية</value>
+  </data>
+  <data name="lbMembershipPending" xml:space="preserve">
+    <value>طلب العضوية قيد الانتظار</value>
+  </data>
+  <data name="lbMembershipRequests" xml:space="preserve">
+    <value>طلبات العضوية</value>
+  </data>
+  <data name="lbName" xml:space="preserve">
+    <value>الاسم</value>
+  </data>
+  <data name="msgMembershipApprovedEmailSubject" xml:space="preserve">
+    <value>تمت الموافقة على عضويتك</value>
+  </data>
+  <data name="msgMembershipApprovedEmailBody" xml:space="preserve">
+    <value>مرحباً {0}, تمت الموافقة على طلب عضويتك وتم تفعيل اشتراكك من {1} إلى {2}. يمكنك الآن طلب الكتب.</value>
+  </data>
+  <data name="msgMembershipApprovedEmailText" xml:space="preserve">
+    <value>{0}, تمت الموافقة على عضويتك. الاشتراك فعال من {1} إلى {2}.</value>
+  </data>
+  <data name="msgMembershipNoForm" xml:space="preserve">
+    <value>لا يمكنك تقديم طلب جديد في هذه الحالة.</value>
+  </data>
+  <data name="msgMembershipRejectedEmailSubject" xml:space="preserve">
+    <value>تم رفض طلب العضوية</value>
+  </data>
+  <data name="msgMembershipRejectedEmailBody" xml:space="preserve">
+    <value>مرحباً {0}, تم رفض طلب عضويتك. السبب: {1}. يمكنك تقديم طلب جديد من صفحة العضوية.</value>
+  </data>
+  <data name="msgMembershipRejectedEmailText" xml:space="preserve">
+    <value>{0}, تم رفض طلب العضوية. السبب: {1}.</value>
+  </data>
 </root>

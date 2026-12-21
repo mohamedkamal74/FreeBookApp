@@ -23,6 +23,13 @@ namespace Infrastructure.ViewModel
 
         /// <summary>True when the request query failed; the view must not show a false empty state.</summary>
         public bool RequestsLoadFailed { get; set; }
+
+        /// <summary>Membership gate shown before the user tries to place an order.</summary>
+        public MemberMembershipState MembershipState { get; set; }
+        public string? MembershipRejectionReason { get; set; }
+
+        /// <summary>Ordering stays disabled until an active subscription exists.</summary>
+        public bool CanOrder => MembershipState == MemberMembershipState.Active;
     }
 
     /// <summary>Read model for the member's rentals and their copies.</summary>

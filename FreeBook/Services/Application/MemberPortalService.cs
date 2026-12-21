@@ -28,6 +28,7 @@ namespace FreeBook.Services.Application
         private readonly IServiceRepository<SubscriberDto, SubscriberCommand> _subscribers;
         private readonly SubscriptionRenewalService _renewalService;
         private readonly IMemberNotificationService _notifications;
+        private readonly MembershipService _membership;
         private readonly SubscriptionSettings _settings;
 
         public MemberPortalService(
@@ -38,6 +39,7 @@ namespace FreeBook.Services.Application
             IServiceRepository<SubscriberDto, SubscriberCommand> subscribers,
             SubscriptionRenewalService renewalService,
             IMemberNotificationService notifications,
+            MembershipService membership,
             IOptions<SubscriptionSettings> settings)
         {
             _publicHomeQueries = publicHomeQueries;
@@ -47,6 +49,7 @@ namespace FreeBook.Services.Application
             _subscribers = subscribers;
             _renewalService = renewalService;
             _notifications = notifications;
+            _membership = membership;
             _settings = settings.Value;
         }
 
@@ -58,6 +61,7 @@ namespace FreeBook.Services.Application
             var normalized = (query ?? new CatalogQuery()).Normalize();
             var booksResult = await _publicHomeQueries.GetCatalogAsync(normalized);
             var requestsResult = await _rentalRequests.GetByApplicationUserIdAsync(userId);
+            var membership = await _membership.GetStatusAsync(userId);
 
             var catalog = booksResult.IsSuccess && booksResult.Value is not null
                 ? booksResult.Value
@@ -73,7 +77,9 @@ namespace FreeBook.Services.Application
                     : new List<RentalRequestDto>(),
                 SelectedBookId = selectedBookId,
                 BooksLoadFailed = !booksResult.IsSuccess,
-                RequestsLoadFailed = !requestsResult.IsSuccess
+                RequestsLoadFailed = !requestsResult.IsSuccess,
+                MembershipState = membership.State,
+                MembershipRejectionReason = membership.RejectionReason
             };
         }
 

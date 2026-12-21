@@ -18,6 +18,8 @@ namespace FreeBook.Services.Notifications
     public static class EmailTemplates
     {
         public const string WelcomeKind = "WelcomeEmail";
+        public const string MembershipApprovedKind = "MembershipApprovedEmail";
+        public const string MembershipRejectedKind = "MembershipRejectedEmail";
         public const string RentalCreatedKind = "RentalCreatedEmail";
         public const string RentalApprovedKind = "RentalApprovedEmail";
         public const string RentalRejectedKind = "RentalRejectedEmail";
@@ -39,6 +41,20 @@ namespace FreeBook.Services.Notifications
             Build(culture, "msgWelcomeEmailSubject", Array.Empty<object?>(),
                 "msgWelcomeEmailBody", new object?[] { H(subscriberName), H(loginUrl) },
                 "msgWelcomeEmailText", new object?[] { subscriberName, loginUrl });
+
+        public static EmailContent MembershipApproved(
+            string culture, string subscriberName, DateTime startDate, DateTime endDate, string url) =>
+            Build(culture, "msgMembershipApprovedEmailSubject", new object?[] { H(subscriberName) },
+                "msgMembershipApprovedEmailBody",
+                new object?[] { H(subscriberName), startDate.ToString("yyyy-MM-dd"), endDate.ToString("yyyy-MM-dd"), H(url) },
+                "msgMembershipApprovedEmailText",
+                new object?[] { subscriberName, startDate.ToString("yyyy-MM-dd"), endDate.ToString("yyyy-MM-dd"), url });
+
+        public static EmailContent MembershipRejected(
+            string culture, string name, string? reason, string url) =>
+            Build(culture, "msgMembershipRejectedEmailSubject", Array.Empty<object?>(),
+                "msgMembershipRejectedEmailBody", new object?[] { H(name), H(reason ?? string.Empty), H(url) },
+                "msgMembershipRejectedEmailText", new object?[] { name, reason ?? string.Empty, url });
 
         public static EmailContent RentalCreated(
             string culture, string subscriberName, string bookTitle, string copyLabel, DateTime dueDate, string url) =>
