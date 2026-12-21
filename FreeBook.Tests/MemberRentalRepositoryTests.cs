@@ -188,7 +188,9 @@ public class MemberRentalRepositoryTests
 
         var paid = await repository.PayPenaltyAsync(seed.RentalId);
         Assert.True(paid.IsSuccess, paid.Error?.Message);
-        Assert.True((await context.Rentals.SingleAsync(x => x.Id == seed.RentalId)).PenaltyPaid);
+        var paidRental = await context.Rentals.SingleAsync(x => x.Id == seed.RentalId);
+        Assert.True(paidRental.PenaltyPaid);
+        Assert.NotNull(paidRental.PenaltyPaidOn);
 
         var paidAgain = await repository.PayPenaltyAsync(seed.RentalId);
         Assert.True(paidAgain.IsSuccess, paidAgain.Error?.Message);

@@ -380,8 +380,17 @@
                         <td>@Localizer[typeKey]</td>
                         <td>@(string.IsNullOrWhiteSpace(item.SubscriberName) ? "-" : item.SubscriberName)</td>
                         <td>@item.OccurredOn.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
-                        <td>@(item.Amount.HasValue ? item.Amount.Value.ToString("0.##") : "-")</td>
-                        <td>@(item.EventType == AdminTimelineEventType.Fine ? Localizer["lbUnpaid"].Value : "-")</td>
+                        <td>@(item.Amount.HasValue ? $"{item.Amount.Value:0.##}{(string.IsNullOrWhiteSpace(item.Currency) ? "" : " " + item.Currency)}" : "-")</td>
+                        <td>
+                            @if (item.IsPaid.HasValue)
+                            {
+                                @Localizer[item.IsPaid.Value ? "lbPaid" : "lbUnpaid"].Value
+                            }
+                            else
+                            {
+                                <text>-</text>
+                            }
+                        </td>
                     </tr>
                 }
                 </tbody>

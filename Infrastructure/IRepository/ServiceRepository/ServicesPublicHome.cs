@@ -183,7 +183,6 @@ namespace Infrastructure.IRepository.ServiceRepository
 
                 var subscriptions = await _context.Subscriptions
                     .AsNoTracking()
-                    .Include(x => x.Subscriber)
                     .OrderByDescending(x => x.CreatedOn)
                     .Take(size)
                     .Select(x => new AdminTimelineItemDto
@@ -191,22 +190,28 @@ namespace Infrastructure.IRepository.ServiceRepository
                         EventType = x.RenewalPaymentIntentId != null ? AdminTimelineEventType.Renewal : AdminTimelineEventType.NewSubscription,
                         SubscriberName = ((x.Subscriber!.FirstName ?? "") + " " + (x.Subscriber!.LastName ?? "")).Trim(),
                         OccurredOn = x.CreatedOn,
-                        Amount = null,
-                        IsPaid = null
+                        // Manual subscriptions have no price field, but renewals do:
+                        // the linked payment intent keeps the real amount and result.
+                        Amount = x.RenewalPaymentIntent != null ? x.RenewalPaymentIntent.Amount : (decimal?)null,
+                        Currency = x.RenewalPaymentIntent != null ? x.RenewalPaymentIntent.Currency : null,
+                        IsPaid = x.RenewalPaymentIntent != null
+                            ? x.RenewalPaymentIntent.Status == "Succeeded"
+                            : (bool?)null
                     })
                     .ToListAsync();
 
                 var fines = await _context.Rentals
                     .AsNoTracking()
-                    .Include(x => x.Subscriber)
-                    .Where(x => !x.PenaltyPaid && x.TotalFine.HasValue && x.TotalFine.Value > 0)
-                    .OrderByDescending(x => x.StartDate)
+                    .Where(x => x.TotalFine.HasValue && x.TotalFine.Value > 0)
+                    .OrderByDescending(x => x.FineAppliedOn ?? x.StartDate)
                     .Take(size)
                     .Select(x => new AdminTimelineItemDto
                     {
                         EventType = AdminTimelineEventType.Fine,
                         SubscriberName = ((x.Subscriber!.FirstName ?? "") + " " + (x.Subscriber!.LastName ?? "")).Trim(),
-                        OccurredOn = x.StartDate,
+                        // Legacy rows have no application timestamp; fall back to
+                        // the rental date until the fine job next stamps them.
+                        OccurredOn = x.FineAppliedOn ?? x.StartDate,
                         Amount = x.TotalFine,
                         IsPaid = x.PenaltyPaid
                     })

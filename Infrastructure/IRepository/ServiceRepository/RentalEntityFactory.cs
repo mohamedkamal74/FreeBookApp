@@ -22,6 +22,8 @@ namespace Infrastructure.IRepository.ServiceRepository
                 StartDate = command.StartDate,
                 PenaltyPaid = command.PenaltyPaid,
                 TotalFine = command.TotalFine,
+                FineAppliedOn = command.FineAppliedOn,
+                PenaltyPaidOn = command.PenaltyPaidOn,
                 RentalCopies = command.RentalCopies.Select(copy => new RentalCopy
                 {
                     RentalId = rentalId,

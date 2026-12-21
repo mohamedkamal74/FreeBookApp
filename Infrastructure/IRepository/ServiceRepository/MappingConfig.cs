@@ -146,6 +146,8 @@ namespace Infrastructure.IRepository.ServiceRepository
                 .Map(d => d.StartDate, s => s.StartDate)
                 .Map(d => d.PenaltyPaid, s => s.PenaltyPaid)
                 .Map(d => d.TotalFine, s => s.TotalFine)
+                .Map(d => d.FineAppliedOn, s => s.FineAppliedOn)
+                .Map(d => d.PenaltyPaidOn, s => s.PenaltyPaidOn)
                 .Map(d => d.RentalCopies, s => s.RentalCopies);
 
             // RentalCopy - No circular references directly; BookCopy has MaxDepth

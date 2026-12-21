@@ -104,15 +104,86 @@ public class FineCalculationJobTests
 
         Assert.NotNull(saved);
         Assert.Equal(100m, saved!.TotalFine);
+        Assert.NotNull(saved.FineAppliedOn);
         Assert.Equal(1, saveCount);
         sms.Verify(s => s.SendAsync("0000000000", It.IsAny<string>()), Times.Exactly(2));
 
         // Simulate the persisted value and run the same day's job again.
         rental.TotalFine = saved.TotalFine;
+        rental.FineAppliedOn = saved.FineAppliedOn;
         await job.CalculateDailyFinesAsync();
 
         Assert.Equal(1, saveCount);
         sms.Verify(s => s.SendAsync("0000000000", It.IsAny<string>()), Times.Exactly(2));
+    }
+
+    [Fact]
+    public async Task CalculateDailyFines_BackfillsAppliedOnForLegacyRental()
+    {
+        var endDate = DateTime.UtcNow.AddDays(-10);
+        var rental = new RentalDto
+        {
+            Id = Guid.NewGuid(),
+            SubscriberId = Guid.NewGuid(),
+            StartDate = endDate.AddDays(-7),
+            TotalFine = 3m,
+            RentalCopies = new List<RentalCopyDto>
+            {
+                new()
+                {
+                    BookCopyId = Guid.NewGuid(),
+                    RentalDate = endDate.AddDays(-7),
+                    EndDate = endDate,
+                    ReturnDate = endDate.AddDays(3)
+                }
+            }
+        };
+
+        var rentals = new Mock<IRentalRepository>();
+        rentals.Setup(r => r.GetRentalsWithOutstandingFinesAsync())
+            .ReturnsAsync(Result.Success(new List<RentalDto> { rental }));
+
+        RentalCommand? saved = null;
+        var saveCount = 0;
+        rentals.Setup(r => r.SaveAsync(It.IsAny<RentalCommand>(), It.IsAny<Guid?>()))
+            .Callback<RentalCommand, Guid?>((command, _) =>
+            {
+                saved = command;
+                saveCount++;
+            })
+            .ReturnsAsync(Result.Success(true));
+
+        var subscribers = new Mock<IServiceRepository<SubscriberDto, SubscriberCommand>>();
+        subscribers.Setup(s => s.FindByIdAsync(rental.SubscriberId))
+            .ReturnsAsync(Result.Success<SubscriberDto?>(new SubscriberDto
+            {
+                Id = rental.SubscriberId,
+                FirstName = "Legacy",
+                LastName = "Fine"
+            }));
+        var notifications = new Mock<INotificationRepository>();
+        notifications.Setup(n => n.UpsertAsync(It.IsAny<NotificationCommand>()))
+            .ReturnsAsync(Result.Success(true));
+
+        using var context = CreateContext();
+        var job = CreateJob(
+            context,
+            rentals,
+            notifications,
+            subscribers,
+            new Mock<ISmsService>());
+
+        await job.CalculateDailyFinesAsync();
+
+        Assert.NotNull(saved);
+        Assert.Equal(3m, saved!.TotalFine);
+        Assert.NotNull(saved.FineAppliedOn);
+        Assert.Equal(1, saveCount);
+
+        rental.FineAppliedOn = saved.FineAppliedOn;
+        await job.CalculateDailyFinesAsync();
+
+        Assert.Equal(1, saveCount);
     }
 
     [Fact]

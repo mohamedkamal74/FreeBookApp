@@ -69,6 +69,8 @@ namespace Infrastructure.IRepository.ServiceRepository
                 rental.SubscriberId = command.SubscriberId;
                 rental.PenaltyPaid = command.PenaltyPaid;
                 rental.TotalFine = command.TotalFine;
+                rental.FineAppliedOn = command.FineAppliedOn;
+                rental.PenaltyPaidOn = command.PenaltyPaidOn;
 
                 foreach (var item in command.RentalCopies)
                 {
@@ -273,6 +275,7 @@ namespace Infrastructure.IRepository.ServiceRepository
                     return Result.Failure<bool>(ErrorCodes.NoPenalty, "No penalty is due for this rental");
 
                 rental.PenaltyPaid = true;
+                rental.PenaltyPaidOn = rental.PenaltyPaidOn ?? DateTime.UtcNow;
                 await _context.SaveChangesAsync();
                 return Result.Success(true);
             }, "PayPenalty");

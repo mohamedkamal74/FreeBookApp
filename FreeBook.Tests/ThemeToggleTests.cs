@@ -162,6 +162,16 @@ public class ThemeToggleTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Contains("tr[class*=\"table-\"] > td", css);
         Assert.Contains("tr[class*=\"table-\"]:hover > th", css);
 
+        // AdminLTE's `.table-hover tbody tr:hover` sets color:#212529. The theme
+        // must override the hover text too, otherwise dark text sits on the
+        // dark hover background.
+        var hoverBlock = Regex.Match(
+            css,
+            @"\.table tbody tr:hover,\s*\.table-hover tbody tr:hover\s*\{[^}]*\}");
+        Assert.True(hoverBlock.Success, "Themed table hover block not found");
+        Assert.Contains("background: var(--bk-primary-light) !important;", hoverBlock.Value);
+        Assert.Contains("color: var(--bk-text) !important;", hoverBlock.Value);
+
         // Bordered tables must not keep Bootstrap's #dee2e6 grid lines.
         Assert.Contains(".table-bordered th,", css);
         Assert.Contains(".table-bordered thead th", css);

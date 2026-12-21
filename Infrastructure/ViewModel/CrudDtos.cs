@@ -281,6 +281,8 @@ namespace Infrastructure.ViewModel
         public DateTime StartDate { get; set; }
         public bool PenaltyPaid { get; set; }
         public decimal? TotalFine { get; set; }
+        public DateTime? FineAppliedOn { get; set; }
+        public DateTime? PenaltyPaidOn { get; set; }
         public List<RentalCopyDto> RentalCopies { get; set; } = new();
     }
 
@@ -299,6 +301,8 @@ namespace Infrastructure.ViewModel
         public DateTime StartDate { get; set; }
         public bool PenaltyPaid { get; set; }
         public decimal? TotalFine { get; set; }
+        public DateTime? FineAppliedOn { get; set; }
+        public DateTime? PenaltyPaidOn { get; set; }
         public List<RentalCopyCommand> RentalCopies { get; set; } = new();
     }
 

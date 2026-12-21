@@ -404,8 +404,14 @@ html[dir="rtl"] .sidebar-mini.sidebar-collapse .main-header {
   background: var(--bk-bg-card);
 }
 
-.table tbody tr:hover {
+/* AdminLTE's `.table-hover tbody tr:hover` also sets color:#212529. Without an
+   explicit hover color, that dark text lands on the dark --bk-primary-light
+   hover background in dark mode. Override both selectors with !important so
+   the row text follows the theme in light and dark mode. */
+.table tbody tr:hover,
+.table-hover tbody tr:hover {
   background: var(--bk-primary-light) !important;
+  color: var(--bk-text) !important;
 }
 
 .table tbody tr:last-child td {

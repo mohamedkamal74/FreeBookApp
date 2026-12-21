@@ -121,6 +121,7 @@ namespace Infrastructure.ViewModel
         public string SubscriberName { get; set; } = string.Empty;
         public DateTime OccurredOn { get; set; }
         public decimal? Amount { get; set; }
+        public string? Currency { get; set; }
         public bool? IsPaid { get; set; }
     }
 

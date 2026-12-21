@@ -21,6 +21,12 @@ namespace Domin.Entity
 
         public decimal? TotalFine { get; set; }
 
+        /// <summary>First UTC time a positive fine was calculated for this rental.</summary>
+        public DateTime? FineAppliedOn { get; set; }
+
+        /// <summary>UTC time the outstanding fine was paid.</summary>
+        public DateTime? PenaltyPaidOn { get; set; }
+
         public ICollection<RentalCopy> RentalCopies { get; set; } = new List<RentalCopy>();
     }
 }

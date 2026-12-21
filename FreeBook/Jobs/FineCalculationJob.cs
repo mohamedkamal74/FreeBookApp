@@ -90,17 +90,29 @@ namespace FreeBook.Jobs
                     if (copyFines.Count == 0)
                         continue;
 
-                    if (rental.TotalFine != totalFine)
+                    // A legacy row can already have the right TotalFine but no
+                    // FineAppliedOn. Stamp it once so the timeline can order fines
+                    // by the day they were first charged instead of the rental date.
+                    var shouldSave = rental.TotalFine != totalFine ||
+                        (totalFine > 0 && rental.FineAppliedOn is null);
+                    if (shouldSave)
                     {
                         var command = ToCommand(rental);
                         command.TotalFine = totalFine;
+                        if (totalFine > 0)
+                        {
+                            command.FineAppliedOn = rental.FineAppliedOn ?? now;
+                        }
                         var saveResult = await _rentalRepo.SaveAsync(command, rental.Id);
                         if (!saveResult.IsSuccess)
                         {
                             _logger.LogWarning("Failed to save rental {RentalId}: {Error}", rental.Id, saveResult.Error?.Message);
                             continue;
                         }
-                        finesApplied++;
+                        if (rental.TotalFine != totalFine)
+                        {
+                            finesApplied++;
+                        }
                     }
 
                     var subscriberResult = await _subscriberRepo.FindByIdAsync(rental.SubscriberId);
@@ -166,7 +178,9 @@ namespace FreeBook.Jobs
                 SubscriberId = rental.SubscriberId,
                 StartDate = rental.StartDate,
                 PenaltyPaid = rental.PenaltyPaid,
-                TotalFine = rental.TotalFine
+                TotalFine = rental.TotalFine,
+                FineAppliedOn = rental.FineAppliedOn,
+                PenaltyPaidOn = rental.PenaltyPaidOn
             };
 
             foreach (var copy in rental.RentalCopies)

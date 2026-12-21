@@ -597,8 +597,14 @@ namespace Infrastructure.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasDefaultValueSql("(newid())");
 
+                    b.Property<DateTime?>("FineAppliedOn")
+                        .HasColumnType("datetime2");
+
                     b.Property<bool>("PenaltyPaid")
                         .HasColumnType("bit");
+
+                    b.Property<DateTime?>("PenaltyPaidOn")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("datetime2");
