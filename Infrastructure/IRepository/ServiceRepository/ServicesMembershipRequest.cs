@@ -91,6 +91,11 @@ namespace Infrastructure.IRepository.ServiceRepository
 
                 return await base.SaveAsync(command, id);
             }
+            catch (Exception ex) when (RentalWriteErrors.IsUniqueViolation(ex))
+            {
+                _logger.LogWarning(ex, "Duplicate pending membership request for {UserId}", command.ApplicationUserId);
+                return Result.Failure<bool>(ErrorCodes.DuplicatePending, "A pending request already exists");
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error saving membership request for {UserId}", command.ApplicationUserId);
@@ -222,6 +227,16 @@ namespace Infrastructure.IRepository.ServiceRepository
                 });
                 return Result.Success<SubscriberDto?>(dto);
             }
+            catch (DbUpdateConcurrencyException ex)
+            {
+                _logger.LogWarning(ex, "Concurrency conflict approving membership request {RequestId}", requestId);
+                return Result.Failure<SubscriberDto?>(ErrorCodes.InvalidStatus, "Membership request was already reviewed");
+            }
+            catch (Exception ex) when (RentalWriteErrors.IsUniqueViolation(ex))
+            {
+                _logger.LogWarning(ex, "Duplicate linked subscriber while approving membership request {RequestId}", requestId);
+                return Result.Failure<SubscriberDto?>(ErrorCodes.UserAlreadyLinked, "User already has a membership");
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error approving membership request {RequestId}", requestId);
@@ -249,6 +264,11 @@ namespace Infrastructure.IRepository.ServiceRepository
 
                 await _context.SaveChangesAsync();
                 return Result.Success();
+            }
+            catch (DbUpdateConcurrencyException ex)
+            {
+                _logger.LogWarning(ex, "Concurrency conflict rejecting membership request {RequestId}", requestId);
+                return Result.Failure(ErrorCodes.InvalidStatus, "Membership request was already reviewed");
             }
             catch (Exception ex)
             {

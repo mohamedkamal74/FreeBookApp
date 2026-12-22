@@ -127,6 +127,11 @@ namespace Infrastructure.Data
                 .Property(x => x.RowVersion)
                 .IsRowVersion();
 
+            // Approving and rejecting are competing transitions on the same request row.
+            builder.Entity<MembershipRequest>()
+                .Property(x => x.RowVersion)
+                .IsRowVersion();
+
             // Relationships
             builder.Entity<Book>()
                 .HasOne(b => b.Author)

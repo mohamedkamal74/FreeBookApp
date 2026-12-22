@@ -42,10 +42,25 @@
     @switch (Model.MembershipState)
     {
         case Infrastructure.ViewModel.MemberMembershipState.None:
-        case Infrastructure.ViewModel.MemberMembershipState.Rejected:
             <div class="alert alert-warning member-flash" role="alert" aria-live="polite">
                 <i class="fas fa-id-card" aria-hidden="true"></i>
                 <span>@Localizer["msgOrderNotLinked"]</span>
+                <a asp-controller="Member" asp-action="Membership" class="alert-link">
+                    @Localizer["lbBtnRequestMembership"]
+                </a>
+            </div>
+            break;
+        case Infrastructure.ViewModel.MemberMembershipState.Rejected:
+            <div class="alert alert-danger member-flash" role="alert" aria-live="polite">
+                <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+                <span>@Localizer["msgMembershipRejected"]</span>
+                @if (!string.IsNullOrWhiteSpace(Model.MembershipRejectionReason))
+                {
+                    <div class="small mt-2">
+                        <strong>@Localizer["lbRejectionReason"]:</strong> @Model.MembershipRejectionReason
+                    </div>
+                }
+                <p class="mt-2">@Localizer["msgMembershipReapplyHint"]</p>
                 <a asp-controller="Member" asp-action="Membership" class="alert-link">
                     @Localizer["lbBtnRequestMembership"]
                 </a>
@@ -55,12 +70,18 @@
             <div class="alert alert-info member-flash" role="alert" aria-live="polite">
                 <i class="fas fa-clock" aria-hidden="true"></i>
                 <span>@Localizer["msgMembershipPending"]</span>
+                <a asp-controller="Member" asp-action="Membership" class="alert-link">
+                    @Localizer["lbMembershipRequest"]
+                </a>
             </div>
             break;
         case Infrastructure.ViewModel.MemberMembershipState.ApprovedInactive:
             <div class="alert alert-info member-flash" role="alert" aria-live="polite">
                 <i class="fas fa-id-card" aria-hidden="true"></i>
                 <span>@Localizer["msgMembershipApprovedInactive"]</span>
+                <a asp-controller="Member" asp-action="Subscriptions" class="alert-link">
+                    @Localizer["lbMySubscriptions"]
+                </a>
             </div>
             break;
     }

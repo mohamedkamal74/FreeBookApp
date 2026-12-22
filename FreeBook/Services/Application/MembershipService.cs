@@ -79,6 +79,9 @@ namespace FreeBook.Services.Application
             if (await FindSubscriberAsync(userId) is not null)
                 return Result.Failure(ErrorCodes.UserAlreadyLinked, "User already has a membership");
 
+            if (!ValidBirthDateAttribute.IsValidDate(input.DateOfBirth))
+                return Result.Failure(ErrorCodes.InvalidBirthDate, "Date of birth is invalid");
+
             return await _requests.SaveAsync(new MembershipRequestCommand
             {
                 ApplicationUserId = userId,
@@ -109,7 +112,8 @@ namespace FreeBook.Services.Application
             {
                 Requests = result?.IsSuccess == true
                     ? result.Value ?? new List<MembershipRequestDto>()
-                    : new List<MembershipRequestDto>()
+                    : new List<MembershipRequestDto>(),
+                Status = status
             };
         }
 

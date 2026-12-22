@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using Domin.Resources;
+using Infrastructure.Common;
 
 namespace Infrastructure.ViewModel
 {
@@ -94,6 +95,7 @@ namespace Infrastructure.ViewModel
         [MinLength(5, ErrorMessageResourceType = typeof(ResourceData), ErrorMessageResourceName = "SubscriberNameMinLength")]
         public string LastName { get; set; } = string.Empty;
 
+        [ValidBirthDate]
         public DateTime DateOfBirth { get; set; } = DateTime.UtcNow.Date.AddYears(-18);
 
         [Required(ErrorMessageResourceType = typeof(ResourceData), ErrorMessageResourceName = "NationalId")]
@@ -156,5 +158,6 @@ namespace Infrastructure.ViewModel
         public List<MembershipRequestDto> Requests { get; set; } = new();
         public MembershipApprovalCommand Approval { get; set; } = new();
         public MembershipRejectionCommand Rejection { get; set; } = new();
+        public MembershipRequestStatusDto? Status { get; set; }
     }
 }

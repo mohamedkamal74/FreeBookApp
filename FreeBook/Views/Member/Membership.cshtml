@@ -105,17 +105,26 @@
                 </div>
                 <div class="col-md-6">
                     <label class="control-label" asp-for="Request.GovernorateId">@Localizer["lbGovernorate"]</label>
-                    <select asp-for="Request.GovernorateId" class="form-control" id="governorateId"
-                            asp-items="@(new SelectList(Model.Governorates,"Id","Name"))">
+                    <select asp-for="Request.GovernorateId" class="form-control" id="governorateId">
                         <option value="">@Localizer["lbSelectGovernorate"]</option>
+                        @foreach (var governorate in Model.Governorates)
+                        {
+                            <option value="@governorate.Id"
+                                    selected="@(Model.Request.GovernorateId == governorate.Id)">@governorate.Name</option>
+                        }
                     </select>
                     <span asp-validation-for="Request.GovernorateId" class="text-danger"></span>
                 </div>
                 <div class="col-md-6">
                     <label class="control-label" asp-for="Request.AreaId">@Localizer["lbArea"]</label>
-                    <select asp-for="Request.AreaId" class="form-control" id="areaId"
-                            asp-items="@(new SelectList(Model.Areas,"Id","Name"))">
+                    <select asp-for="Request.AreaId" class="form-control" id="areaId">
                         <option value="">@Localizer["lbSelectArea"]</option>
+                        @foreach (var area in Model.Areas)
+                        {
+                            <option value="@area.Id"
+                                    data-governorate="@area.GovernorateId"
+                                    selected="@(Model.Request.AreaId == area.Id)">@area.Name</option>
+                        }
                     </select>
                     <span asp-validation-for="Request.AreaId" class="text-danger"></span>
                 </div>
@@ -146,3 +155,47 @@
         </div>
     }
 </div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var governorate = document.getElementById('governorateId');
+            var area = document.getElementById('areaId');
+            if (!governorate || !area) {
+                return;
+            }
+
+            var options = Array.prototype.slice.call(
+                area.querySelectorAll('option[data-governorate]'));
+
+            function applyFilter(resetSelection) {
+                var selectedGovernorate = governorate.value;
+                var hasSelection = false;
+
+                options.forEach(function (option) {
+                    var matches = !selectedGovernorate ||
+                        option.getAttribute('data-governorate') === selectedGovernorate;
+                    option.hidden = !matches;
+                    option.disabled = !matches;
+                    if (!matches && option.selected) {
+                        option.selected = false;
+                    }
+                    if (matches && option.selected) {
+                        hasSelection = true;
+                    }
+                });
+
+                area.disabled = !selectedGovernorate;
+                if (resetSelection || !selectedGovernorate || !hasSelection) {
+                    area.value = '';
+                }
+            }
+
+            governorate.addEventListener('change', function () {
+                applyFilter(true);
+            });
+
+            applyFilter(false);
+        })();
+    </script>
+}

@@ -1859,4 +1859,7 @@ Bookify Library</value>
   <data name="msgMembershipRejectedEmailText" xml:space="preserve">
     <value>{0}, your membership request was rejected. Reason: {1}.</value>
   </data>
+  <data name="msgMembershipInvalidBirthDate" xml:space="preserve">
+    <value>Date of birth must be a valid date not in the future.</value>
+  </data>
 </root>

@@ -73,6 +73,9 @@ namespace Domin.Entity
         [MaxLength(500, ErrorMessageResourceType = typeof(Resources.ResourceData), ErrorMessageResourceName = "MaxLength")]
         public string? RejectionReason { get; set; }
 
+        /// <summary>SQL Server concurrency token used when approving or rejecting a request.</summary>
+        public byte[]? RowVersion { get; set; }
+
         public string FullName => $"{FirstName} {LastName}";
     }
 }

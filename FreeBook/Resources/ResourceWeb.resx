@@ -1964,4 +1964,7 @@
   <data name="msgMembershipRejectedEmailText" xml:space="preserve">
     <value>{0}, تم رفض طلب العضوية. السبب: {1}.</value>
   </data>
+  <data name="msgMembershipInvalidBirthDate" xml:space="preserve">
+    <value>يجب أن يكون تاريخ الميلاد تاريخاً صحيحاً وليس في المستقبل</value>
+  </data>
 </root>

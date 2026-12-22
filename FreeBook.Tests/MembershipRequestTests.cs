@@ -47,6 +47,7 @@ public class MembershipRequestTests : IClassFixture<CustomWebApplicationFactory>
         var page = await client.GetStringAsync("/Member/Membership?culture=en");
         Assert.Contains("name=\"Request.FirstName\"", page);
         Assert.Contains("name=\"Request.GovernorateId\"", page);
+        Assert.Contains($"data-governorate=\"{seed.GovernorateId}\"", page);
 
         var response = await client.PostAsync(
             "/Member/Membership?culture=en",
@@ -78,6 +79,11 @@ public class MembershipRequestTests : IClassFixture<CustomWebApplicationFactory>
             await client.GetStringAsync("/Member/Membership?culture=en"));
         Assert.Contains("Your membership request is under review.", pendingPage);
         Assert.DoesNotContain("name=\"Request.FirstName\"", pendingPage);
+
+        var home = await client.GetStringAsync("/?culture=en");
+        var pendingMenuLink = Regex.Match(home, "<a[^>]*href=\"/Member/Membership\"[^>]*>");
+        Assert.True(pendingMenuLink.Success, "Pending menu link was not rendered");
+        Assert.DoesNotContain("is-disabled", pendingMenuLink.Value);
 
         var duplicate = await client.PostAsync(
             "/Member/Membership?culture=en",
@@ -117,6 +123,33 @@ public class MembershipRequestTests : IClassFixture<CustomWebApplicationFactory>
         var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
         Assert.Contains("field-validation-error", html);
         Assert.Contains("value=\"Membership\"", html);
+
+        using var scope = _factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<FreeBookDbContext>();
+        Assert.False(
+            await context.MembershipRequests.AnyAsync(x => x.ApplicationUserId == seed.UserId));
+    }
+
+    [Fact]
+    public async Task MembershipSubmit_WithFutureBirthDate_ShowsValidationErrorAndCreatesNothing()
+    {
+        var seed = await SeedAsync();
+        var client = await LoginAsync(seed.Email);
+        var page = await client.GetStringAsync("/Member/Membership?culture=en");
+        var futureDate = DateTime.UtcNow.Date.AddYears(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        var response = await client.PostAsync(
+            "/Member/Membership?culture=en",
+            BuildMembershipForm(
+                ExtractToken(page),
+                seed.GovernorateId,
+                seed.AreaId,
+                dateOfBirth: futureDate));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+        Assert.Contains("field-validation-error", html);
+        Assert.Contains("Date of birth must be a valid date not in the future", html);
 
         using var scope = _factory.Services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<FreeBookDbContext>();
@@ -170,6 +203,15 @@ public class MembershipRequestTests : IClassFixture<CustomWebApplicationFactory>
             Assert.Equal(startDate, subscription.StartDate);
             Assert.True(subscription.EndDate > startDate.AddDays(29));
         }
+
+        var approvedQueue = WebUtility.HtmlDecode(await admin.GetStringAsync(
+            "/Admin/MembershipRequests/MembershipRequests?culture=en&status=Approved"));
+        Assert.Contains(seed.Email, approvedQueue);
+        Assert.Contains("aria-current=\"page\"", approvedQueue);
+
+        var pendingQueue = WebUtility.HtmlDecode(await admin.GetStringAsync(
+            "/Admin/MembershipRequests/MembershipRequests?culture=en&status=Pending"));
+        Assert.DoesNotContain(seed.Email, pendingQueue);
 
         var ordersPage = await client.GetStringAsync("/Member/Orders?culture=en");
         Assert.Contains(seed.BookTitle, ordersPage);
@@ -237,6 +279,17 @@ public class MembershipRequestTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Contains("Incomplete documents", rejectedPage);
         Assert.Contains("name=\"Request.FirstName\"", rejectedPage);
 
+        var rejectedQueue = WebUtility.HtmlDecode(await admin.GetStringAsync(
+            "/Admin/MembershipRequests/MembershipRequests?culture=en&status=Rejected"));
+        Assert.Contains(seed.Email, rejectedQueue);
+        Assert.Contains("Incomplete documents", rejectedQueue);
+
+        var ordersRejected = WebUtility.HtmlDecode(
+            await client.GetStringAsync("/Member/Orders?culture=en"));
+        Assert.Contains("Your membership request was rejected.", ordersRejected);
+        Assert.Contains("Incomplete documents", ordersRejected);
+        Assert.Contains("/Member/Membership", ordersRejected);
+
         var reapply = await client.PostAsync(
             "/Member/Membership?culture=en",
             BuildMembershipForm(
@@ -272,6 +325,7 @@ public class MembershipRequestTests : IClassFixture<CustomWebApplicationFactory>
         var client = await LoginAsync(seed.Email);
         var page = await client.GetStringAsync("/Account/Profile?culture=en");
         Assert.Contains("You have not requested membership yet.", page);
+        Assert.Contains("/Admin/Accounts/ChangePassword", page);
 
         var token = ExtractToken(page);
         HttpResponseMessage response;
@@ -478,7 +532,8 @@ public class MembershipRequestTests : IClassFixture<CustomWebApplicationFactory>
         string firstName = "Membership",
         string lastName = "Tester",
         string mobile = "01234567",
-        string email = "member@test.local")
+        string email = "member@test.local",
+        string dateOfBirth = "1990-01-01")
     {
         var content = new MultipartFormDataContent
         {
@@ -488,7 +543,7 @@ public class MembershipRequestTests : IClassFixture<CustomWebApplicationFactory>
         {
             ["Request.FirstName"] = firstName,
             ["Request.LastName"] = lastName,
-            ["Request.DateOfBirth"] = "1990-01-01",
+            ["Request.DateOfBirth"] = dateOfBirth,
             ["Request.NationalId"] = "1234567890",
             ["Request.MobileNumber"] = mobile,
             ["Request.HasWhatsApp"] = "true",

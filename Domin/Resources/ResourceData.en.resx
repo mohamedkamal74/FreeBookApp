@@ -42,6 +42,9 @@
   <data name="MobileNumberInvalid" xml:space="preserve">
     <value>Mobile number must be exactly 8 digits</value>
   </data>
+  <data name="DateOfBirthInvalid" xml:space="preserve">
+    <value>Date of birth must be a valid date not in the future</value>
+  </data>
   <data name="Password" xml:space="preserve">
     <value>Password is required</value>
   </data>

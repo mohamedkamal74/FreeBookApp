@@ -151,6 +151,15 @@ namespace Domin.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to يجب أن يكون تاريخ الميلاد تاريخاً صحيحاً وليس في المستقبل.
+        /// </summary>
+        public static string DateOfBirthInvalid {
+            get {
+                return ResourceManager.GetString("DateOfBirthInvalid", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to يجب ادخال الرقم السري.
         /// </summary>
         public static string Password {

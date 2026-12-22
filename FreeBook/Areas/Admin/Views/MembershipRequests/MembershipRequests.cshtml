@@ -1,4 +1,5 @@
-@model Infrastructure.ViewModel.AdminMembershipRequestsViewModel
+@using Infrastructure.ViewModel
+@model AdminMembershipRequestsViewModel
 @inject IStringLocalizer<ResourceWeb> Localizer
 @{
     ViewData["Title"] = Localizer["lbMembershipRequests"];
@@ -22,8 +23,25 @@
     </div>
 
     <div class="card">
-        <div class="card-header d-flex align-items-center justify-content-between">
+        <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
             <h3 class="card-title">@Localizer["lbMembershipRequests"]</h3>
+            <div class="btn-group btn-group-sm" role="group" aria-label="@Localizer["lbFilter"]">
+                <a asp-action="MembershipRequests" asp-controller="MembershipRequests" asp-area="Admin"
+                   class="btn @(Model.Status is null ? "btn-primary" : "btn-outline-primary")"
+                   aria-current="@(Model.Status is null ? "page" : null)">@Localizer["lbAll"]</a>
+                <a asp-action="MembershipRequests" asp-controller="MembershipRequests" asp-area="Admin"
+                   asp-route-status="@MembershipRequestStatusDto.Pending"
+                   class="btn @(Model.Status == MembershipRequestStatusDto.Pending ? "btn-primary" : "btn-outline-primary")"
+                   aria-current="@(Model.Status == MembershipRequestStatusDto.Pending ? "page" : null)">@Localizer["lbPending"]</a>
+                <a asp-action="MembershipRequests" asp-controller="MembershipRequests" asp-area="Admin"
+                   asp-route-status="@MembershipRequestStatusDto.Approved"
+                   class="btn @(Model.Status == MembershipRequestStatusDto.Approved ? "btn-primary" : "btn-outline-primary")"
+                   aria-current="@(Model.Status == MembershipRequestStatusDto.Approved ? "page" : null)">@Localizer["lbApproved"]</a>
+                <a asp-action="MembershipRequests" asp-controller="MembershipRequests" asp-area="Admin"
+                   asp-route-status="@MembershipRequestStatusDto.Rejected"
+                   class="btn @(Model.Status == MembershipRequestStatusDto.Rejected ? "btn-primary" : "btn-outline-primary")"
+                   aria-current="@(Model.Status == MembershipRequestStatusDto.Rejected ? "page" : null)">@Localizer["lbRejected"]</a>
+            </div>
         </div>
         <div class="card-body">
             <div asp-validation-summary="All" class="text-danger"></div>
@@ -52,16 +70,16 @@
                         {
                             var statusClass = request.Status switch
                             {
-                                Infrastructure.ViewModel.MembershipRequestStatusDto.Pending => "badge badge-warning",
-                                Infrastructure.ViewModel.MembershipRequestStatusDto.Approved => "badge badge-success",
-                                Infrastructure.ViewModel.MembershipRequestStatusDto.Rejected => "badge badge-danger",
+                                MembershipRequestStatusDto.Pending => "badge badge-warning",
+                                MembershipRequestStatusDto.Approved => "badge badge-success",
+                                MembershipRequestStatusDto.Rejected => "badge badge-danger",
                                 _ => "badge badge-secondary"
                             };
                             var statusText = request.Status switch
                             {
-                                Infrastructure.ViewModel.MembershipRequestStatusDto.Pending => Localizer["lbPending"],
-                                Infrastructure.ViewModel.MembershipRequestStatusDto.Approved => Localizer["lbApproved"],
-                                Infrastructure.ViewModel.MembershipRequestStatusDto.Rejected => Localizer["lbRejected"],
+                                MembershipRequestStatusDto.Pending => Localizer["lbPending"],
+                                MembershipRequestStatusDto.Approved => Localizer["lbApproved"],
+                                MembershipRequestStatusDto.Rejected => Localizer["lbRejected"],
                                 _ => Localizer["lbUnknown"]
                             };
                             <tr>
@@ -69,9 +87,16 @@
                                 <td>@request.Email</td>
                                 <td>@request.MobileNumber</td>
                                 <td>@request.CreatedOn.ToString("yyyy-MM-dd HH:mm")</td>
-                                <td><span class="@statusClass">@statusText</span></td>
                                 <td>
-                                    @if (request.Status == Infrastructure.ViewModel.MembershipRequestStatusDto.Pending)
+                                    <span class="@statusClass">@statusText</span>
+                                    @if (request.Status == MembershipRequestStatusDto.Rejected
+                                         && !string.IsNullOrWhiteSpace(request.RejectionReason))
+                                    {
+                                        <div class="small text-muted">@request.RejectionReason</div>
+                                    }
+                                </td>
+                                <td>
+                                    @if (request.Status == MembershipRequestStatusDto.Pending)
                                     {
                                         <form asp-action="Approve" asp-controller="MembershipRequests"
                                               asp-area="Admin" method="post"

@@ -112,6 +112,9 @@ namespace Infrastructure.Common
         public const string NationalIdDuplicate = "NATIONAL_ID_DUPLICATE";
         public const string UserNotEligible = "USER_NOT_ELIGIBLE";
 
+        // Membership applications.
+        public const string InvalidBirthDate = "INVALID_BIRTH_DATE";
+
         // Books and copies.
         public const string InvalidBook = "INVALID_BOOK";
         public const string CoverImageInvalid = "COVER_IMAGE_INVALID";

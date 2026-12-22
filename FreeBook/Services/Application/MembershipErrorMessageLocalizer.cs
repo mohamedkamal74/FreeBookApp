@@ -18,6 +18,7 @@ namespace FreeBook.Services.Application
         {
             ErrorCodes.DuplicatePending => Text("msgMembershipDuplicatePending"),
             ErrorCodes.UserAlreadyLinked => Text("msgOrderNotLinked"),
+            ErrorCodes.InvalidBirthDate => Text("msgMembershipInvalidBirthDate"),
             _ => Text("msgMembershipSubmitFailed")
         };
 
