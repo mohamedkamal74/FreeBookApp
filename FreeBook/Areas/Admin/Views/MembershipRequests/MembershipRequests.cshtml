@@ -26,6 +26,7 @@
             <h3 class="card-title">@Localizer["lbMembershipRequests"]</h3>
         </div>
         <div class="card-body">
+            <div asp-validation-summary="All" class="text-danger"></div>
             @if (Model.Requests.Count == 0)
             {
                 <div class="available-books-empty" role="status">
@@ -112,9 +113,4 @@
             }
         </div>
     </div>
-
-    <form id="deleteForm" method="post" class="d-none">
-        @Html.AntiForgeryToken()
-        <input type="hidden" name="Id" id="deleteFormMembershipRequestId" />
-    </form>
 </div>

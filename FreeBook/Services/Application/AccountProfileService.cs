@@ -35,7 +35,10 @@ namespace FreeBook.Services.Application
             if (user is null)
                 return null;
 
-            var membership = await _membership.GetStatusAsync(userId);
+            var isMember = await _userManager.IsInRoleAsync(user, "User");
+            var membership = isMember
+                ? await _membership.GetStatusAsync(userId)
+                : new MemberMembershipStatus(MemberMembershipState.None, null);
             var imageUser = user.ImageUser;
             return new AccountProfileViewModel
             {
@@ -45,6 +48,7 @@ namespace FreeBook.Services.Application
                     ? null
                     : $"{Helper.PathImageUser}/{imageUser}",
                 HasPassword = await _userManager.HasPasswordAsync(user),
+                IsMember = isMember,
                 MembershipState = membership.State,
                 MembershipRejectionReason = membership.RejectionReason
             };

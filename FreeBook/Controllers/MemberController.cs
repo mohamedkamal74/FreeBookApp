@@ -70,11 +70,19 @@ namespace FreeBook.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Membership(MembershipRequestForm model)
+        public async Task<IActionResult> Membership(
+            [Bind(Prefix = "Request")] MembershipRequestForm model)
         {
             var userId = CurrentUserId();
             if (userId is null)
                 return LoginRedirect();
+
+            if (!ModelState.IsValid)
+            {
+                var invalidPage = await _membership.GetMemberPageAsync(userId);
+                invalidPage.Request = model;
+                return View(invalidPage);
+            }
 
             var result = await _membership.SubmitAsync(userId, model);
             if (!result.IsSuccess)
@@ -84,6 +92,7 @@ namespace FreeBook.Controllers
                     "lbNotSave",
                     _membershipMessages.Submit);
                 var page = await _membership.GetMemberPageAsync(userId);
+                page.Request = model;
                 return View(page);
             }
 

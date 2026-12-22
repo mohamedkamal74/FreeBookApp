@@ -14,6 +14,7 @@ namespace FreeBook.ViewComponents
         public string? Email { get; init; }
         public string? ImageUrl { get; init; }
         public bool HasPassword { get; init; }
+        public bool IsMember { get; init; }
         public MemberMembershipState MembershipState { get; init; }
         public string? MembershipRejectionReason { get; init; }
     }
@@ -51,9 +52,10 @@ namespace FreeBook.ViewComponents
                 ? null
                 : $"{Helper.PathImageUser}/{imageUser}";
 
-            var membership = user is null
-                ? new MemberMembershipStatus(MemberMembershipState.None, null)
-                : await _membership.GetStatusAsync(user.Id);
+            var isMember = user is not null && await _userManager.IsInRoleAsync(user, "User");
+            var membership = isMember
+                ? await _membership.GetStatusAsync(user!.Id)
+                : new MemberMembershipStatus(MemberMembershipState.None, null);
 
             return View(new PublicUserMenuModel
             {
@@ -61,6 +63,7 @@ namespace FreeBook.ViewComponents
                 Email = user?.Email,
                 ImageUrl = imageUrl,
                 HasPassword = user is not null && await _userManager.HasPasswordAsync(user),
+                IsMember = isMember,
                 MembershipState = membership.State,
                 MembershipRejectionReason = membership.RejectionReason
             });

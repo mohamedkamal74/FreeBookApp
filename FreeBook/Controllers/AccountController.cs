@@ -141,8 +141,10 @@ namespace FreeBook.Controllers
 
             if (!ModelState.IsValid)
             {
-                model = await _profile.GetAsync(userId) ?? model;
-                return View(model);
+                var invalidModel = await _profile.GetAsync(userId);
+                if (invalidModel is not null)
+                    invalidModel.Name = model.Name;
+                return View(invalidModel ?? model);
             }
 
             var result = await _profile.UpdateAsync(userId, model.Name, imageFile);

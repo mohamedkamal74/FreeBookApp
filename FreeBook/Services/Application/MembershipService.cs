@@ -44,9 +44,8 @@ namespace FreeBook.Services.Application
 
         public async Task<MemberMembershipViewModel> GetMemberPageAsync(string userId)
         {
-            var latestResult = await _requests.GetLatestByUserIdAsync(userId);
-            var existing = latestResult?.IsSuccess == true ? latestResult.Value : null;
-            var status = await GetStatusAsync(userId);
+            var existing = await GetLatestAsync(userId);
+            var status = await ResolveStatusAsync(userId, existing);
             var form = existing is not null
                 ? MembershipRequestForm.FromDto(existing)
                 : await PrefillAsync(userId);
@@ -64,28 +63,8 @@ namespace FreeBook.Services.Application
 
         public async Task<MemberMembershipStatus> GetStatusAsync(string userId)
         {
-            var latestResult = await _requests.GetLatestByUserIdAsync(userId);
-            var request = latestResult?.IsSuccess == true ? latestResult.Value : null;
-            var subscriber = await FindSubscriberAsync(userId);
-
-            if (subscriber is not null)
-            {
-                var subscriptions = await _subscriptions.GetBySubscriberAsync(subscriber.Id);
-                var hasActive = (subscriptions.IsSuccess ? subscriptions.Value : null)?.Any(x => x.IsActive) == true;
-                return new MemberMembershipStatus(
-                    hasActive ? MemberMembershipState.Active : MemberMembershipState.ApprovedInactive,
-                    null);
-            }
-
-            return request?.Status switch
-            {
-                MembershipRequestStatusDto.Pending => new MemberMembershipStatus(MemberMembershipState.Pending, null),
-                MembershipRequestStatusDto.Rejected => new MemberMembershipStatus(
-                    MemberMembershipState.Rejected, request.RejectionReason),
-                MembershipRequestStatusDto.Approved => new MemberMembershipStatus(
-                    MemberMembershipState.ApprovedInactive, null),
-                _ => new MemberMembershipStatus(MemberMembershipState.None, null)
-            };
+            var request = await GetLatestAsync(userId);
+            return await ResolveStatusAsync(userId, request);
         }
 
         public async Task<Result> SubmitAsync(string userId, MembershipRequestForm? input)
@@ -139,10 +118,6 @@ namespace FreeBook.Services.Application
             MembershipApprovalCommand? command,
             string? adminUserId)
         {
-            var requestResult = await _requests.FindByIdAsync(requestId);
-            if (!requestResult.IsSuccess || requestResult.Value is null)
-                return Result.Failure(ErrorCodes.NotFound, "Membership request not found");
-
             var input = command ?? new MembershipApprovalCommand();
             input.ReviewedById = adminUserId;
             var result = await _requests.ApproveAsync(requestId, input);
@@ -178,6 +153,37 @@ namespace FreeBook.Services.Application
                 input.Reason,
                 request.PreferredCulture);
             return Result.Success();
+        }
+
+        private async Task<MembershipRequestDto?> GetLatestAsync(string userId)
+        {
+            var result = await _requests.GetLatestByUserIdAsync(userId);
+            return result?.IsSuccess == true ? result.Value : null;
+        }
+
+        private async Task<MemberMembershipStatus> ResolveStatusAsync(
+            string userId,
+            MembershipRequestDto? request)
+        {
+            var subscriber = await FindSubscriberAsync(userId);
+            if (subscriber is not null)
+            {
+                var subscriptions = await _subscriptions.GetBySubscriberAsync(subscriber.Id);
+                var hasActive = (subscriptions.IsSuccess ? subscriptions.Value : null)?.Any(x => x.IsActive) == true;
+                return new MemberMembershipStatus(
+                    hasActive ? MemberMembershipState.Active : MemberMembershipState.ApprovedInactive,
+                    null);
+            }
+
+            return request?.Status switch
+            {
+                MembershipRequestStatusDto.Pending => new MemberMembershipStatus(MemberMembershipState.Pending, null),
+                MembershipRequestStatusDto.Rejected => new MemberMembershipStatus(
+                    MemberMembershipState.Rejected, request.RejectionReason),
+                MembershipRequestStatusDto.Approved => new MemberMembershipStatus(
+                    MemberMembershipState.ApprovedInactive, null),
+                _ => new MemberMembershipStatus(MemberMembershipState.None, null)
+            };
         }
 
         private async Task<MembershipRequestForm> PrefillAsync(string userId)

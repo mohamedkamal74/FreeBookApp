@@ -35,6 +35,7 @@ namespace Infrastructure.ViewModel
 
         public string? ImageUrl { get; set; }
         public bool HasPassword { get; set; }
+        public bool IsMember { get; set; }
         public MemberMembershipState MembershipState { get; set; }
         public string? MembershipRejectionReason { get; set; }
     }

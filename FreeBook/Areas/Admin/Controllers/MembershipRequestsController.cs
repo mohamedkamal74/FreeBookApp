@@ -43,11 +43,9 @@ namespace FreeBook.Areas.Admin.Controllers
         {
             if (!ModelState.IsValid)
             {
-                await ReloadAsync();
-                return View("MembershipRequests", new AdminMembershipRequestsViewModel
-                {
-                    Approval = command
-                });
+                var page = await _membership.GetAdminPageAsync();
+                page.Approval = command;
+                return View("MembershipRequests", page);
             }
 
             var userId = CurrentUserId;
@@ -68,6 +66,12 @@ namespace FreeBook.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Reject(Guid requestId, MembershipRejectionCommand command)
         {
+            if (!ModelState.IsValid)
+            {
+                var page = await _membership.GetAdminPageAsync();
+                return View("MembershipRequests", page);
+            }
+
             var userId = CurrentUserId;
             var result = await _membership.RejectAsync(requestId, command, userId);
             if (!result.IsSuccess)
@@ -81,8 +85,6 @@ namespace FreeBook.Areas.Admin.Controllers
 
             return RedirectToAction(nameof(MembershipRequests));
         }
-
-        private async Task ReloadAsync() => _ = await _membership.GetAdminPageAsync();
 
         private string? CurrentUserId =>
             User.FindFirst("sub")?.Value ??

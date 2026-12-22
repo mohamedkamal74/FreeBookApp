@@ -154,9 +154,9 @@
                                         <input type="hidden" name="BookId" value="@book.BookId" />
                                         <button type="submit" class="btn btn-primary available-book-action" id="orderBook_@book.BookId"
                                                 @(isSelected ? "autofocus" : null)
-                                                @(!Model.CanOrder ? "disabled" : null)
-                                                @(!Model.CanOrder ? "aria-disabled=\"true\"" : null)
-                                                title="@(!Model.CanOrder ? Localizer["msgOrderRequiresActiveSubscription"] : string.Empty)">
+                                                disabled="@(Model.CanOrder ? null : "disabled")"
+                                                aria-disabled="@(Model.CanOrder ? null : "true")"
+                                                title="@(Model.CanOrder ? null : Localizer["msgOrderRequiresActiveSubscription"].Value)">
                                             <i class="fas fa-plus" aria-hidden="true"></i>
                                             @Localizer["lbOrderBook"]
                                         </button>

@@ -103,7 +103,11 @@ namespace Infrastructure.IRepository.ServiceRepository
             try
             {
                 var entity = await DbSet
-                    .FirstOrDefaultAsync(x => x.ApplicationUserId == userId);
+                    .AsNoTracking()
+                    .Where(x => x.ApplicationUserId == userId)
+                    .OrderByDescending(x => x.CreatedOn)
+                    .ThenByDescending(x => x.Id)
+                    .FirstOrDefaultAsync();
                 return Result.Success<MembershipRequestDto?>(entity is null ? null : MapToDto(entity));
             }
             catch (Exception ex)
@@ -119,7 +123,10 @@ namespace Infrastructure.IRepository.ServiceRepository
             try
             {
                 var entities = await DbSet
+                    .AsNoTracking()
                     .Where(x => x.Status == (MembershipRequestStatus)status)
+                    .OrderByDescending(x => x.CreatedOn)
+                    .ThenByDescending(x => x.Id)
                     .ToListAsync();
                 return Result.Success(entities.Select(MapToDto).ToList());
             }
