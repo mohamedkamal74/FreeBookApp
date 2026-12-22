@@ -39,6 +39,17 @@ namespace Infrastructure.Common
             return false;
         }
 
+        internal static bool IsForeignKeyViolation(Exception ex)
+        {
+            for (Exception? current = ex; current is not null; current = current.InnerException)
+            {
+                if (current is SqlException sql && sql.Number == 547)
+                    return true;
+            }
+
+            return false;
+        }
+
         private static bool ContainsEntity(DbUpdateConcurrencyException exception, params Type[] entityTypes)
         {
             foreach (var entry in exception.Entries)

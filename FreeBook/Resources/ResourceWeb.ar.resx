@@ -1862,4 +1862,10 @@
   <data name="msgMembershipInvalidBirthDate" xml:space="preserve">
     <value>يجب أن يكون تاريخ الميلاد تاريخاً صحيحاً وليس في المستقبل</value>
   </data>
+  <data name="msgMembershipInvalidArea" xml:space="preserve">
+    <value>يرجى اختيار محافظة صحيحة ومنطقة تابعة لها.</value>
+  </data>
+  <data name="msgMembershipInvalidRequestData" xml:space="preserve">
+    <value>بيانات طلب العضوية غير مكتملة أو غير صالحة. يرجى رفض الطلب وطلب من العضو تقديم طلب جديد.</value>
+  </data>
 </root>

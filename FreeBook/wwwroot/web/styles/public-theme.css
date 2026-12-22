@@ -1872,6 +1872,14 @@ body.nav-open {
   color: var(--bk-text-light);
 }
 
+/* Bootstrap 4 pins single-line selects to calc(2.25rem + 2px), which clips the
+   taller padding and Arabic/Latin line-height used by this theme. */
+select.form-control:not([size]):not([multiple]) {
+  height: auto;
+  min-height: 44px;
+  line-height: 1.5;
+}
+
 .input-group {
   display: flex;
 }

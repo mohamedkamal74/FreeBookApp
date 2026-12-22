@@ -82,6 +82,19 @@ namespace FreeBook.Services.Application
             if (!ValidBirthDateAttribute.IsValidDate(input.DateOfBirth))
                 return Result.Failure(ErrorCodes.InvalidBirthDate, "Date of birth is invalid");
 
+            var governorates = await LoadAsync(
+                _governorates.GetAllAsync(),
+                x => x.Value ?? new List<GovernorateDto>());
+            if (governorates.All(x => x.Id != input.GovernorateId))
+                return Result.Failure(ErrorCodes.InvalidRequest, "Governorate not found");
+
+            var areas = await LoadAsync(
+                _areas.GetAllAsync(),
+                x => x.Value ?? new List<AreaDto>());
+            var area = areas.FirstOrDefault(x => x.Id == input.AreaId);
+            if (area is null || area.GovernorateId != input.GovernorateId)
+                return Result.Failure(ErrorCodes.InvalidRequest, "Area does not belong to the selected governorate");
+
             return await _requests.SaveAsync(new MembershipRequestCommand
             {
                 ApplicationUserId = userId,

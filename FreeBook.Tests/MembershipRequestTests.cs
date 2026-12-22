@@ -402,6 +402,143 @@ public class MembershipRequestTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Contains("/Admin/Accounts/Login", memberResponse.Headers.Location!.ToString());
     }
 
+    [Fact]
+    public async Task MembershipSubmit_WithAreaFromAnotherGovernorate_ShowsErrorAndCreatesNothing()
+    {
+        var seed = await SeedAsync();
+        var otherGovernorateId = Guid.NewGuid();
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<FreeBookDbContext>();
+            context.Governorates.Add(new Governorate
+            {
+                Id = otherGovernorateId,
+                Name = $"Other Gov {Guid.NewGuid():N}"
+            });
+            await context.SaveChangesAsync();
+        }
+
+        var client = await LoginAsync(seed.Email);
+        var page = await client.GetStringAsync("/Member/Membership?culture=en");
+        var response = await client.PostAsync(
+            "/Member/Membership?culture=en",
+            BuildMembershipForm(ExtractToken(page), otherGovernorateId, seed.AreaId));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+        Assert.Contains("Please select a valid governorate and an area that belongs to it.", html);
+
+        using var verifyScope = _factory.Services.CreateScope();
+        var verifyContext = verifyScope.ServiceProvider.GetRequiredService<FreeBookDbContext>();
+        Assert.False(await verifyContext.MembershipRequests.AnyAsync(x => x.ApplicationUserId == seed.UserId));
+    }
+
+    [Fact]
+    public async Task AdminApproval_OfMalformedLegacyRequest_ReturnsClearErrorAndCreatesNothing()
+    {
+        var seed = await SeedAsync();
+        var requestId = Guid.NewGuid();
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<FreeBookDbContext>();
+            context.MembershipRequests.Add(new MembershipRequest
+            {
+                Id = requestId,
+                ApplicationUserId = seed.UserId,
+                FirstName = string.Empty,
+                LastName = string.Empty,
+                DateOfBirth = DateTime.UtcNow.Date.AddYears(-20),
+                NationalId = string.Empty,
+                MobileNumber = string.Empty,
+                Email = "legacy@invalid",
+                AreaId = Guid.Empty,
+                GovernorateId = Guid.Empty,
+                CreatedOn = DateTime.UtcNow,
+                Status = MembershipRequestStatus.Pending
+            });
+            await context.SaveChangesAsync();
+        }
+
+        var approve = await ApproveRequestAsync(requestId);
+        Assert.Equal(HttpStatusCode.Redirect, approve.response.StatusCode);
+        var queue = WebUtility.HtmlDecode(
+            await approve.admin.GetStringAsync("/Admin/MembershipRequests/MembershipRequests?culture=en"));
+        Assert.Contains(
+            "The membership request data is incomplete or invalid. Reject the request and ask the member to submit a new one.",
+            queue);
+
+        using var verifyScope = _factory.Services.CreateScope();
+        var verifyContext = verifyScope.ServiceProvider.GetRequiredService<FreeBookDbContext>();
+        var stored = await verifyContext.MembershipRequests.SingleAsync(x => x.Id == requestId);
+        Assert.Equal(MembershipRequestStatus.Pending, stored.Status);
+        Assert.Null(stored.ReviewedOn);
+        Assert.False(await verifyContext.Subscribers.AnyAsync(x => x.ApplicationUserId == seed.UserId));
+    }
+
+    [Fact]
+    public async Task AdminApproval_OfRequestWithMismatchedArea_ReturnsClearErrorAndCreatesNothing()
+    {
+        var seed = await SeedAsync();
+        var otherGovernorateId = Guid.NewGuid();
+        var requestId = Guid.NewGuid();
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<FreeBookDbContext>();
+            context.Governorates.Add(new Governorate
+            {
+                Id = otherGovernorateId,
+                Name = $"Mismatch Gov {Guid.NewGuid():N}"
+            });
+            context.MembershipRequests.Add(new MembershipRequest
+            {
+                Id = requestId,
+                ApplicationUserId = seed.UserId,
+                FirstName = "Legacy",
+                LastName = "Applicant",
+                DateOfBirth = DateTime.UtcNow.Date.AddYears(-20),
+                NationalId = "1234567890",
+                MobileNumber = "01234567",
+                Email = seed.Email,
+                AreaId = seed.AreaId,
+                GovernorateId = otherGovernorateId,
+                CreatedOn = DateTime.UtcNow,
+                Status = MembershipRequestStatus.Pending
+            });
+            await context.SaveChangesAsync();
+        }
+
+        var approve = await ApproveRequestAsync(requestId);
+        Assert.Equal(HttpStatusCode.Redirect, approve.response.StatusCode);
+        var queue = WebUtility.HtmlDecode(
+            await approve.admin.GetStringAsync("/Admin/MembershipRequests/MembershipRequests?culture=en"));
+        Assert.Contains(
+            "The membership request data is incomplete or invalid. Reject the request and ask the member to submit a new one.",
+            queue);
+
+        using var verifyScope = _factory.Services.CreateScope();
+        var verifyContext = verifyScope.ServiceProvider.GetRequiredService<FreeBookDbContext>();
+        var stored = await verifyContext.MembershipRequests.SingleAsync(x => x.Id == requestId);
+        Assert.Equal(MembershipRequestStatus.Pending, stored.Status);
+        Assert.False(await verifyContext.Subscribers.AnyAsync(x => x.ApplicationUserId == seed.UserId));
+    }
+
+    private async Task<(HttpClient admin, HttpResponseMessage response)> ApproveRequestAsync(Guid requestId)
+    {
+        await EnsureAdminAsync();
+        var admin = await LoginAsync(AdminEmail, AdminPassword);
+        var adminPage = await admin.GetStringAsync("/Admin/MembershipRequests/MembershipRequests?culture=en");
+        var startDate = DateTime.UtcNow.Date;
+        var response = await admin.PostAsync(
+            "/Admin/MembershipRequests/Approve?culture=en",
+            BuildForm(new[]
+            {
+                ("requestId", requestId.ToString()),
+                ("StartDate", startDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+                ("EndDate", startDate.AddDays(30).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
+            }, ExtractToken(adminPage)));
+        return (admin, response);
+    }
+
     private HttpClient CreateClient() => _factory.CreateClient(new WebApplicationFactoryClientOptions
     {
         AllowAutoRedirect = false

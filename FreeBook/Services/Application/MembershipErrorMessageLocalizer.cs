@@ -19,6 +19,7 @@ namespace FreeBook.Services.Application
             ErrorCodes.DuplicatePending => Text("msgMembershipDuplicatePending"),
             ErrorCodes.UserAlreadyLinked => Text("msgOrderNotLinked"),
             ErrorCodes.InvalidBirthDate => Text("msgMembershipInvalidBirthDate"),
+            ErrorCodes.InvalidRequest => Text("msgMembershipInvalidArea"),
             _ => Text("msgMembershipSubmitFailed")
         };
 
@@ -28,6 +29,7 @@ namespace FreeBook.Services.Application
             ErrorCodes.InvalidStatus => Text("msgMembershipAlreadyReviewed"),
             ErrorCodes.InvalidDateRange => Text("msgSubscriptionInvalidDate"),
             ErrorCodes.UserAlreadyLinked => Text("msgOrderNotLinked"),
+            ErrorCodes.InvalidRequest => Text("msgMembershipInvalidRequestData"),
             _ => Text("msgMembershipReviewFailed")
         };
 

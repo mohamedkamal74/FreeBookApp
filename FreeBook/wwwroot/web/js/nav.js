@@ -110,7 +110,6 @@
         var defaultTitle = body.getAttribute('data-confirm-default-title') || '';
         var acceptText = body.getAttribute('data-confirm-accept') || '';
         var cancelText = body.getAttribute('data-confirm-cancel') || '';
-        var isRtl = (document.documentElement.getAttribute('dir') || '').toLowerCase() === 'rtl';
 
         function submitConfirmed(form) {
             // form.submit() bypasses this submit handler on purpose: the user
@@ -145,8 +144,7 @@
                 icon: 'question',
                 showCancelButton: true,
                 confirmButtonText: acceptText,
-                cancelButtonText: cancelText,
-                reverseButtons: isRtl
+                cancelButtonText: cancelText
             }).then(function (result) {
                 if (result && (result.isConfirmed || result.value)) {
                     submitConfirmed(form);

@@ -96,6 +96,11 @@ namespace Infrastructure.IRepository.ServiceRepository
                 _logger.LogWarning(ex, "Duplicate pending membership request for {UserId}", command.ApplicationUserId);
                 return Result.Failure<bool>(ErrorCodes.DuplicatePending, "A pending request already exists");
             }
+            catch (Exception ex) when (RentalWriteErrors.IsForeignKeyViolation(ex))
+            {
+                _logger.LogWarning(ex, "Invalid area or governorate saving membership request for {UserId}", command.ApplicationUserId);
+                return Result.Failure<bool>(ErrorCodes.InvalidRequest, "Membership request data is invalid");
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error saving membership request for {UserId}", command.ApplicationUserId);
@@ -153,6 +158,13 @@ namespace Infrastructure.IRepository.ServiceRepository
 
                 if (request.Status != MembershipRequestStatus.Pending)
                     return Result.Failure<SubscriberDto?>(ErrorCodes.InvalidStatus, "Membership request was already reviewed");
+
+                if (!await HasValidApplicantDataAsync(request))
+                {
+                    _logger.LogWarning("Membership request {RequestId} has incomplete or invalid applicant data", requestId);
+                    return Result.Failure<SubscriberDto?>(
+                        ErrorCodes.InvalidRequest, "Membership request data is incomplete or invalid");
+                }
 
                 if (await _context.Subscribers.AnyAsync(s => s.ApplicationUserId == request.ApplicationUserId))
                     return Result.Failure<SubscriberDto?>(ErrorCodes.UserAlreadyLinked, "User already has a membership");
@@ -237,6 +249,12 @@ namespace Infrastructure.IRepository.ServiceRepository
                 _logger.LogWarning(ex, "Duplicate linked subscriber while approving membership request {RequestId}", requestId);
                 return Result.Failure<SubscriberDto?>(ErrorCodes.UserAlreadyLinked, "User already has a membership");
             }
+            catch (Exception ex) when (RentalWriteErrors.IsForeignKeyViolation(ex))
+            {
+                _logger.LogWarning(ex, "Missing related record while approving membership request {RequestId}", requestId);
+                return Result.Failure<SubscriberDto?>(
+                    ErrorCodes.InvalidRequest, "Membership request data is incomplete or invalid");
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error approving membership request {RequestId}", requestId);
@@ -275,6 +293,31 @@ namespace Infrastructure.IRepository.ServiceRepository
                 _logger.LogError(ex, "Error rejecting membership request {RequestId}", requestId);
                 return Result.Failure(ErrorCodes.RejectError, "Failed to reject membership request", ex.Message);
             }
+        }
+
+        private async Task<bool> HasValidApplicantDataAsync(MembershipRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.FirstName) ||
+                string.IsNullOrWhiteSpace(request.LastName) ||
+                string.IsNullOrWhiteSpace(request.NationalId) ||
+                string.IsNullOrWhiteSpace(request.MobileNumber) ||
+                string.IsNullOrWhiteSpace(request.Email) ||
+                !ValidBirthDateAttribute.IsValidDate(request.DateOfBirth) ||
+                request.AreaId == Guid.Empty ||
+                request.GovernorateId == Guid.Empty)
+            {
+                return false;
+            }
+
+            var area = await _context.Areas
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == request.AreaId);
+            if (area is null || area.GovernorateId != request.GovernorateId)
+                return false;
+
+            return await _context.Governorates
+                .AsNoTracking()
+                .AnyAsync(x => x.Id == request.GovernorateId);
         }
     }
 }

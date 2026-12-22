@@ -1862,4 +1862,10 @@ Bookify Library</value>
   <data name="msgMembershipInvalidBirthDate" xml:space="preserve">
     <value>Date of birth must be a valid date not in the future.</value>
   </data>
+  <data name="msgMembershipInvalidArea" xml:space="preserve">
+    <value>Please select a valid governorate and an area that belongs to it.</value>
+  </data>
+  <data name="msgMembershipInvalidRequestData" xml:space="preserve">
+    <value>The membership request data is incomplete or invalid. Reject the request and ask the member to submit a new one.</value>
+  </data>
 </root>
