@@ -112,14 +112,29 @@
         var cancelText = body.getAttribute('data-confirm-cancel') || '';
 
         function submitConfirmed(form) {
-            // form.submit() bypasses this submit handler on purpose: the user
-            // already accepted, so we must not open the dialog a second time.
+            if (typeof form.requestSubmit === 'function') {
+                // requestSubmit() runs native and jQuery validation before
+                // submitting. The flag keeps this handler from asking for
+                // confirmation a second time; clear it on the next tick in
+                // case validation blocked the submission.
+                form.dataset.confirmed = 'true';
+                form.requestSubmit();
+                window.setTimeout(function () {
+                    delete form.dataset.confirmed;
+                }, 0);
+                return;
+            }
+            // Older browsers: form.submit() bypasses this handler on purpose.
             HTMLFormElement.prototype.submit.call(form);
         }
 
         document.addEventListener('submit', function (event) {
             var form = event.target;
             if (!form || form.tagName !== 'FORM' || !form.hasAttribute('data-confirm')) {
+                return;
+            }
+
+            if (form.dataset.confirmed === 'true') {
                 return;
             }
 

@@ -43,22 +43,20 @@
 
     string Badge(MemberNotificationDto n) => n.Kind switch
     {
-        MemberNotificationKindDto.Welcome => "badge-success",
-        MemberNotificationKindDto.RentalApproved => "badge-success",
-        MemberNotificationKindDto.RentalCreated => "badge-primary",
-        MemberNotificationKindDto.SubscriptionRenewed => "badge-primary",
-        MemberNotificationKindDto.SubscriptionExpiring => "badge-info",
-        MemberNotificationKindDto.RentalOverdue => "badge-warning",
-        MemberNotificationKindDto.FineApplied => "badge-danger",
-        MemberNotificationKindDto.RentalRejected => "badge-danger",
-        MemberNotificationKindDto.RentalCancelled => "badge-secondary",
-        _ => "badge-secondary"
+        MemberNotificationKindDto.Welcome => "text-bg-success",
+        MemberNotificationKindDto.RentalApproved => "text-bg-success",
+        MemberNotificationKindDto.RentalCreated => "text-bg-primary",
+        MemberNotificationKindDto.SubscriptionRenewed => "text-bg-primary",
+        MemberNotificationKindDto.SubscriptionExpiring => "text-bg-info",
+        MemberNotificationKindDto.RentalOverdue => "text-bg-warning",
+        MemberNotificationKindDto.FineApplied => "text-bg-danger",
+        MemberNotificationKindDto.RentalRejected => "text-bg-danger",
+        MemberNotificationKindDto.RentalCancelled => "text-bg-secondary",
+        _ => "text-bg-secondary"
     };
 }
 
 <div class="container-custom py-5">
-    @await Html.PartialAsync("_FlashMessage")
-
     <header class="text-center mb-5">
         <span class="available-books-eyebrow">
             <i class="fas fa-bell" aria-hidden="true"></i>
@@ -74,7 +72,7 @@
             <div class="d-flex flex-wrap justify-content-end mb-3">
                 @if (Model.HasUnread)
                 {
-                    <form asp-action="MarkAllNotificationsRead" method="post" class="mr-2 mb-1">
+                    <form asp-action="MarkAllNotificationsRead" method="post" class="me-2 mb-1">
                         <button type="submit" class="btn btn-sm btn-outline-primary">
                             <i class="fas fa-check-double" aria-hidden="true"></i>
                             @Localizer["lbMarkAllRead"]
@@ -131,7 +129,7 @@
                                     }
                                     @if (!item.IsRead)
                                     {
-                                        <span class="badge badge-info ml-1">@Localizer["lbNotificationUnread"]</span>
+                                        <span class="badge text-bg-info ms-1">@Localizer["lbNotificationUnread"]</span>
                                     }
                                     @if (!string.IsNullOrWhiteSpace(item.TargetUrl))
                                     {
@@ -165,3 +163,4 @@
         }
     </section>
 </div>
+ 5.3.x.

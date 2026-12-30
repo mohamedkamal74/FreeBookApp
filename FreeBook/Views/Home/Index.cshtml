@@ -5,7 +5,7 @@
 @{
     var isSignedIn = SignInManager.IsSignedIn(User);
     var isAdmin = isSignedIn && User.IsInRole("Admin");
-    var isNormalUser = isSignedIn && !isAdmin;
+    var isMember = isSignedIn && User.IsInRole("User");
     var catalogFilterModel = new CatalogFilterModel
     {
         Query = Model.Query,
@@ -60,7 +60,7 @@
                     </button>
                 </form>
             }
-            else if (isNormalUser)
+            else if (isMember)
             {
                 <a asp-controller="Member" asp-action="Orders" class="btn btn-primary btn-lg">
                     <i class="fas fa-plus"></i>
@@ -69,6 +69,20 @@
                 <a asp-controller="Member" asp-action="MyRentals" class="btn btn-secondary btn-lg">
                     <i class="fas fa-history"></i>
                     @Localizer["lbMyRentals"]
+                </a>
+                <form asp-area="Admin" asp-controller="Accounts" asp-action="LogOut" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-secondary btn-lg">
+                        <i class="fas fa-sign-out-alt"></i>
+                        @Localizer["lbLogout"]
+                    </button>
+                </form>
+            }
+            else if (isSignedIn)
+            {
+                <a asp-controller="Account" asp-action="Profile" class="btn btn-primary btn-lg">
+                    <i class="fas fa-user"></i>
+                    @Localizer["lbProfile"]
                 </a>
                 <form asp-area="Admin" asp-controller="Accounts" asp-action="LogOut" method="post" class="d-inline">
                     @Html.AntiForgeryToken()
@@ -233,7 +247,7 @@
                                     <i class="fas fa-info-circle" aria-hidden="true"></i>
                                     @Localizer["lbViewDetails"]
                                 </a>
-                                @if (!isAdmin && book.IsAvailableForRental)
+                                @if ((!isSignedIn || isMember) && book.IsAvailableForRental)
                                 {
                                     <a asp-controller="Member" asp-action="Orders" asp-route-bookId="@book.BookId"
                                        class="btn btn-primary available-book-action">
@@ -273,7 +287,7 @@
                         @Localizer["lbGoToDashboard"]
                     </a>
                 }
-                else if (isNormalUser)
+                else if (isMember)
                 {
                     <a asp-controller="Member" asp-action="Orders" class="btn btn-primary btn-lg">
                         <i class="fas fa-plus"></i>
@@ -282,6 +296,20 @@
                     <a asp-controller="Member" asp-action="MyRentals" class="btn btn-secondary btn-lg">
                         <i class="fas fa-history"></i>
                         @Localizer["lbMyRentals"]
+                    </a>
+                    <form asp-area="Admin" asp-controller="Accounts" asp-action="LogOut" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-secondary btn-lg">
+                            <i class="fas fa-sign-out-alt"></i>
+                            @Localizer["lbLogout"]
+                        </button>
+                    </form>
+                }
+                else if (isSignedIn)
+                {
+                    <a asp-controller="Account" asp-action="Profile" class="btn btn-primary btn-lg">
+                        <i class="fas fa-user"></i>
+                        @Localizer["lbProfile"]
                     </a>
                     <form asp-area="Admin" asp-controller="Accounts" asp-action="LogOut" method="post" class="d-inline">
                         @Html.AntiForgeryToken()
@@ -307,7 +335,7 @@
     </div>
 </section>
 
-@if (isNormalUser && Model.MemberSummary is not null)
+@if (isMember && Model.MemberSummary is not null)
 {
 <section class="features" aria-labelledby="member-summary-title">
     <div class="container-custom">

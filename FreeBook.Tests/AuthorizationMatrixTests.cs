@@ -200,7 +200,7 @@ public class AuthorizationMatrixTests : IClassFixture<CustomWebApplicationFactor
     }
 
     [Fact]
-    public async Task AnonymousPublicLayout_HidesOpsLinksButKeepsHealth()
+    public async Task AnonymousPublicLayout_HidesOpsAndHealthLinks()
     {
         var client = CreateClient();
 
@@ -208,11 +208,11 @@ public class AuthorizationMatrixTests : IClassFixture<CustomWebApplicationFactor
 
         Assert.DoesNotContain("href=\"/hangfire\"", html);
         Assert.DoesNotContain("href=\"/swagger\"", html);
-        Assert.Contains("href=\"/health\"", html);
+        Assert.DoesNotContain("href=\"/health\"", html);
     }
 
     [Fact]
-    public async Task NormalUserPublicLayout_HidesOpsLinksButKeepsHealth()
+    public async Task NormalUserPublicLayout_HidesOpsAndHealthLinks()
     {
         var email = await SeedUserAsync("User");
         var client = await CreateLoggedInClientAsync(email);
@@ -221,7 +221,20 @@ public class AuthorizationMatrixTests : IClassFixture<CustomWebApplicationFactor
 
         Assert.DoesNotContain("href=\"/hangfire\"", html);
         Assert.DoesNotContain("href=\"/swagger\"", html);
-        Assert.Contains("href=\"/health\"", html);
+        Assert.DoesNotContain("href=\"/health\"", html);
+    }
+
+    [Fact]
+    public async Task AdminLayout_Rtl_LoadsOneBootstrapBundle()
+    {
+        var email = await SeedUserAsync("Admin");
+        var client = await CreateLoggedInClientAsync(email);
+
+        var html = await client.GetStringAsync("/Admin/Dashboard/Index?culture=ar");
+
+        Assert.Single(Regex.Matches(html, "bootstrap\\.bundle\\.min\\.js"));
+        Assert.DoesNotContain("bootstrap-rtl.min.js", html);
+        Assert.Contains("href=\"/hangfire\"", html);
     }
 
     [Fact]

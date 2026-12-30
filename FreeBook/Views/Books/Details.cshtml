@@ -6,7 +6,7 @@
     ViewData["Title"] = Model.Title;
     var isSignedIn = SignInManager.IsSignedIn(User);
     var isAdmin = isSignedIn && User.IsInRole("Admin");
-    var isNormalUser = isSignedIn && !isAdmin;
+    var isMember = isSignedIn && User.IsInRole("User");
     var coverUrl = BookCoverHelper.Resolve(
         Model.ImageUrl,
         Model.ImageThumbnailUrl,
@@ -73,7 +73,7 @@
                 </div>
 
                 <div class="book-details-actions">
-                    @if (isNormalUser)
+                    @if (isMember)
                     {
                         if (Model.AvailableCopiesCount > 0)
                         {
@@ -104,7 +104,7 @@
                             @Localizer["lbManageBook"]
                         </a>
                     }
-                    else if (Model.AvailableCopiesCount > 0)
+                    else if (!isSignedIn && Model.AvailableCopiesCount > 0)
                     {
                         <a asp-area="Admin"
                            asp-controller="Accounts"
@@ -116,6 +116,13 @@
                             @Localizer["lbSignInToRequest"]
                         </a>
                     }
+                    else if (isSignedIn)
+                    {
+                        <a asp-controller="Account" asp-action="Profile" class="btn btn-secondary btn-lg">
+                            <i class="fas fa-user" aria-hidden="true"></i>
+                            @Localizer["lbProfile"]
+                        </a>
+                    }
                     else
                     {
                         <span class="btn btn-secondary btn-lg disabled" aria-disabled="true">
@@ -124,7 +131,7 @@
                         </span>
                         <p class="book-details-unavailable">@Localizer["msgBookCurrentlyUnavailable"]</p>
                     }
-                    @if (!isAdmin && Model.AvailableCopiesCount > 0)
+                    @if ((isMember || !isSignedIn) && Model.AvailableCopiesCount > 0)
                     {
                         <p class="action-hint" role="note">
                             <i class="fas fa-info-circle" aria-hidden="true"></i>

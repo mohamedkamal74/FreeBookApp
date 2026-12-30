@@ -1,11 +1,14 @@
 @using Microsoft.AspNetCore.Localization
 @using Microsoft.AspNetCore.Mvc.Localization
 @inject IStringLocalizer<ResourceWeb> Localizer
+@{
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
 
 <form asp-area="" asp-controller="Localization" asp-action="SetCulture" method="post" class="lang-switcher">
     @Html.AntiForgeryToken()
-    <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
-    <select name="culture" aria-label="@Localizer["lbLanguage"]" onchange="this.form.submit()">
+    <input type="hidden" name="returnUrl" value="@returnUrl" />
+    <select name="culture" aria-label="@Localizer["lbLanguage"]">
         @if (CultureUi.IsArabic)
         {
             <option value="ar" selected>@Localizer["lbLangArabic"]</option>
@@ -18,3 +21,22 @@
         }
     </select>
 </form>
+<script>
+    (function () {
+        var form = document.currentScript && document.currentScript.previousElementSibling;
+        if (!form || !form.classList || !form.classList.contains('lang-switcher')) {
+            return;
+        }
+        var select = form.querySelector('select[name="culture"]');
+        if (!select) {
+            return;
+        }
+        select.addEventListener('change', function () {
+            var input = form.querySelector('input[name="returnUrl"]');
+            if (input && window.location.hash && input.value.indexOf('#') === -1) {
+                input.value += window.location.hash;
+            }
+            form.submit();
+        });
+    })();
+</script>

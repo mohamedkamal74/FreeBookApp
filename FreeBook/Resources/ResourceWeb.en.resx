@@ -1670,6 +1670,21 @@ Bookify Library</value>
   <data name="lbAccountMenu" xml:space="preserve">
     <value>Account menu</value>
   </data>
+  <data name="msgConfirmReturnCopy" xml:space="preserve">
+    <value>Return this copy now? The library will mark the copy as returned and it will become available to other members.</value>
+  </data>
+  <data name="msgConfirmExtendCopy" xml:space="preserve">
+    <value>Extend the rental for this copy to the selected date?</value>
+  </data>
+  <data name="msgConfirmCancelRequest" xml:space="preserve">
+    <value>Cancel this rental request? You can submit a new request later.</value>
+  </data>
+  <data name="msgConfirmReturnBook" xml:space="preserve">
+    <value>Mark this copy as returned?</value>
+  </data>
+  <data name="msgConfirmPayPenalty" xml:space="preserve">
+    <value>Mark the penalty as paid?</value>
+  </data>
   <data name="msgConfirmRentalRequest" xml:space="preserve">
     <value>Submit a rental request for this book? The library will review it, and the rental starts only after approval. You can cancel a pending request from your requests list.</value>
   </data>

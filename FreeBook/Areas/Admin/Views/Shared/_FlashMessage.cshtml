@@ -8,11 +8,16 @@
 @if (message is not null)
 {
     <script>
-        Swal.fire({
-            icon: '@(message.Type == FlashMessageDto.SuccessType ? "success" : "error")',
-            title: @Html.Raw(JsonSerializer.Serialize(message.Title)),
-            text: @Html.Raw(JsonSerializer.Serialize(message.Text)),
-            confirmButtonText: @Html.Raw(JsonSerializer.Serialize(Localizer["lbOk"].Value))
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof window.Swal === 'undefined' || typeof window.Swal.fire !== 'function') {
+                return;
+            }
+            Swal.fire({
+                icon: '@(message.Type == FlashMessageDto.SuccessType ? "success" : "error")',
+                title: @Html.Raw(JsonSerializer.Serialize(message.Title)),
+                text: @Html.Raw(JsonSerializer.Serialize(message.Text)),
+                confirmButtonText: @Html.Raw(JsonSerializer.Serialize(Localizer["lbOk"].Value))
+            });
         });
     </script>
 }

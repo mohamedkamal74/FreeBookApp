@@ -204,6 +204,7 @@ try
     builder.Services.AddScoped<FreeBook.Jobs.CleanupJob>();
 
     // Configuration binding
+    builder.Services.Configure<SiteContactOptions>(builder.Configuration.GetSection(SiteContactOptions.SectionName));
     builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("Email"));
     builder.Services.Configure<EmailDispatchSettings>(builder.Configuration.GetSection(EmailDispatchSettings.SectionName));
     builder.Services.Configure<CloudinarySettings>(builder.Configuration.GetSection("Cloudinary"));

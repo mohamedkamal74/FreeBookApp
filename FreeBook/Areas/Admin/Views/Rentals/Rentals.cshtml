@@ -88,7 +88,8 @@
                                                 @(rc.BookCopy?.Book?.Name ?? "-")
                                                 (@rc.BookCopy?.EditionNumber/@rc.BookCopy?.SerialNumber)
                                             </span>
-                                            <form asp-action="ReturnBook" asp-controller="Rentals" method="post" style="display:inline;">
+                                            <form asp-action="ReturnBook" asp-controller="Rentals" method="post" style="display:inline;"
+                                                  data-confirm="@Localizer["msgConfirmReturnBook"]">
                                                 <input type="hidden" name="RentalId" value="@rental.Id" />
                                                 <input type="hidden" name="RentalCopyId" value="@rc.BookCopyId" />
                                                 <input type="hidden" name="ReturnDate" value="@DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss")" />
@@ -123,7 +124,8 @@
                                 }
                                 @if (rental.RentalCopies.All(rc => rc.ReturnDate != null) && (rental.TotalFine ?? 0) > 0 && !rental.PenaltyPaid)
                                 {
-                                    <form asp-action="PayPenalty" asp-controller="Rentals" method="post" style="display:inline;">
+                                    <form asp-action="PayPenalty" asp-controller="Rentals" method="post" style="display:inline;"
+                                          data-confirm="@Localizer["msgConfirmPayPenalty"]">
                                         <input type="hidden" name="rentalId" value="@rental.Id" />
                                         <button type="submit" class="btn btn-danger btn-sm" title="@Localizer["lbPayPenalty"]" aria-label="@Localizer["lbPayPenalty"]">
                                             <i class="fas fa-money-bill-wave" aria-hidden="true"></i>

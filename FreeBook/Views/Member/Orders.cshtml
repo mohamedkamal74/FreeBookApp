@@ -21,8 +21,6 @@
 }
 
 <div class="container-custom py-5">
-    @await Html.PartialAsync("_FlashMessage")
-
     <header class="text-center mb-5">
         <span class="available-books-eyebrow">
             <i class="fas fa-book-open" aria-hidden="true"></i>
@@ -235,15 +233,15 @@
                             <td>
                                 @if (request.Status == RentalRequestStatusDto.Pending)
                                 {
-                                    <span class="badge badge-warning">@Localizer["lbPending"]</span>
+                                    <span class="badge text-bg-warning">@Localizer["lbPending"]</span>
                                 }
                                 else if (request.Status == RentalRequestStatusDto.Approved)
                                 {
-                                    <span class="badge badge-success">@Localizer["lbApproved"]</span>
+                                    <span class="badge text-bg-success">@Localizer["lbApproved"]</span>
                                 }
                                 else if (request.Status == RentalRequestStatusDto.Rejected)
                                 {
-                                    <span class="badge badge-danger">@Localizer["lbRejected"]</span>
+                                    <span class="badge text-bg-danger">@Localizer["lbRejected"]</span>
                                     @if (!string.IsNullOrWhiteSpace(request.RejectionReason))
                                     {
                                         <div class="small text-muted">@request.RejectionReason</div>
@@ -251,13 +249,15 @@
                                 }
                                 else
                                 {
-                                    <span class="badge badge-secondary">@Localizer["lbCancelled"]</span>
+                                    <span class="badge text-bg-secondary">@Localizer["lbCancelled"]</span>
                                 }
                             </td>
                             <td>
                                 @if (request.Status == RentalRequestStatusDto.Pending)
                                 {
-                                    <form asp-action="CancelRequest" asp-controller="Member" method="post">
+                                    <form asp-action="CancelRequest" asp-controller="Member" method="post"
+                                          data-confirm="@Localizer["msgConfirmCancelRequest"]"
+                                          data-confirm-title="@Localizer["lbCancelRequest"]">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="RequestId" value="@request.Id" />
                                         <button type="submit" class="btn btn-outline-danger btn-sm" id="cancelRequest_@request.Id">

@@ -385,11 +385,12 @@ img {
   line-height: 1;
 }
 
-.badge-primary { background: var(--bk-primary-light); color: var(--bk-primary); }
-.badge-success { background: var(--bk-success-light); color: var(--bk-success); }
-.badge-danger  { background: var(--bk-danger-light); color: var(--bk-danger); }
-.badge-warning { background: var(--bk-warning-light); color: #92400E; }
-.badge-info    { background: var(--bk-info-light); color: #0E7490; }
+.badge.text-bg-primary { background: var(--bk-primary-light) !important; color: var(--bk-primary) !important; }
+.badge.text-bg-success { background: var(--bk-success-light) !important; color: var(--bk-success) !important; }
+.badge.text-bg-danger  { background: var(--bk-danger-light) !important; color: var(--bk-danger) !important; }
+.badge.text-bg-warning { background: var(--bk-warning-light) !important; color: #92400E !important; }
+.badge.text-bg-info    { background: var(--bk-info-light) !important; color: #0E7490 !important; }
+.badge.text-bg-secondary { background: var(--bk-bg-alt) !important; color: var(--bk-text-muted) !important; }
 
 /* ============================================================
    8) HEADER / NAVIGATION
@@ -692,6 +693,13 @@ img {
   gap: var(--bk-space-2);
   font-size: 0.9375rem;
   color: var(--bk-text-muted);
+  text-decoration: none;
+}
+
+.header-contact:hover,
+.header-contact:focus-visible {
+  color: var(--bk-primary);
+  text-decoration: none;
 }
 
 .hamburger {
@@ -1872,7 +1880,7 @@ body.nav-open {
   color: var(--bk-text-light);
 }
 
-/* Bootstrap 4 pins single-line selects to calc(2.25rem + 2px), which clips the
+/* Bootstrap pins single-line selects to a fixed height, which clips the
    taller padding and Arabic/Latin line-height used by this theme. */
 select.form-control:not([size]):not([multiple]) {
   height: auto;

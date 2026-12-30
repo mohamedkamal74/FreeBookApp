@@ -2,9 +2,15 @@
 @inject SignInManager<ApplicationUser> signinmanager
 @inject IStringLocalizer<ResourceWeb> Localizer
 @inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostingEnvironment
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
     var isAdmin = User.IsInRole("Admin");
     var showSwaggerLink = HostingEnvironment.IsDevelopment();
+    var hangfirePath = Configuration["Hangfire:DashboardPath"];
+    if (string.IsNullOrWhiteSpace(hangfirePath))
+    {
+        hangfirePath = "/hangfire";
+    }
     var pageTitle = ViewData["Title"] as string;
     var documentTitle = string.IsNullOrWhiteSpace(pageTitle)
         ? Localizer["lbAppTitle"].Value
@@ -279,7 +285,7 @@
                             </li>
                         }
                         <li class="nav-item">
-                            <a href="/hangfire" target="_blank" rel="noopener" class="nav-link">
+                            <a href="@hangfirePath" target="_blank" rel="noopener" class="nav-link">
                                 <i class="nav-icon fas fa-tasks"></i>
                                 <p>@Localizer["lbHangfire"]</p>
                             </a>
@@ -310,6 +316,7 @@
             fixed sidebar.
         -->
         <div class="container-fluid admin-content">
+            @await Html.PartialAsync("_FlashMessage")
             @RenderBody()
         </div>
         <!-- /.content-wrapper -->
@@ -335,12 +342,7 @@
     <script>
         $.widget.bridge('uibutton', $.ui.button)
     </script>
-    <!-- Bootstrap 4 rtl -->
-    @if (CultureUi.IsRightToLeft)
-    {
-        <script src="~/Admin/plugins/bootstrap/js/bootstrap-rtl.min.js"></script>
-    }
-    <!-- Bootstrap 4 -->
+    <!-- Bootstrap 4 (RTL layout is handled by bootstrap-rtl.min.css; the JS bundle is direction-agnostic) -->
     <script src="~/Admin/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
     <!-- ChartJS -->
     <script src="~/Admin/plugins/chart.js/Chart.min.js"></script>
@@ -384,8 +386,6 @@
     <script src="~/Admin/plugins/bs-custom-file-input/bs-custom-file-input.min.js"></script>
     <!-- Sweetalert -->
     <script src="~/Admin/plugins/sweetalert2/sweetalert2.all.min.js"></script>
-    <!-- One-shot CRUD feedback rendered from a FlashMessageDto in TempData -->
-    @await Html.PartialAsync("_FlashMessage")
     <!-- Include a polyfill for ES6 Promises (optional) for IE11 -->
     <!-- filter -->
     <script src="~/Admin/plugins/isotope/isotope.pkgd.min.js"></script>

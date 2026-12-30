@@ -1775,6 +1775,21 @@
   <data name="lbAccountMenu" xml:space="preserve">
     <value>قائمة الحساب</value>
   </data>
+  <data name="msgConfirmReturnCopy" xml:space="preserve">
+    <value>هل تريد إرجاع هذه النسخة الآن؟ ستقوم المكتبة بتسجيل إرجاع النسخة وستصبح متاحة للأعضاء الآخرين.</value>
+  </data>
+  <data name="msgConfirmExtendCopy" xml:space="preserve">
+    <value>هل تريد تمديد فترة استعارة هذه النسخة إلى التاريخ المحدد؟</value>
+  </data>
+  <data name="msgConfirmCancelRequest" xml:space="preserve">
+    <value>هل تريد إلغاء طلب الاستعارة هذا؟ يمكنك تقديم طلب جديد لاحقاً.</value>
+  </data>
+  <data name="msgConfirmReturnBook" xml:space="preserve">
+    <value>هل تريد تسجيل إرجاع هذه النسخة؟</value>
+  </data>
+  <data name="msgConfirmPayPenalty" xml:space="preserve">
+    <value>هل تريد تسجيل دفع الغرامة؟</value>
+  </data>
   <data name="msgConfirmRentalRequest" xml:space="preserve">
     <value>هل تريد إرسال طلب استعارة لهذا الكتاب؟ ستراجعه المكتبة، ولا تبدأ الاستعارة إلا بعد الموافقة. يمكنك إلغاء الطلب أثناء انتظار الموافقة من قائمة طلباتك.</value>
   </data>

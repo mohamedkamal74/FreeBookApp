@@ -5,8 +5,6 @@
 }
 
 <div class="container-custom py-5">
-    @await Html.PartialAsync("_FlashMessage")
-
     <header class="text-center mb-5">
         <span class="available-books-eyebrow">
             <i class="fas fa-book-reader" aria-hidden="true"></i>
@@ -60,6 +58,12 @@
                                 : $"{copy.BookCopy.EditionNumber}/{copy.BookCopy.SerialNumber}";
                             var isReturned = copy.ReturnDate.HasValue;
                             var isOverdue = !isReturned && copy.EndDate < DateTime.UtcNow;
+                            var extendMinDate = copy.EndDate.Date.AddDays(1);
+                            var extendDefaultDate = DateTime.UtcNow.Date.AddDays(7);
+                            if (extendDefaultDate < extendMinDate)
+                            {
+                                extendDefaultDate = extendMinDate;
+                            }
                             <tr>
                                 <td>@bookTitle</td>
                                 <td>@copyLabel</td>
@@ -68,19 +72,19 @@
                                 <td>
                                     @if (isReturned)
                                     {
-                                        <span class="badge badge-secondary">@Localizer["lbReturned"]</span>
+                                        <span class="badge text-bg-secondary">@Localizer["lbReturned"]</span>
                                     }
                                     else if (isOverdue)
                                     {
-                                        <span class="badge badge-danger">@Localizer["lbOverdue"]</span>
+                                        <span class="badge text-bg-danger">@Localizer["lbOverdue"]</span>
                                     }
                                     else
                                     {
-                                        <span class="badge badge-success">@Localizer["lbActive"]</span>
+                                        <span class="badge text-bg-success">@Localizer["lbActive"]</span>
                                     }
                                     @if ((rental.TotalFine ?? 0) > 0)
                                     {
-                                        <span class="badge badge-warning">
+                                        <span class="badge text-bg-warning">
                                             @Localizer["lbFine"]: @rental.TotalFine?.ToString("0.00")
                                             @if (rental.PenaltyPaid)
                                             {
@@ -92,7 +96,9 @@
                                 <td>
                                     @if (!isReturned)
                                     {
-                                        <form asp-action="ReturnCopy" asp-controller="Member" method="post" class="d-inline">
+                                        <form asp-action="ReturnCopy" asp-controller="Member" method="post" class="d-inline"
+                                              data-confirm="@Localizer["msgConfirmReturnCopy"]"
+                                              data-confirm-title="@Localizer["lbReturn"]">
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="RentalId" value="@rental.Id" />
                                             <input type="hidden" name="BookCopyId" value="@copy.BookCopyId" />
@@ -103,15 +109,19 @@
                                         </form>
                                         @if (!isOverdue)
                                         {
-                                            <form asp-action="ExtendCopy" asp-controller="Member" method="post" class="d-inline">
+                                            <form asp-action="ExtendCopy" asp-controller="Member" method="post" class="d-inline"
+                                                  data-confirm="@Localizer["msgConfirmExtendCopy"]"
+                                                  data-confirm-title="@Localizer["lbExtend"]">
                                                 @Html.AntiForgeryToken()
                                                 <input type="hidden" name="RentalId" value="@rental.Id" />
                                                 <input type="hidden" name="BookCopyId" value="@copy.BookCopyId" />
-                                                <label class="sr-only" for="newEndDate_@(rental.Id)_@(copy.BookCopyId)">
+                                                <label class="visually-hidden" for="newEndDate_@(rental.Id)_@(copy.BookCopyId)">
                                                     @Localizer["lbNewEndDate"]
                                                 </label>
                                                 <input type="date" name="NewEndDate" class="form-control form-control-sm d-inline-block w-auto"
-                                                       id="newEndDate_@(rental.Id)_@(copy.BookCopyId)" />
+                                                       id="newEndDate_@(rental.Id)_@(copy.BookCopyId)"
+                                                       min="@extendMinDate.ToString("yyyy-MM-dd")"
+                                                       value="@extendDefaultDate.ToString("yyyy-MM-dd")" required />
                                                 <button type="submit" class="btn btn-outline-secondary btn-sm"
                                                         id="extendCopy_@(rental.Id)_@(copy.BookCopyId)">
                                                     @Localizer["lbExtend"]
