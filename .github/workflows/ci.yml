@@ -9,6 +9,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     services:
       sqlserver:
@@ -20,9 +21,9 @@ jobs:
           - 1433:1433
         options: >-
           --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P BookifyTest123! -C -Q 'SELECT 1'"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 5
 
     steps:
       - name: Checkout
@@ -32,6 +33,21 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/packages.lock.json') }}
+          restore-keys: ${{ runner.os }}-nuget-
+
+      - name: Cache build output
+        uses: actions/cache@v4
+        with:
+          path: |
+            **/bin
+            **/obj
+          key: ${{ runner.os }}-build-${{ hashFiles('**/*.csproj') }}
 
       - name: Restore
         run: dotnet restore FreeBook.sln
@@ -46,7 +62,12 @@ jobs:
         run: dotnet build FreeBook.sln --no-restore --configuration Release
 
       - name: Test
-        run: dotnet test FreeBook.sln --no-build --no-restore --configuration Release --collect:"XPlat Code Coverage"
+        run: |
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            dotnet test FreeBook.sln --no-build --no-restore --configuration Release --collect:"XPlat Code Coverage"
+          else
+            dotnet test FreeBook.sln --no-build --no-restore --configuration Release
+          fi
         env:
           BOOKIFY_TEST_SQL_CONNECTION: "Server=localhost,1433;Database=BookifyTest;User Id=sa;Password=BookifyTest123!;TrustServerCertificate=True;MultipleActiveResultSets=True;"
 
@@ -59,7 +80,9 @@ jobs:
           if-no-files-found: ignore
 
   docker:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
