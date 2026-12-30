@@ -1,0 +1,82 @@
+@model MemberOrdersViewModel
+@using Infrastructure.ViewModel
+@inject IStringLocalizer<ResourceWeb> Localizer
+
+@if (Model.RequestsLoadFailed)
+{
+    @* The error banner above is the state; a "no requests" empty state would be misleading. *@
+}
+else if (Model.Requests.Count == 0)
+{
+    <partial name="_EmptyState" model="@(new EmptyStateModel
+    {
+        Icon = "fas fa-clipboard-list",
+        Message = Localizer["lbNoRequests"].Value
+    })" />
+}
+else
+{
+    <div class="table-responsive">
+        <table id="tableMyRequests" class="table table-bordered table-hover table-striped">
+            <thead>
+                <tr>
+                    <th scope="col">@Localizer["lbRequestedBook"]</th>
+                    <th scope="col">@Localizer["lbRentalDate"]</th>
+                    <th scope="col">@Localizer["lbStatus"]</th>
+                    <th scope="col">@Localizer["lbActions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var request in Model.Requests)
+                {
+                    <tr>
+                        <td>@request.BookTitle</td>
+                        <td>@request.CreatedOn.ToString("yyyy-MM-dd")</td>
+                        <td>
+                            @if (request.Status == RentalRequestStatusDto.Pending)
+                            {
+                                <partial name="_StatusBadge" model="@(new StatusBadgeModel { Variant = "warning", Text = Localizer["lbPending"].Value })" />
+                            }
+                            else if (request.Status == RentalRequestStatusDto.Approved)
+                            {
+                                <partial name="_StatusBadge" model="@(new StatusBadgeModel { Variant = "success", Text = Localizer["lbApproved"].Value })" />
+                            }
+                            else if (request.Status == RentalRequestStatusDto.Rejected)
+                            {
+                                <partial name="_StatusBadge" model="@(new StatusBadgeModel { Variant = "danger", Text = Localizer["lbRejected"].Value })" />
+                                @if (!string.IsNullOrWhiteSpace(request.RejectionReason))
+                                {
+                                    <div class="small text-muted">@request.RejectionReason</div>
+                                }
+                            }
+                            else
+                            {
+                                <partial name="_StatusBadge" model="@(new StatusBadgeModel { Variant = "secondary", Text = Localizer["lbCancelled"].Value })" />
+                            }
+                        </td>
+                        <td>
+                            @if (request.Status == RentalRequestStatusDto.Pending)
+                            {
+                                <form asp-action="CancelRequest" asp-controller="Member" method="post"
+                                      data-confirm="@Localizer["msgConfirmCancelRequest"]"
+                                      data-confirm-title="@Localizer["lbCancelRequest"]"
+                                      data-ajax-form
+                                      data-ajax-target="#myRequestsBody">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="RequestId" value="@request.Id" />
+                                    <button type="submit" class="btn btn-outline-danger btn-sm" id="cancelRequest_@request.Id">
+                                        @Localizer["lbCancelRequest"]
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span aria-hidden="true">—</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

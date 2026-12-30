@@ -38,5 +38,8 @@ namespace Infrastructure.ViewModel
         public List<SubscriptionDto> Subscriptions { get; set; } = new();
         public SubscriberDto? Subscriber { get; set; }
         public int RenewalPeriodDays { get; set; } = 30;
+
+        /// <summary>True when the subscription history could not be loaded.</summary>
+        public bool LoadFailed { get; set; }
     }
 }

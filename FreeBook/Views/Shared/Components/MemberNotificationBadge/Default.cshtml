@@ -2,11 +2,12 @@
 @model int
 
 <a asp-controller="Member" asp-action="Notifications"
-   aria-label="@Localizer["lbNotifications"]" title="@Localizer["lbNotifications"]">
+   aria-label="@Localizer["lbNotifications"]" title="@Localizer["lbNotifications"]"
+   data-bk-notification-link>
     <i class="fas fa-bell" aria-hidden="true"></i>
     <span class="d-none d-md-inline">@Localizer["lbNotifications"]</span>
     @if (Model > 0)
     {
-        <span class="badge text-bg-danger">@Model</span>
+        <span class="badge text-bg-danger" data-bk-notification-badge>@Model</span>
     }
 </a>

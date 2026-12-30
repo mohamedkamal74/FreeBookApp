@@ -1,0 +1,97 @@
+@model Infrastructure.ViewModel.MemberSubscriptionsViewModel
+@inject IStringLocalizer<ResourceWeb> Localizer
+@{
+    var renewalDays = Model.RenewalPeriodDays > 0 ? Model.RenewalPeriodDays : 30;
+    var renewalConfirmMessage = string.Format(
+        System.Globalization.CultureInfo.CurrentCulture,
+        Localizer["msgConfirmSubscriptionRenewal"].Value,
+        renewalDays);
+    var renewalHintMessage = string.Format(
+        System.Globalization.CultureInfo.CurrentCulture,
+        Localizer["msgSubscriptionRenewalHint"].Value,
+        renewalDays);
+}
+
+@if (Model.LoadFailed)
+{
+    <div class="alert alert-danger member-flash" role="alert" aria-live="assertive">
+        @Localizer["msgMemberDataLoadError"]
+    </div>
+}
+else
+{
+    <div class="d-flex justify-content-end mb-3">
+        <span class="badge text-bg-primary">
+            @Localizer["lbRenewalPeriodDays"]: @Model.RenewalPeriodDays
+        </span>
+    </div>
+
+    <div class="member-action-hint" role="note">
+        <i class="fas fa-info-circle" aria-hidden="true"></i>
+        <span>@renewalHintMessage</span>
+    </div>
+
+    @if (Model.Subscriptions.Count == 0)
+    {
+        <partial name="_EmptyState" model="@(new EmptyStateModel
+        {
+            Icon = "fas fa-id-card",
+            Message = Localizer["lbNoSubscriptions"].Value
+        })" />
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table id="tableMemberSubscriptions" class="table table-bordered table-hover table-striped">
+                <thead>
+                    <tr>
+                        <th scope="col">@Localizer["lbStartDate"]</th>
+                        <th scope="col">@Localizer["lbEndDate"]</th>
+                        <th scope="col">@Localizer["lbStatus"]</th>
+                        <th scope="col">@Localizer["lbActions"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Subscriptions.OrderByDescending(s => s.EndDate))
+                    {
+                        var isActive = item.StartDate <= DateTime.UtcNow && item.EndDate >= DateTime.UtcNow;
+                        var isExpired = item.EndDate < DateTime.UtcNow;
+                        <tr>
+                            <td>@item.StartDate.ToString("yyyy-MM-dd")</td>
+                            <td>@item.EndDate.ToString("yyyy-MM-dd")</td>
+                            <td>
+                                @if (isActive)
+                                {
+                                    <partial name="_StatusBadge" model="@(new StatusBadgeModel { Variant = "success", Text = Localizer["lbActive"].Value })" />
+                                }
+                                else if (isExpired)
+                                {
+                                    <partial name="_StatusBadge" model="@(new StatusBadgeModel { Variant = "danger", Text = Localizer["lbExpired"].Value })" />
+                                }
+                                else
+                                {
+                                    <partial name="_StatusBadge" model="@(new StatusBadgeModel { Variant = "warning", Text = Localizer["lbPending"].Value })" />
+                                }
+                            </td>
+                            <td>
+                                <form asp-action="RenewSubscription" asp-controller="Member" method="post" class="d-inline"
+                                      data-confirm="@renewalConfirmMessage"
+                                      data-confirm-title="@Localizer["lbRenewSubscription"]"
+                                      data-ajax-form
+                                      data-ajax-target="#mySubscriptionsBody">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit"
+                                            class="btn btn-outline-primary btn-sm"
+                                            id="renewSubscription_@item.Id">
+                                        <i class="fas fa-sync-alt" aria-hidden="true"></i>
+                                        @Localizer["lbBtnRenew"]
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}

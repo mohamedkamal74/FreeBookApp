@@ -1892,4 +1892,19 @@
   <data name="lbHidePassword" xml:space="preserve">
     <value>إخفاء كلمة المرور</value>
   </data>
+  <data name="msgAjaxRequestFailed" xml:space="preserve">
+    <value>تعذر تنفيذ العملية. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="msgNotificationMarkedRead" xml:space="preserve">
+    <value>تم تحديد الإشعار كمقروء.</value>
+  </data>
+  <data name="msgNotificationsMarkedAllRead" xml:space="preserve">
+    <value>تم تحديد جميع الإشعارات كمقروءة.</value>
+  </data>
+  <data name="msgReadNotificationsCleared" xml:space="preserve">
+    <value>تم حذف الإشعارات المقروءة.</value>
+  </data>
+  <data name="msgNotificationActionFailed" xml:space="preserve">
+    <value>تعذر تحديث الإشعارات. يرجى المحاولة مرة أخرى.</value>
+  </data>
 </root>

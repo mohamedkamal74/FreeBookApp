@@ -8,7 +8,7 @@
     }
 }
 
-<form method="get" action="@actionUrl" class="catalog-filters" role="search" aria-label="@Localizer["lbFilter"]">
+<form method="get" action="@actionUrl" class="catalog-filters" role="search" aria-label="@Localizer["lbFilter"]" data-catalog-form>
     @if (Model.SelectedBookId.HasValue)
     {
         <input type="hidden" name="bookId" value="@Model.SelectedBookId.Value" />

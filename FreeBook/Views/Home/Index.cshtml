@@ -14,22 +14,7 @@
         Action = "Index",
         Fragment = "availableBooks"
     };
-    var catalogPagerModel = new CatalogPagerModel
-    {
-        Catalog = Model.Catalog,
-        Query = Model.Query,
-        Controller = "Home",
-        Action = "Index",
-        Fragment = "availableBooks"
-    };
-    var filterChipsModel = new FilterChipsModel
-    {
-        Query = Model.Query,
-        Categories = Model.Catalog.Categories,
-        Controller = "Home",
-        Action = "Index",
-        Fragment = "availableBooks"
-    };
+    var catalogSectionModel = CatalogSectionModel.ForPublicHome(Model, !isSignedIn || isMember);
 }
 
 <!-- ============================================================
@@ -171,7 +156,7 @@
 <!-- ============================================================
      AVAILABLE BOOKS
      ============================================================ -->
-<section class="available-books" id="availableBooks" aria-labelledby="available-books-title">
+<section class="available-books" id="availableBooks" aria-labelledby="available-books-title" data-catalog-section>
     <div class="container-custom">
         <header class="available-books-header animate-fade-in-up">
             <span class="available-books-eyebrow">
@@ -183,48 +168,10 @@
         </header>
 
         <partial name="_CatalogFilters" model="catalogFilterModel" />
-        <partial name="_FilterChips" model="filterChipsModel" />
 
-        @{
-            var hasCatalogFilters = !string.IsNullOrWhiteSpace(Model.Query.Q)
-                || Model.Query.CategoryId.HasValue
-                || !string.IsNullOrWhiteSpace(Model.Query.Author)
-                || !Model.Query.AvailableOnly;
-        }
-
-        @if (Model.CatalogLoadFailed)
-        {
-            <div class="alert alert-danger available-books-alert" role="alert" aria-live="assertive">
-                @Localizer["msgCatalogLoadError"]
-            </div>
-        }
-        else if (Model.Catalog.TotalCount == 0)
-        {
-            <partial name="_EmptyState" model="@(new EmptyStateModel
-            {
-                Icon = "fas fa-book",
-                Message = hasCatalogFilters
-                    ? Localizer["lbNoMatchingBooks"].Value
-                    : Localizer["lbNoBooksAvailable"].Value
-            })" />
-        }
-        else
-        {
-            <div class="available-books-grid">
-                @foreach (var book in Model.Catalog.Items)
-                {
-                    <partial name="_BookCard" model="@(new BookCardModel
-                    {
-                        Book = book,
-                        ActionMode = BookCardActionMode.HomeOrderLink,
-                        ShowOrderLink = !isSignedIn || isMember,
-                        Animate = true
-                    })" />
-                }
-            </div>
-
-            <partial name="_CatalogPager" model="catalogPagerModel" />
-        }
+        <div class="catalog-results" data-catalog-results>
+            <partial name="_CatalogResults" model="catalogSectionModel" />
+        </div>
     </div>
 </section>
 

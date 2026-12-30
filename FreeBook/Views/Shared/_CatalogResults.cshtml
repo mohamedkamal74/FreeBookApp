@@ -1,0 +1,77 @@
+@model CatalogSectionModel
+@using FreeBook.Models
+@inject IStringLocalizer<ResourceWeb> Localizer
+@{
+    var filterChipsModel = new FilterChipsModel
+    {
+        Query = Model.Query,
+        Categories = Model.Catalog.Categories,
+        Controller = Model.Controller,
+        Action = Model.Action,
+        Fragment = Model.Fragment,
+        SelectedBookId = Model.SelectedBookId
+    };
+    var catalogPagerModel = new CatalogPagerModel
+    {
+        Catalog = Model.Catalog,
+        Query = Model.Query,
+        Controller = Model.Controller,
+        Action = Model.Action,
+        Fragment = Model.Fragment,
+        SelectedBookId = Model.SelectedBookId
+    };
+    var hasCatalogFilters = !string.IsNullOrWhiteSpace(Model.Query.Q)
+        || Model.Query.CategoryId.HasValue
+        || !string.IsNullOrWhiteSpace(Model.Query.Author)
+        || !Model.Query.AvailableOnly;
+}
+
+<partial name="_FilterChips" model="filterChipsModel" />
+
+@if (Model.LoadFailed)
+{
+    <div class="alert alert-danger available-books-alert" role="alert" aria-live="assertive">
+        @Localizer[Model.LoadFailedMessageKey]
+    </div>
+}
+else if (Model.Catalog.TotalCount == 0)
+{
+    <partial name="_EmptyState" model="@(new EmptyStateModel
+    {
+        Icon = Model.EmptyIcon,
+        Message = hasCatalogFilters
+            ? Localizer["lbNoMatchingBooks"].Value
+            : Localizer["lbNoBooksAvailable"].Value
+    })" />
+}
+else
+{
+    @if (Model.ShowRentalRequestHint)
+    {
+        <div class="member-action-hint" role="note">
+            <i class="fas fa-info-circle" aria-hidden="true"></i>
+            <span>@Localizer["msgRentalRequestHint"]</span>
+        </div>
+    }
+
+    <div class="available-books-grid">
+        @foreach (var book in Model.Catalog.Items)
+        {
+            var isSelected = Model.SelectedBookId == book.BookId;
+            <partial name="_BookCard" model="@(new BookCardModel
+            {
+                Book = book,
+                ActionMode = Model.ActionMode,
+                ShowOrderLink = Model.ShowOrderLink,
+                CanOrder = Model.CanOrder,
+                IsSelected = isSelected,
+                CardId = Model.ActionMode == BookCardActionMode.OrderForm
+                    ? $"orderBookCard_{book.BookId}"
+                    : null,
+                Animate = Model.Animate
+            })" />
+        }
+    </div>
+
+    <partial name="_CatalogPager" model="catalogPagerModel" />
+}

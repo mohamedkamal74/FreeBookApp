@@ -38,6 +38,33 @@ namespace FreeBook.Services.Application
             Failure(result, failureTitleKey, failureMessage);
         }
 
+        /// <summary>
+        /// Builds the same localized message the flash would store without writing to
+        /// session. AJAX actions return it as JSON so the SPA-like refresh does not
+        /// leave a stale flash behind for the next full page load.
+        /// </summary>
+        public FlashFeedback BuildReport(
+            Result result,
+            string successTitleKey,
+            string successTextKey,
+            string failureTitleKey,
+            Func<string?, string> failureMessage) =>
+            result.IsSuccess
+                ? BuildSuccess(successTitleKey, successTextKey)
+                : BuildFailure(result, failureTitleKey, failureMessage);
+
+        public FlashFeedback BuildSuccess(string titleKey, string textKey) =>
+            new(Text(titleKey), Text(textKey), "success");
+
+        public FlashFeedback BuildSuccessMessage(string titleKey, string text) =>
+            new(Text(titleKey), text, "success");
+
+        public FlashFeedback BuildFailure(Result result, string titleKey, Func<string?, string> failureMessage) =>
+            new(Text(titleKey), failureMessage(result.Error?.Code), "danger");
+
+        public FlashFeedback BuildFailure(Result result, string titleKey, string textKey) =>
+            BuildFailure(result, titleKey, _ => Text(textKey));
+
         /// <summary>Overload for failures that always show one generic message.</summary>
         public void Report(
             Result result,
@@ -62,5 +89,11 @@ namespace FreeBook.Services.Application
             _flash.Error(Text(titleKey), Text(textKey));
 
         private string Text(string key) => _localizer[key].Value;
+    }
+
+    /// <summary>Localized title, message and Bootstrap variant for one feedback event.</summary>
+    public sealed record FlashFeedback(string Title, string Message, string Variant)
+    {
+        public bool IsSuccess => Variant == "success";
     }
 }

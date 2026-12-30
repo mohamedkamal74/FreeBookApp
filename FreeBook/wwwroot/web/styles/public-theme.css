@@ -1256,6 +1256,20 @@ body.nav-open {
   text-align: center;
 }
 
+.catalog-results {
+  transition: opacity 0.15s ease;
+}
+
+.catalog-results[aria-busy="true"] {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.btn.is-loading {
+  opacity: 0.65;
+  pointer-events: none;
+}
+
 /* Catalog search / filter toolbar */
 .catalog-filters {
   display: grid;

@@ -83,6 +83,22 @@ namespace FreeBook.Services.Application
             };
         }
 
+        /// <summary>
+        /// Loads only the member's rental requests for the AJAX requests-section
+        /// refresh, without re-querying the catalog or membership status.
+        /// </summary>
+        public async Task<MemberOrdersViewModel> GetRequestsAsync(string userId)
+        {
+            var requestsResult = await _rentalRequests.GetByApplicationUserIdAsync(userId);
+            return new MemberOrdersViewModel
+            {
+                Requests = requestsResult.IsSuccess
+                    ? requestsResult.Value ?? new List<RentalRequestDto>()
+                    : new List<RentalRequestDto>(),
+                RequestsLoadFailed = !requestsResult.IsSuccess
+            };
+        }
+
         public async Task<Result> RequestBookAsync(string userId, MemberOrderCommand command)
         {
             if (command is null || command.BookId == Guid.Empty)

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Security.Claims;
+using FreeBook.Extensions;
 using FreeBook.Models;
 using Infrastructure.Common;
 using Infrastructure.IRepository;
@@ -35,6 +36,14 @@ namespace FreeBook.Controllers
             };
             if (!result.IsSuccess)
                 _logger.LogWarning("Public catalog load failed: {Error}", result.Error?.Message);
+
+            if (Request.IsAjaxRequest())
+            {
+                var showOrderLink = User.Identity?.IsAuthenticated != true || User.IsInRole("User");
+                return PartialView(
+                    "_CatalogResults",
+                    CatalogSectionModel.ForPublicHome(model, showOrderLink));
+            }
 
             if (User.Identity?.IsAuthenticated == true)
             {

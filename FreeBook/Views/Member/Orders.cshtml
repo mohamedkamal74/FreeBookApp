@@ -10,22 +10,7 @@
         Action = "Orders",
         SelectedBookId = Model.SelectedBookId
     };
-    var catalogPagerModel = new CatalogPagerModel
-    {
-        Catalog = Model.Catalog,
-        Query = Model.Query,
-        Controller = "Member",
-        Action = "Orders",
-        SelectedBookId = Model.SelectedBookId
-    };
-    var filterChipsModel = new FilterChipsModel
-    {
-        Query = Model.Query,
-        Categories = Model.Catalog.Categories,
-        Controller = "Member",
-        Action = "Orders",
-        SelectedBookId = Model.SelectedBookId
-    };
+    var catalogSectionModel = CatalogSectionModel.ForMemberOrders(Model);
 }
 
 <div class="container-custom py-5">
@@ -92,136 +77,21 @@
             break;
     }
 
-    <section class="available-books" id="orderBooks" aria-labelledby="order-books-title">
+    <section class="available-books" id="orderBooks" aria-labelledby="order-books-title" data-catalog-section>
         <h2 class="mb-4">@Localizer["lbAvailableBooks"]</h2>
 
         <partial name="_CatalogFilters" model="catalogFilterModel" />
-        <partial name="_FilterChips" model="filterChipsModel" />
 
-        @{
-            var hasCatalogFilters = !string.IsNullOrWhiteSpace(Model.Query.Q)
-                || Model.Query.CategoryId.HasValue
-                || !string.IsNullOrWhiteSpace(Model.Query.Author)
-                || !Model.Query.AvailableOnly;
-        }
-
-        @if (Model.BooksLoadFailed)
-        {
-            @* The error banner above is the state; a "no books" empty state would be misleading. *@
-        }
-        else if (Model.Catalog.TotalCount == 0)
-        {
-            <partial name="_EmptyState" model="@(new EmptyStateModel
-            {
-                Icon = "fas fa-book-open",
-                Message = hasCatalogFilters
-                    ? Localizer["lbNoMatchingBooks"].Value
-                    : Localizer["lbNoBooksAvailable"].Value
-            })" />
-        }
-        else
-        {
-            <div class="member-action-hint" role="note">
-                <i class="fas fa-info-circle" aria-hidden="true"></i>
-                <span>@Localizer["msgRentalRequestHint"]</span>
-            </div>
-            <div class="available-books-grid">
-                @foreach (var book in Model.AvailableBooks)
-                {
-                    var isSelected = Model.SelectedBookId == book.BookId;
-                    <partial name="_BookCard" model="@(new BookCardModel
-                    {
-                        Book = book,
-                        ActionMode = BookCardActionMode.OrderForm,
-                        CanOrder = Model.CanOrder,
-                        IsSelected = isSelected,
-                        CardId = $"orderBookCard_{book.BookId}"
-                    })" />
-                }
-            </div>
-
-            <partial name="_CatalogPager" model="catalogPagerModel" />
-        }
+        <div class="catalog-results" data-catalog-results>
+            <partial name="_CatalogResults" model="catalogSectionModel" />
+        </div>
     </section>
 
     <section class="mt-5" id="myRequests" aria-labelledby="my-requests-title">
         <h2 id="my-requests-title" class="mb-4">@Localizer["lbMyRequests"]</h2>
 
-        @if (Model.RequestsLoadFailed)
-        {
-            @* The error banner above is the state; a "no requests" empty state would be misleading. *@
-        }
-        else if (Model.Requests.Count == 0)
-        {
-            <partial name="_EmptyState" model="@(new EmptyStateModel
-            {
-                Icon = "fas fa-clipboard-list",
-                Message = Localizer["lbNoRequests"].Value
-            })" />
-        }
-        else
-        {
-            <div class="table-responsive">
-            <table id="tableMyRequests" class="table table-bordered table-hover table-striped">
-                <thead>
-                    <tr>
-                        <th scope="col">@Localizer["lbRequestedBook"]</th>
-                        <th scope="col">@Localizer["lbRentalDate"]</th>
-                        <th scope="col">@Localizer["lbStatus"]</th>
-                        <th scope="col">@Localizer["lbActions"]</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var request in Model.Requests)
-                    {
-                        <tr>
-                            <td>@request.BookTitle</td>
-                            <td>@request.CreatedOn.ToString("yyyy-MM-dd")</td>
-                            <td>
-                                @if (request.Status == RentalRequestStatusDto.Pending)
-                                {
-                                    <partial name="_StatusBadge" model="@(new StatusBadgeModel { Variant = "warning", Text = Localizer["lbPending"].Value })" />
-                                }
-                                else if (request.Status == RentalRequestStatusDto.Approved)
-                                {
-                                    <partial name="_StatusBadge" model="@(new StatusBadgeModel { Variant = "success", Text = Localizer["lbApproved"].Value })" />
-                                }
-                                else if (request.Status == RentalRequestStatusDto.Rejected)
-                                {
-                                    <partial name="_StatusBadge" model="@(new StatusBadgeModel { Variant = "danger", Text = Localizer["lbRejected"].Value })" />
-                                    @if (!string.IsNullOrWhiteSpace(request.RejectionReason))
-                                    {
-                                        <div class="small text-muted">@request.RejectionReason</div>
-                                    }
-                                }
-                                else
-                                {
-                                    <partial name="_StatusBadge" model="@(new StatusBadgeModel { Variant = "secondary", Text = Localizer["lbCancelled"].Value })" />
-                                }
-                            </td>
-                            <td>
-                                @if (request.Status == RentalRequestStatusDto.Pending)
-                                {
-                                    <form asp-action="CancelRequest" asp-controller="Member" method="post"
-                                          data-confirm="@Localizer["msgConfirmCancelRequest"]"
-                                          data-confirm-title="@Localizer["lbCancelRequest"]">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="RequestId" value="@request.Id" />
-                                        <button type="submit" class="btn btn-outline-danger btn-sm" id="cancelRequest_@request.Id">
-                                            @Localizer["lbCancelRequest"]
-                                        </button>
-                                    </form>
-                                }
-                                else
-                                {
-                                    <span aria-hidden="true">—</span>
-                                }
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-            </div>
-        }
+        <div id="myRequestsBody">
+            <partial name="_MyRequests" model="Model" />
+        </div>
     </section>
 </div>

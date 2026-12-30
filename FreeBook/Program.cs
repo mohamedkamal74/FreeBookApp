@@ -2,6 +2,7 @@ using System.Globalization;
 using Domin.Entity;
 using FreeBook.Configuration;
 using FreeBook.Data;
+using FreeBook.Extensions;
 using FreeBook.Jobs;
 using FreeBook.Middleware;
 using FreeBook.Security;
@@ -119,6 +120,28 @@ try
         options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
+        options.Events.OnRedirectToLogin = context =>
+        {
+            if (context.Request.IsAjaxRequest())
+            {
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                return Task.CompletedTask;
+            }
+
+            context.Response.Redirect(context.RedirectUri);
+            return Task.CompletedTask;
+        };
+        options.Events.OnRedirectToAccessDenied = context =>
+        {
+            if (context.Request.IsAjaxRequest())
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return Task.CompletedTask;
+            }
+
+            context.Response.Redirect(context.RedirectUri);
+            return Task.CompletedTask;
+        };
     });
 
     builder.Services.AddRazorPages();
