@@ -1,0 +1,20 @@
+@model StatCardModel
+
+<article class="stat-card">
+    <div class="stat-card-icon">
+        <i class="@Model.Icon" aria-hidden="true"></i>
+    </div>
+    <div class="stat-card-value">@Model.Value</div>
+    <div class="stat-card-label">@Model.Label</div>
+    @if (!string.IsNullOrWhiteSpace(Model.Hint))
+    {
+        <p class="stat-card-hint">@Model.Hint</p>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.LinkUrl) && !string.IsNullOrWhiteSpace(Model.LinkText))
+    {
+        <a href="@Model.LinkUrl" class="stat-card-link">
+            @Model.LinkText
+            <i class="fas fa-arrow-right" aria-hidden="true"></i>
+        </a>
+    }
+</article>

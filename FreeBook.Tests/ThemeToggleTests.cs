@@ -61,10 +61,14 @@ public class ThemeToggleTests : IClassFixture<CustomWebApplicationFactory>
     {
         var client = CreateClient();
 
-        var css = await client.GetStringAsync("/web/styles/public-theme.css");
+        var tokens = await client.GetStringAsync("/web/styles/tokens.css");
 
-        // Dark mode is opt-in via the attribute, not driven by prefers-color-scheme.
-        Assert.Contains(":root[data-theme=\"dark\"]", css);
+        // Dark tokens live in the shared file and are opt-in via the attribute,
+        // not driven by prefers-color-scheme.
+        Assert.Contains(":root[data-theme=\"dark\"]", tokens);
+        Assert.DoesNotContain("@media (prefers-color-scheme: dark)", tokens);
+
+        var css = await client.GetStringAsync("/web/styles/public-theme.css");
         Assert.DoesNotContain("@media (prefers-color-scheme: dark)", css);
     }
 
@@ -124,7 +128,7 @@ public class ThemeToggleTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
-    public async Task AdminThemeCss_KeepsLabelsVisibleAndFixesNavbarContrast()
+    public async Task AdminThemeCss_AllowsSidebarCollapseAndFixesNavbarContrast()
     {
         var client = CreateClient();
 
@@ -138,11 +142,20 @@ public class ThemeToggleTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Contains(".user-panel .info a,", css);
         Assert.Contains("rgba(255, 255, 255, 0.92) !important;", css);
 
-        // AdminLTE's collapsed state no longer hides the labels.
-        Assert.Contains(".sidebar-mini.sidebar-collapse .brand-text", css);
-        Assert.Contains("visibility: visible !important;", css);
-        Assert.Contains("opacity: 1 !important;", css);
-        Assert.Contains("width: auto !important;", css);
+        // The collapsed state must not be forced back to the expanded width.
+        Assert.DoesNotContain(".sidebar-mini.sidebar-collapse .main-sidebar,", css);
+        Assert.DoesNotContain("width: 250px !important;", css);
+        Assert.DoesNotContain("margin-left: 250px !important;", css);
+        Assert.DoesNotContain("margin-right: 250px !important;", css);
+
+        // Compacting the rail keeps the theme's nav spacing from clipping icons.
+        Assert.Contains(".sidebar-mini.sidebar-collapse .main-sidebar:not(:hover):not(.sidebar-focused) .nav-sidebar .nav-link", css);
+
+        // The content offset follows AdminLTE's 768px collapse breakpoint.
+        Assert.Contains("body.sidebar-collapse .admin-content", css);
+        var collapseOffset = css.IndexOf("body.sidebar-collapse .admin-content", StringComparison.Ordinal);
+        var collapseOffsetMedia = css.LastIndexOf("@media (min-width: 768px)", collapseOffset, StringComparison.Ordinal);
+        Assert.True(collapseOffsetMedia >= 0, "Collapsed content offset should use the 768px breakpoint");
 
         // Dark tints used as text get a brighter override.
         Assert.Contains("html[data-theme=\"dark\"] .table thead th", css);

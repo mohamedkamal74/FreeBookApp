@@ -1,75 +1,13 @@
 /*
  * Bookify Admin Theme — overrides AdminLTE 3 defaults
- * Load this AFTER adminlte.css so custom properties & overrides win.
+ * Load this AFTER adminlte.css and web/styles/tokens.css so custom properties
+ * and overrides win. Shared design tokens live in tokens.css.
  */
-
-/* ============================================================
-   1) COLOR PALETTE (CSS custom properties)
-   ============================================================ */
-:root {
-  /* Brand */
-  --bk-primary: #5F62EF;
-  --bk-primary-hover: #4F46E5;
-  --bk-primary-light: #E0E7FF;
-  --bk-violet: #8B5CF6;
-  --bk-violet-light: #F5F3FF;
-
-  /* Semantic */
-  --bk-success: #10B981;
-  --bk-success-light: #D1FAE5;
-  --bk-danger: #EF4444;
-  --bk-danger-light: #FEE2E2;
-  --bk-warning: #F59E0B;
-  --bk-warning-light: #FEF3C7;
-  --bk-info: #06B6D4;
-  --bk-info-light: #CFFAFE;
-
-  /* Neutrals */
-  --bk-bg: #F8FAFC;
-  --bk-bg-card: #FFFFFF;
-  --bk-border: #E2E8F0;
-  --bk-text: #1E293B;
-  --bk-text-muted: #64748B;
-  --bk-text-light: #94A3B8;
-
-  /* Spacing scale */
-  --bk-space-1: 0.25rem;
-  --bk-space-2: 0.5rem;
-  --bk-space-3: 0.75rem;
-  --bk-space-4: 1rem;
-  --bk-space-5: 1.25rem;
-  --bk-space-6: 1.5rem;
-
-  /* Radius */
-  --bk-radius-sm: 0.375rem;
-  --bk-radius: 0.5rem;
-  --bk-radius-lg: 0.75rem;
-  --bk-radius-xl: 1rem;
-
-  /* Shadows */
-  --bk-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --bk-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.06);
-  --bk-shadow-md: 0 4px 6px rgba(15, 23, 42, 0.07), 0 2px 4px rgba(15, 23, 42, 0.06);
-  --bk-shadow-lg: 0 10px 15px rgba(15, 23, 42, 0.1), 0 4px 6px rgba(15, 23, 42, 0.05);
-
-  /* Transitions */
-  --bk-transition: 150ms ease;
-}
 
 /* Dark-mode tweaks. The admin layout applies data-theme="dark" on <html>
    (same bookify-theme localStorage key as the public site, so the choice is
-   shared); .dark-mode on body is kept for AdminLTE convention. */
-html[data-theme="dark"],
-body.dark-mode {
-  --bk-bg: #0F172A;
-  --bk-bg-card: #1E293B;
-  --bk-border: #334155;
-  --bk-text: #F1F5F9;
-  --bk-text-muted: #94A3B8;
-  --bk-text-light: #64748B;
-  --bk-primary-light: #312E81;
-  --bk-violet-light: #2E1065;
-}
+   shared); .dark-mode on body is kept for AdminLTE convention. Token values
+   for dark mode live in tokens.css; the rules below cover AdminLTE components. */
 
 /* Dark-mode contrast: a few components use --bk-primary as text on a
    --bk-primary-light tint. Both tokens are dark in dark mode, so brighten those
@@ -252,51 +190,20 @@ a, button, .btn, .card, .form-control, .badge, .dropdown-item,
   color: #fff !important;
 }
 
-/* "Labels always visible": AdminLTE hides these in sidebar-collapse. Undo both
-   the hiding and the width/offset collapse so the sidebar keeps its full labels.
-   theme.css loads after custom.css / responsive-rtl.css, so these win. */
-.sidebar-mini.sidebar-collapse .main-sidebar,
-.sidebar-mini.sidebar-collapse .main-sidebar::before {
-  margin-left: 0 !important;
-  margin-right: 0 !important;
-  width: 250px !important;
+/* Collapsed sidebar: AdminLTE shrinks the sidebar to a 4.6rem icon rail and
+   hides the labels. The theme's roomier nav spacing would clip the icons in
+   that rail, so compact only while actually collapsed (not while hovered, which
+   AdminLTE uses to temporarily expand the rail back to full width). */
+.sidebar-mini.sidebar-collapse .main-sidebar:not(:hover):not(.sidebar-focused) .nav-sidebar .nav-item {
+  margin-left: 0.5rem;
+  margin-right: 0.5rem;
 }
 
-.sidebar-mini.sidebar-collapse .brand-link {
-  width: 250px !important;
-}
-
-.sidebar-mini.sidebar-collapse .brand-text,
-.sidebar-mini.sidebar-collapse .nav-sidebar .nav-link p,
-.sidebar-mini.sidebar-collapse .sidebar .user-panel > .info {
-  margin-left: 0 !important;
-  margin-right: 0 !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-}
-
-.sidebar-mini.sidebar-collapse .nav-sidebar .nav-link p {
-  width: auto !important;
-}
-
-.sidebar-mini.sidebar-collapse .sidebar .user-panel,
-.sidebar-mini.sidebar-collapse .sidebar .user-panel > .info {
-  overflow: visible !important;
-  white-space: normal !important;
-}
-
-html[dir="ltr"] .sidebar-mini.sidebar-collapse .content-wrapper,
-html[dir="ltr"] .sidebar-mini.sidebar-collapse .main-footer,
-html[dir="ltr"] .sidebar-mini.sidebar-collapse .main-header {
-  margin-left: 250px !important;
-  margin-right: 0 !important;
-}
-
-html[dir="rtl"] .sidebar-mini.sidebar-collapse .content-wrapper,
-html[dir="rtl"] .sidebar-mini.sidebar-collapse .main-footer,
-html[dir="rtl"] .sidebar-mini.sidebar-collapse .main-header {
-  margin-right: 250px !important;
-  margin-left: 0 !important;
+.sidebar-mini.sidebar-collapse .main-sidebar:not(:hover):not(.sidebar-focused) .nav-sidebar .nav-link {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  text-align: center;
+  transform: none;
 }
 
 /* ============================================================
@@ -1432,7 +1339,7 @@ body.sidebar-mini.sidebar-collapse .admin-content > .content-wrapper {
   }
 }
 
-@media (min-width: 992px) {
+@media (min-width: 768px) {
   body.sidebar-collapse .admin-content {
     margin-inline-start: 4.6rem;
   }

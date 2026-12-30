@@ -1,0 +1,90 @@
+@model FilterChipsModel
+@inject IStringLocalizer<ResourceWeb> Localizer
+@{
+    var query = Model.Query;
+    var selectedCategory = query.CategoryId.HasValue
+        ? Model.Categories.FirstOrDefault(category => category.Id == query.CategoryId.Value)
+        : null;
+    var hasQuery = !string.IsNullOrWhiteSpace(query.Q);
+    var hasCategory = query.CategoryId.HasValue;
+    var hasAuthor = !string.IsNullOrWhiteSpace(query.Author);
+    var includesUnavailable = !query.AvailableOnly;
+    var hasChips = hasQuery || hasCategory || hasAuthor || includesUnavailable;
+
+    string BuildUrl(string? q, Guid? categoryId, string? author, bool availableOnly)
+    {
+        var routeValues = new Dictionary<string, string?>();
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            routeValues["q"] = q;
+        }
+        if (categoryId.HasValue)
+        {
+            routeValues["categoryId"] = categoryId.Value.ToString();
+        }
+        if (!string.IsNullOrWhiteSpace(author))
+        {
+            routeValues["author"] = author;
+        }
+        if (!availableOnly)
+        {
+            routeValues["availableOnly"] = "false";
+        }
+        if (query.Sort != CatalogQuery.SortTitle)
+        {
+            routeValues["sort"] = query.Sort;
+        }
+        if (query.PageSize != CatalogQuery.DefaultPageSize)
+        {
+            routeValues["pageSize"] = query.PageSize.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+        if (Model.SelectedBookId.HasValue)
+        {
+            routeValues["bookId"] = Model.SelectedBookId.Value.ToString();
+        }
+
+        var url = Url.Action(Model.Action, Model.Controller, routeValues) ?? "/";
+        if (!string.IsNullOrWhiteSpace(Model.Fragment))
+        {
+            url += "#" + Model.Fragment;
+        }
+        return url;
+    }
+}
+
+@if (hasChips)
+{
+    <div class="filter-chips" aria-label="@Localizer["lbFilter"]">
+        @if (hasQuery)
+        {
+            <a class="filter-chip" href="@BuildUrl(null, query.CategoryId, query.Author, query.AvailableOnly)">
+                <span>@Localizer["lbSearchBooks"]: @query.Q</span>
+                <i class="fas fa-times" aria-hidden="true"></i>
+            </a>
+        }
+        @if (hasCategory)
+        {
+            <a class="filter-chip" href="@BuildUrl(query.Q, null, query.Author, query.AvailableOnly)">
+                <span>@Localizer["lbCategory"]: @(selectedCategory?.Name ?? query.CategoryId.ToString())</span>
+                <i class="fas fa-times" aria-hidden="true"></i>
+            </a>
+        }
+        @if (hasAuthor)
+        {
+            <a class="filter-chip" href="@BuildUrl(query.Q, query.CategoryId, null, query.AvailableOnly)">
+                <span>@Localizer["lbAuthor"]: @query.Author</span>
+                <i class="fas fa-times" aria-hidden="true"></i>
+            </a>
+        }
+        @if (includesUnavailable)
+        {
+            <a class="filter-chip" href="@BuildUrl(query.Q, query.CategoryId, query.Author, true)">
+                <span>@Localizer["lbIncludeUnavailable"]</span>
+                <i class="fas fa-times" aria-hidden="true"></i>
+            </a>
+        }
+        <a class="filter-chip filter-chip-clear" href="@BuildUrl(null, null, null, true)">
+            @Localizer["lbResetFilter"]
+        </a>
+    </div>
+}

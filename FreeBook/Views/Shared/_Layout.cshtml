@@ -58,6 +58,8 @@ else
 }
 <!-- Font Awesome -->
 <link href="~/web/plugins/fontawesome-free-5.0.1/css/fontawesome-all.css" rel="stylesheet" type="text/css">
+<!-- Bookify Design Tokens (shared with auth and admin) -->
+<link rel="stylesheet" type="text/css" href="~/web/styles/tokens.css" asp-append-version="true">
 <!-- Bookify Public Theme (loads last to override Bootstrap) -->
 <link rel="stylesheet" type="text/css" href="~/web/styles/public-theme.css" asp-append-version="true">
 </head>
@@ -81,26 +83,26 @@ else
             <!-- Main Navigation -->
             <nav class="main-nav" id="main-nav" aria-label="@Localizer["lbMainNavigation"]">
                 <ul class="main-nav-list">
-                    <li class="main-nav-item"><a asp-controller="Home" asp-action="Index">@Localizer["lbHome"]</a></li>
-                    <li class="main-nav-item"><a asp-controller="Home" asp-action="Index" asp-fragment="availableBooks">@Localizer["lbBooks"]</a></li>
+                    <li class="main-nav-item"><a asp-controller="Home" asp-action="Index" bk-nav>@Localizer["lbHome"]</a></li>
+                    <li class="main-nav-item"><a asp-controller="Home" asp-action="Index" asp-fragment="availableBooks" bk-nav data-bk-nav-hash="availableBooks">@Localizer["lbBooks"]</a></li>
 
                     @if (isAdmin)
                     {
-                        <li class="main-nav-item"><a asp-area="Admin" asp-controller="Dashboard" asp-action="Index">@Localizer["lbAdmin"]</a></li>
+                        <li class="main-nav-item"><a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" bk-nav>@Localizer["lbAdmin"]</a></li>
                     }
 
                     @if (isMember)
                     {
-                        <li class="main-nav-item"><a asp-controller="Member" asp-action="Orders">@Localizer["lbOrderBooks"]</a></li>
-                        <li class="main-nav-item"><a asp-controller="Member" asp-action="MyRentals">@Localizer["lbMyRentals"]</a></li>
-                        <li class="main-nav-item"><a asp-controller="Member" asp-action="Subscriptions">@Localizer["lbMySubscriptions"]</a></li>
+                        <li class="main-nav-item"><a asp-controller="Member" asp-action="Orders" bk-nav>@Localizer["lbOrderBooks"]</a></li>
+                        <li class="main-nav-item"><a asp-controller="Member" asp-action="MyRentals" bk-nav>@Localizer["lbMyRentals"]</a></li>
+                        <li class="main-nav-item"><a asp-controller="Member" asp-action="Subscriptions" bk-nav>@Localizer["lbMySubscriptions"]</a></li>
                         <li class="main-nav-item">@await Component.InvokeAsync("MemberNotificationBadge")</li>
                     }
 
                     @if (!isSignedIn)
                     {
-                        <li class="main-nav-item"><a asp-controller="Account" asp-action="Register">@Localizer["lbCreateAccount"]</a></li>
-                        <li class="main-nav-item"><a asp-area="Admin" asp-controller="Accounts" asp-action="Login">@Localizer["lbBtnSignIn"]</a></li>
+                        <li class="main-nav-item"><a asp-controller="Account" asp-action="Register" bk-nav>@Localizer["lbCreateAccount"]</a></li>
+                        <li class="main-nav-item"><a asp-area="Admin" asp-controller="Accounts" asp-action="Login" bk-nav>@Localizer["lbBtnSignIn"]</a></li>
                     }
                 </ul>
             </nav>
@@ -253,10 +255,13 @@ else
 
 </div>
 
+@await Html.PartialAsync("_ToastRegion")
+
 <script src="~/lib/jquery/dist/jquery.min.js" asp-append-version="true"></script>
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
 <script src="~/Admin/plugins/sweetalert2/sweetalert2.all.min.js" asp-append-version="true"></script>
 <script src="~/web/js/nav.js" asp-append-version="true"></script>
+<script src="~/web/js/app.js" asp-append-version="true"></script>
 <script>
     document.querySelectorAll('[data-year]').forEach(function (el) {
         el.textContent = new Date().getFullYear();

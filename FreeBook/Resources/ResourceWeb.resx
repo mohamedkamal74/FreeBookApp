@@ -1988,4 +1988,13 @@
   <data name="msgMembershipInvalidRequestData" xml:space="preserve">
     <value>بيانات طلب العضوية غير مكتملة أو غير صالحة. يرجى رفض الطلب وطلب من العضو تقديم طلب جديد.</value>
   </data>
+  <data name="lbPasswordRulesHint" xml:space="preserve">
+    <value>استخدم 8 أحرف على الأقل تتضمن حرفًا كبيرًا وصغيرًا ورقمًا ورمزًا.</value>
+  </data>
+  <data name="lbShowPassword" xml:space="preserve">
+    <value>إظهار كلمة المرور</value>
+  </data>
+  <data name="lbHidePassword" xml:space="preserve">
+    <value>إخفاء كلمة المرور</value>
+  </data>
 </root>

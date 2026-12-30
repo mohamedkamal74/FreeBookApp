@@ -1,0 +1,107 @@
+/*
+ * Bookify Design Tokens
+ * Single source of truth for public, auth and admin surfaces.
+ * Load BEFORE public-theme.css / Admin theme.css and before any component CSS.
+ * Light is the default; dark is opt-in via data-theme="dark" on <html>
+ * (the same bookify-theme localStorage key is shared by every layout).
+ */
+
+:root {
+  /* Brand */
+  --bk-primary: #5F62EF;
+  --bk-primary-hover: #4F46E5;
+  --bk-primary-light: #E0E7FF;
+  --bk-violet: #8B5CF6;
+  --bk-violet-light: #F5F3FF;
+
+  /* Semantic */
+  --bk-success: #10B981;
+  --bk-success-light: #D1FAE5;
+  --bk-danger: #EF4444;
+  --bk-danger-light: #FEE2E2;
+  --bk-warning: #F59E0B;
+  --bk-warning-light: #FEF3C7;
+  --bk-info: #06B6D4;
+  --bk-info-light: #CFFAFE;
+
+  /* Neutrals */
+  --bk-bg: #F8FAFC;
+  --bk-bg-alt: #F1F5F9;
+  --bk-bg-card: #FFFFFF;
+  --bk-border: #E2E8F0;
+  --bk-border-strong: #CBD5E1;
+  --bk-text: #1E293B;
+  --bk-text-muted: #64748B;
+  --bk-text-light: #94A3B8;
+
+  /* Fixed dark surface for the footer. Deliberately not --bk-text: that token
+     flips to near-white in dark mode and would erase the footer text. */
+  --bk-footer-bg: #0F172A;
+
+  /* Typography */
+  --bk-font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --bk-font-arabic: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --bk-font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  /* Spacing scale */
+  --bk-space-1: 0.25rem;
+  --bk-space-2: 0.5rem;
+  --bk-space-3: 0.75rem;
+  --bk-space-4: 1rem;
+  --bk-space-5: 1.25rem;
+  --bk-space-6: 1.5rem;
+  --bk-space-8: 2rem;
+  --bk-space-10: 2.5rem;
+  --bk-space-12: 3rem;
+  --bk-space-16: 4rem;
+  --bk-space-20: 5rem;
+
+  /* Radius */
+  --bk-radius-sm: 0.375rem;
+  --bk-radius: 0.5rem;
+  --bk-radius-lg: 0.75rem;
+  --bk-radius-xl: 1rem;
+  --bk-radius-2xl: 1.5rem;
+  --bk-radius-full: 9999px;
+
+  /* Shadows */
+  --bk-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --bk-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.06);
+  --bk-shadow-md: 0 4px 6px rgba(15, 23, 42, 0.07), 0 2px 4px rgba(15, 23, 42, 0.06);
+  --bk-shadow-lg: 0 10px 15px rgba(15, 23, 42, 0.1), 0 4px 6px rgba(15, 23, 42, 0.05);
+  --bk-shadow-xl: 0 20px 25px rgba(15, 23, 42, 0.15), 0 10px 10px rgba(15, 23, 42, 0.04);
+  --bk-shadow-inner: inset 0 2px 4px rgba(15, 23, 42, 0.06);
+
+  /* Transitions */
+  --bk-transition-fast: 100ms ease;
+  --bk-transition: 200ms ease;
+  --bk-transition-slow: 300ms ease;
+
+  /* Layout */
+  --bk-container-max: 1200px;
+  --bk-header-height: 72px;
+}
+
+/* Arabic / RTL typography */
+[dir="rtl"] {
+  --bk-font-sans: var(--bk-font-arabic);
+}
+
+/* Dark mode — applied only when the visitor explicitly chooses it.
+   The bootstrap script in the layouts defaults to light and persists the choice
+   in localStorage (bookify-theme). .dark-mode on body is kept for AdminLTE
+   convention. */
+:root[data-theme="dark"],
+html[data-theme="dark"],
+body.dark-mode {
+  --bk-bg: #0F172A;
+  --bk-bg-alt: #1E293B;
+  --bk-bg-card: #1E293B;
+  --bk-border: #334155;
+  --bk-border-strong: #475569;
+  --bk-text: #F1F5F9;
+  --bk-text-muted: #94A3B8;
+  --bk-text-light: #64748B;
+  --bk-primary-light: #312E81;
+  --bk-violet-light: #2E1065;
+}

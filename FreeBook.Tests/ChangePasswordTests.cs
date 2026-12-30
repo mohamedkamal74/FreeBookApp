@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using Infrastructure.ViewModel;
 using Microsoft.AspNetCore.Identity;
@@ -96,8 +95,9 @@ public class ChangePasswordTests : IClassFixture<CustomWebApplicationFactory>
         Assert.True(await CheckPasswordAsync(email, OriginalPassword));
         Assert.False(await CheckPasswordAsync(email, NewPassword));
 
-        var afterPost = await client.GetStringAsync("/Admin/Accounts/ChangePassword?culture=en");
-        Assert.Contains(JsonSerializer.Serialize("Password not changed"), afterPost);
+        var afterPost = WebUtility.HtmlDecode(
+            await client.GetStringAsync("/Admin/Accounts/ChangePassword?culture=en"));
+        Assert.Contains("Password not changed", afterPost);
     }
 
     [Fact]

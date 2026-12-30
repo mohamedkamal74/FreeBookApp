@@ -1,0 +1,97 @@
+@model BookCardModel
+@inject IStringLocalizer<ResourceWeb> Localizer
+@{
+    var book = Model.Book;
+    var coverUrl = BookCoverHelper.Resolve(book.ImageUrl, book.ImageThumbnailUrl, book.BookId);
+    var isAvailable = Model.ForceAvailableBadge || book.IsAvailableForRental;
+    var cardClass = "available-book-card";
+    if (Model.Animate)
+    {
+        cardClass += " animate-fade-in-up";
+    }
+    if (Model.IsSelected)
+    {
+        cardClass += " is-selected";
+    }
+}
+
+<article class="@cardClass" data-book-id="@book.BookId" id="@(string.IsNullOrWhiteSpace(Model.CardId) ? null : Model.CardId)">
+    <div class="available-book-cover">
+        <a asp-controller="Books" asp-action="Details" asp-route-id="@book.BookId"
+           class="available-book-cover-link"
+           aria-label="@($"{Localizer["lbViewDetails"].Value}: {book.Title}")">
+            <img src="@coverUrl" alt="@Localizer["lbCoverImage"]" loading="lazy" />
+        </a>
+        @if (isAvailable)
+        {
+            <span class="available-book-badge">
+                <i class="fas fa-check-circle" aria-hidden="true"></i>
+                @Localizer["lbAvailable"]
+            </span>
+        }
+        else
+        {
+            <span class="available-book-badge is-unavailable">
+                <i class="fas fa-times-circle" aria-hidden="true"></i>
+                @Localizer["lbUnavailable"]
+            </span>
+        }
+    </div>
+    <div class="available-book-body">
+        <h3 class="available-book-title">
+            <a asp-controller="Books" asp-action="Details" asp-route-id="@book.BookId">@book.Title</a>
+        </h3>
+        <dl class="available-book-meta">
+            <div>
+                <dt>@Localizer["lbAuthor"]</dt>
+                <dd>@(string.IsNullOrWhiteSpace(book.AuthorName) ? "—" : book.AuthorName)</dd>
+            </div>
+            <div>
+                <dt>@Localizer["lbCategory"]</dt>
+                <dd>@(string.IsNullOrWhiteSpace(book.CategoryName) ? "—" : book.CategoryName)</dd>
+            </div>
+        </dl>
+        <div class="available-book-actions">
+            <a asp-controller="Books" asp-action="Details" asp-route-id="@book.BookId"
+               class="btn btn-outline-primary available-book-action">
+                <i class="fas fa-info-circle" aria-hidden="true"></i>
+                @Localizer["lbViewDetails"]
+            </a>
+            @if (Model.ActionMode == BookCardActionMode.HomeOrderLink && Model.ShowOrderLink && book.IsAvailableForRental)
+            {
+                <a asp-controller="Member" asp-action="Orders" asp-route-bookId="@book.BookId"
+                   class="btn btn-primary available-book-action">
+                    <i class="fas fa-plus" aria-hidden="true"></i>
+                    @Localizer["lbOrderBook"]
+                </a>
+            }
+            else if (Model.ActionMode == BookCardActionMode.OrderForm)
+            {
+                if (book.IsAvailableForRental)
+                {
+                    <form asp-action="RequestBook" asp-controller="Member" method="post"
+                          data-confirm="@Localizer["msgConfirmRentalRequest"]"
+                          data-confirm-title="@Localizer["lbOrderBook"]">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="BookId" value="@book.BookId" />
+                        <button type="submit" class="btn btn-primary available-book-action" id="orderBook_@book.BookId"
+                                autofocus="@(Model.IsSelected ? "autofocus" : null)"
+                                disabled="@(Model.CanOrder ? null : "disabled")"
+                                aria-disabled="@(Model.CanOrder ? null : "true")"
+                                title="@(Model.CanOrder ? null : Localizer["msgOrderRequiresActiveSubscription"].Value)">
+                            <i class="fas fa-plus" aria-hidden="true"></i>
+                            @Localizer["lbOrderBook"]
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <span class="btn btn-secondary disabled available-book-action" aria-disabled="true">
+                        <i class="fas fa-ban" aria-hidden="true"></i>
+                        @Localizer["lbUnavailable"]
+                    </span>
+                }
+            }
+        </div>
+    </div>
+</article>

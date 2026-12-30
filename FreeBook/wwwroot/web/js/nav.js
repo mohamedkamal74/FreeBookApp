@@ -168,47 +168,10 @@
         });
     }
 
-    function initThemeToggle() {
-        var toggle = document.getElementById('themeToggle');
-        if (!toggle) {
-            return;
-        }
-
-        var icon = toggle.querySelector('i');
-        var STORAGE_KEY = 'bookify-theme';
-
-        function isDark() {
-            return document.documentElement.getAttribute('data-theme') === 'dark';
-        }
-
-        function render() {
-            var dark = isDark();
-            if (icon) {
-                icon.className = dark ? 'fas fa-sun' : 'fas fa-moon';
-            }
-            toggle.setAttribute('aria-pressed', dark ? 'true' : 'false');
-        }
-
-        toggle.addEventListener('click', function () {
-            var next = isDark() ? 'light' : 'dark';
-            document.documentElement.setAttribute('data-theme', next);
-            try {
-                localStorage.setItem(STORAGE_KEY, next);
-            } catch (e) {
-                /* Storage unavailable (private mode); the theme still applies to this page. */
-            }
-            render();
-        });
-
-        // Sync the icon/aria state with the theme the bootstrap script already applied.
-        render();
-    }
-
     function start() {
         init();
         initUserMenus();
         initConfirmForms();
-        initThemeToggle();
     }
 
     if (document.readyState === 'loading') {

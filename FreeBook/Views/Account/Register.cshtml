@@ -1,92 +1,75 @@
 @model PublicRegisterViewModel
 @inject IStringLocalizer<ResourceWeb> Localizer
 @{
-    Layout = null;
+    Layout = "~/Views/Shared/_LayoutAuth.cshtml";
+    ViewData["Title"] = Localizer["lbCreateAccount"].Value;
+    ViewData["AuthTitle"] = Localizer["lbCreateAccount"].Value;
+    ViewData["AuthSubtitle"] = Localizer["lbCreateAccountDesc"].Value;
 }
 
-<!DOCTYPE html>
-<html lang="@CultureInfo.CurrentUICulture.Name" dir="@CultureUi.Direction">
-<head>
-  <meta charset="utf-8">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
-  <title>@Localizer["lbAppTitle"] | @Localizer["lbCreateAccount"]</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+<form asp-controller="Account" asp-action="Register" method="post" class="auth-form">
+    <div asp-validation-summary="All" class="text-danger"></div>
 
-  <link rel="stylesheet" href="~/Admin/plugins/fontawesome-free/css/all.min.css">
-  <link rel="stylesheet" href="~/Admin/plugins/icheck-bootstrap/icheck-bootstrap.min.css">
-  <link rel="stylesheet" href="~/Admin/dist/css/adminlte.min.css">
-  @if (CultureUi.IsArabic)
-  {
-      <link rel="stylesheet" href="~/Admin/dist/css/bootstrap-rtl.min.css">
-      <link rel="preconnect" href="https://fonts.googleapis.com">
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-      <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
-  }
-  <link rel="stylesheet" href="~/Admin/dist/css/theme.css">
-</head>
-<body class="hold-transition login-page">
-<div class="login-box">
-  <div class="login-logo">
-    <a href="@Url.Action("Index", "Home")">
-      <span class="text-white">@Localizer["lbAppTitle"]</span>
-    </a>
-  </div>
-  <div class="card card-login">
-    <div class="card-body login-card-body">
-      <p class="login-box-msg">@Localizer["lbCreateAccountDesc"]</p>
-
-      <form asp-controller="Account" asp-action="Register" method="post">
-        <div asp-validation-summary="All" class="text-danger"></div>
-        <div class="input-group mb-3">
-          <input type="text" class="form-control" asp-for="Name" autocomplete="name" placeholder="@Localizer["lbNameUser"]">
-          <div class="input-group-append">
-            <div class="input-group-text"><span class="fas fa-user"></span></div>
-          </div>
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label">@Localizer["lbNameUser"]</label>
+        <div class="input-group">
+            <span class="input-group-text"><i class="fas fa-user" aria-hidden="true"></i></span>
+            <input type="text" class="form-control" asp-for="Name" autocomplete="name" placeholder="@Localizer["lbNameUser"]">
         </div>
-        <span asp-validation-for="Name" class="text-danger"></span>
-
-        <div class="input-group mb-3">
-          <input type="email" class="form-control" asp-for="Email" autocomplete="email" placeholder="@Localizer["lbEmailPlaceholder"]">
-          <div class="input-group-append">
-            <div class="input-group-text"><span class="fas fa-envelope"></span></div>
-          </div>
-        </div>
-        <span asp-validation-for="Email" class="text-danger"></span>
-
-        <div class="input-group mb-3">
-          <input type="password" class="form-control" asp-for="Password" autocomplete="new-password" placeholder="@Localizer["lbPasswordPlaceholder"]">
-          <div class="input-group-append">
-            <div class="input-group-text"><span class="fas fa-lock"></span></div>
-          </div>
-        </div>
-        <span asp-validation-for="Password" class="text-danger"></span>
-
-        <div class="input-group mb-3">
-          <input type="password" class="form-control" asp-for="ConfirmPassword" autocomplete="new-password" placeholder="@Localizer["lbConfirmpassword"]">
-          <div class="input-group-append">
-            <div class="input-group-text"><span class="fas fa-lock"></span></div>
-          </div>
-        </div>
-        <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
-
-        <div class="row">
-          <div class="col-12">
-            <button type="submit" class="btn btn-primary btn-block">@Localizer["lbCreateAccount"]</button>
-          </div>
-        </div>
-      </form>
-
-      @await Html.PartialAsync("_LanguageSwitcher")
-
-      <p class="mb-0 mt-3">
-        <a asp-area="Admin" asp-controller="Accounts" asp-action="Login">@Localizer["lbBackToLogin"]</a>
-      </p>
+        <span asp-validation-for="Name" class="text-danger small"></span>
     </div>
-  </div>
-</div>
 
-<script src="~/Admin/plugins/jquery/jquery.min.js"></script>
-<script src="~/Admin/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
-@await Html.PartialAsync("_FlashMessage")
-</body>
-</html>
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label">@Localizer["lbEmail"]</label>
+        <div class="input-group">
+            <span class="input-group-text"><i class="fas fa-envelope" aria-hidden="true"></i></span>
+            <input type="email" class="form-control" asp-for="Email" autocomplete="email" placeholder="@Localizer["lbEmailPlaceholder"]">
+        </div>
+        <span asp-validation-for="Email" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-3 password-field">
+        <label asp-for="Password" class="form-label">@Localizer["lbPassword"]</label>
+        <div class="input-group">
+            <span class="input-group-text"><i class="fas fa-lock" aria-hidden="true"></i></span>
+            <input type="password" class="form-control" asp-for="Password" autocomplete="new-password" placeholder="@Localizer["lbPasswordPlaceholder"]">
+            <button type="button" class="btn password-toggle" data-password-toggle="Password"
+                    data-label-show="@Localizer["lbShowPassword"]"
+                    data-label-hide="@Localizer["lbHidePassword"]"
+                    aria-label="@Localizer["lbShowPassword"]" aria-pressed="false">
+                <i class="fas fa-eye" aria-hidden="true"></i>
+            </button>
+        </div>
+        <span asp-validation-for="Password" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-3 password-field">
+        <label asp-for="ConfirmPassword" class="form-label">@Localizer["lbConfirmpassword"]</label>
+        <div class="input-group">
+            <span class="input-group-text"><i class="fas fa-lock" aria-hidden="true"></i></span>
+            <input type="password" class="form-control" asp-for="ConfirmPassword" autocomplete="new-password" placeholder="@Localizer["lbConfirmpassword"]">
+            <button type="button" class="btn password-toggle" data-password-toggle="ConfirmPassword"
+                    data-label-show="@Localizer["lbShowPassword"]"
+                    data-label-hide="@Localizer["lbHidePassword"]"
+                    aria-label="@Localizer["lbShowPassword"]" aria-pressed="false">
+                <i class="fas fa-eye" aria-hidden="true"></i>
+            </button>
+        </div>
+        <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+    </div>
+
+    <p class="auth-hint" role="note">
+        <i class="fas fa-info-circle" aria-hidden="true"></i>
+        <span>@Localizer["lbPasswordRulesHint"]</span>
+    </p>
+
+    <button type="submit" class="btn btn-primary w-100 btn-lg">@Localizer["lbCreateAccount"]</button>
+</form>
+
+<partial name="_GoogleAuthButton" model="@(new GoogleAuthButtonModel())" />
+
+<div class="auth-links">
+    <p class="mb-0">
+        <a asp-area="Admin" asp-controller="Accounts" asp-action="Login">@Localizer["lbBackToLogin"]</a>
+    </p>
+</div>

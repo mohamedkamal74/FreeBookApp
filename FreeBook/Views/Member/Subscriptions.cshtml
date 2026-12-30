@@ -37,10 +37,11 @@
 
         @if (Model.Subscriptions.Count == 0)
         {
-            <div class="available-books-empty" role="status">
-                <i class="fas fa-id-card" aria-hidden="true"></i>
-                <p>@Localizer["lbNoSubscriptions"]</p>
-            </div>
+            <partial name="_EmptyState" model="@(new EmptyStateModel
+            {
+                Icon = "fas fa-id-card",
+                Message = Localizer["lbNoSubscriptions"].Value
+            })" />
         }
         else
         {
@@ -65,15 +66,15 @@
                             <td>
                                 @if (isActive)
                                 {
-                                    <span class="badge text-bg-success">@Localizer["lbActive"]</span>
+                                    <partial name="_StatusBadge" model="@(new StatusBadgeModel { Variant = "success", Text = Localizer["lbActive"].Value })" />
                                 }
                                 else if (isExpired)
                                 {
-                                    <span class="badge text-bg-danger">@Localizer["lbExpired"]</span>
+                                    <partial name="_StatusBadge" model="@(new StatusBadgeModel { Variant = "danger", Text = Localizer["lbExpired"].Value })" />
                                 }
                                 else
                                 {
-                                    <span class="badge text-bg-warning">@Localizer["lbPending"]</span>
+                                    <partial name="_StatusBadge" model="@(new StatusBadgeModel { Variant = "warning", Text = Localizer["lbPending"].Value })" />
                                 }
                             </td>
                             <td>

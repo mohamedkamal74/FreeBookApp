@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using Domin.Entity;
 using Infrastructure.Data;
@@ -53,8 +52,9 @@ public class PasswordRecoveryTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Contains("/Admin/Accounts/ForgotPassword", response.Headers.Location!.OriginalString);
 
-        var afterPost = await client.GetStringAsync(response.Headers.Location.OriginalString);
-        Assert.Contains(JsonSerializer.Serialize(GenericSentMessage), afterPost);
+        var afterPost = WebUtility.HtmlDecode(
+            await client.GetStringAsync(response.Headers.Location.OriginalString));
+        Assert.Contains(GenericSentMessage, afterPost);
         Assert.Empty(_factory.EmailService.Messages);
     }
 
@@ -100,10 +100,10 @@ public class PasswordRecoveryTests : IClassFixture<CustomWebApplicationFactory>
             loginUrl is "/Admin" or "/Admin/Accounts/Login",
             $"Unexpected password-reset redirect: {loginUrl}");
 
-        var afterReset = await client.GetStringAsync(loginUrl);
+        var afterReset = WebUtility.HtmlDecode(await client.GetStringAsync(loginUrl));
         Assert.Contains("name=\"Email\"", afterReset);
         Assert.Contains(
-            JsonSerializer.Serialize("Your password has been reset. Please sign in with the new password."),
+            "Your password has been reset. Please sign in with the new password.",
             afterReset);
 
         Assert.Equal(HttpStatusCode.OK, await TryLoginAsync(client, email, oldPassword));

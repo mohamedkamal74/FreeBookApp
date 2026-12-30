@@ -1,0 +1,237 @@
+/*
+ * Bookify Auth Theme — shared Bootstrap 5 auth layout for sign-in, registration,
+ * recovery and password management pages. Load after tokens.css and
+ * public-theme.css.
+ */
+
+body.auth-page {
+  min-height: 100vh;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--bk-font-sans);
+  color: var(--bk-text);
+  background:
+    radial-gradient(circle at 15% 0%, var(--bk-primary-light) 0, transparent 42%),
+    radial-gradient(circle at 85% 100%, var(--bk-violet-light) 0, transparent 40%),
+    var(--bk-bg);
+}
+
+.auth-shell {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(4.5rem, 9vw, 6rem) var(--bk-space-4) var(--bk-space-8);
+}
+
+.auth-toolbar {
+  position: absolute;
+  top: var(--bk-space-4);
+  inset-inline-end: var(--bk-space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--bk-space-2);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 27rem;
+  padding: clamp(1.5rem, 4vw, 2.25rem);
+  background: var(--bk-bg-card);
+  border: 1px solid var(--bk-border);
+  border-radius: var(--bk-radius-xl);
+  box-shadow: var(--bk-shadow-xl);
+}
+
+.auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bk-space-2);
+  margin-bottom: var(--bk-space-5);
+  color: var(--bk-text);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.auth-brand:hover,
+.auth-brand:focus {
+  color: var(--bk-primary);
+}
+
+.auth-brand img {
+  border-radius: var(--bk-radius);
+}
+
+.auth-header {
+  margin-bottom: var(--bk-space-5);
+}
+
+.auth-title {
+  margin: 0 0 var(--bk-space-2);
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--bk-text);
+}
+
+.auth-subtitle {
+  margin: 0;
+  color: var(--bk-text-muted);
+  line-height: 1.65;
+}
+
+.auth-flash {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--bk-space-2);
+  font-size: 0.9375rem;
+}
+
+.auth-flash i {
+  margin-top: 0.2rem;
+}
+
+.auth-card .form-label {
+  margin-bottom: var(--bk-space-1);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--bk-text);
+}
+
+.auth-card .form-control,
+.auth-card .input-group-text {
+  min-height: 2.75rem;
+  background: var(--bk-bg-card);
+  border-color: var(--bk-border-strong);
+  color: var(--bk-text);
+}
+
+.auth-card .input-group-text {
+  color: var(--bk-text-muted);
+}
+
+.auth-card .form-control:focus {
+  border-color: var(--bk-primary);
+  box-shadow: 0 0 0 0.2rem var(--bk-primary-light);
+}
+
+.auth-card .btn-primary {
+  min-height: 2.75rem;
+  font-weight: 600;
+  background: var(--bk-primary);
+  border-color: var(--bk-primary);
+}
+
+.auth-card .btn-primary:hover,
+.auth-card .btn-primary:focus {
+  background: var(--bk-primary-hover);
+  border-color: var(--bk-primary-hover);
+}
+
+.auth-card .field-validation-error,
+.auth-card .validation-summary-errors {
+  display: block;
+  margin-top: var(--bk-space-1);
+  font-size: 0.8125rem;
+}
+
+.auth-card .validation-summary-valid {
+  display: none;
+}
+
+.auth-hint {
+  display: flex;
+  gap: var(--bk-space-2);
+  margin: calc(-1 * var(--bk-space-1)) 0 var(--bk-space-4);
+  padding: var(--bk-space-2) var(--bk-space-3);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--bk-text-muted);
+  background: var(--bk-bg-alt);
+  border: 1px solid var(--bk-border);
+  border-radius: var(--bk-radius);
+}
+
+.auth-divider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--bk-space-3);
+  margin: var(--bk-space-4) 0;
+  font-size: 0.8125rem;
+  color: var(--bk-text-muted);
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--bk-border);
+}
+
+.btn-google-auth {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--bk-space-2);
+  min-height: 2.75rem;
+  font-weight: 600;
+  color: var(--bk-text);
+  background: var(--bk-bg-card);
+  border: 1px solid var(--bk-border-strong);
+}
+
+.btn-google-auth:hover,
+.btn-google-auth:focus {
+  color: var(--bk-text);
+  background: var(--bk-bg-alt);
+  border-color: var(--bk-primary);
+}
+
+.google-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-links {
+  margin-top: var(--bk-space-5);
+  text-align: center;
+  font-size: 0.9375rem;
+}
+
+.auth-links a {
+  color: var(--bk-primary);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.auth-links a:hover,
+.auth-links a:focus {
+  color: var(--bk-primary-hover);
+  text-decoration: underline;
+}
+
+.auth-footer {
+  margin-top: var(--bk-space-4);
+  font-size: 0.75rem;
+  color: var(--bk-text-light);
+  text-align: center;
+}
+
+@media (max-width: 575.98px) {
+  .auth-toolbar {
+    top: var(--bk-space-3);
+    inset-inline-end: var(--bk-space-3);
+  }
+
+  .auth-card {
+    border-radius: var(--bk-radius-lg);
+  }
+}

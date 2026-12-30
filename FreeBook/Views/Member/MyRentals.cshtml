@@ -28,10 +28,11 @@
         }
         else if (Model.Rentals.Count == 0 || !Model.Rentals.Any(r => r.RentalCopies.Count > 0))
         {
-            <div class="available-books-empty" role="status">
-                <i class="fas fa-book-open" aria-hidden="true"></i>
-                <p>@Localizer["lbNoRentals"]</p>
-            </div>
+            <partial name="_EmptyState" model="@(new EmptyStateModel
+            {
+                Icon = "fas fa-book-open",
+                Message = Localizer["lbNoRentals"].Value
+            })" />
         }
         else
         {
@@ -72,25 +73,21 @@
                                 <td>
                                     @if (isReturned)
                                     {
-                                        <span class="badge text-bg-secondary">@Localizer["lbReturned"]</span>
+                                        <partial name="_StatusBadge" model="@(new StatusBadgeModel { Variant = "secondary", Text = Localizer["lbReturned"].Value })" />
                                     }
                                     else if (isOverdue)
                                     {
-                                        <span class="badge text-bg-danger">@Localizer["lbOverdue"]</span>
+                                        <partial name="_StatusBadge" model="@(new StatusBadgeModel { Variant = "danger", Text = Localizer["lbOverdue"].Value })" />
                                     }
                                     else
                                     {
-                                        <span class="badge text-bg-success">@Localizer["lbActive"]</span>
+                                        <partial name="_StatusBadge" model="@(new StatusBadgeModel { Variant = "success", Text = Localizer["lbActive"].Value })" />
                                     }
                                     @if ((rental.TotalFine ?? 0) > 0)
                                     {
-                                        <span class="badge text-bg-warning">
-                                            @Localizer["lbFine"]: @rental.TotalFine?.ToString("0.00")
-                                            @if (rental.PenaltyPaid)
-                                            {
-                                                <text> (@Localizer["lbPaid"])</text>
-                                            }
-                                        </span>
+                                        var fineText = $"{Localizer["lbFine"].Value}: {rental.TotalFine?.ToString("0.00")}"
+                                            + (rental.PenaltyPaid ? $" ({Localizer["lbPaid"].Value})" : string.Empty);
+                                        <partial name="_StatusBadge" model="@(new StatusBadgeModel { Variant = "warning", Text = fineText })" />
                                     }
                                 </td>
                                 <td>

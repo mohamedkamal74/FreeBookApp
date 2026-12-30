@@ -1,0 +1,14 @@
+@model StatusBadgeModel
+@{
+    var cssClass = string.IsNullOrWhiteSpace(Model.CssClass)
+        ? $"badge text-bg-{Model.Variant}"
+        : $"badge {Model.CssClass}";
+}
+
+<span class="@cssClass">
+    @if (!string.IsNullOrWhiteSpace(Model.Icon))
+    {
+        <i class="@Model.Icon" aria-hidden="true"></i>
+    }
+    @Model.Text
+</span>

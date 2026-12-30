@@ -168,45 +168,12 @@
             <div class="available-books-grid">
                 @foreach (var related in Model.RelatedBooks)
                 {
-                    var relatedCoverUrl = BookCoverHelper.Resolve(
-                        related.ImageUrl,
-                        related.ImageThumbnailUrl,
-                        related.BookId);
-                    <article class="available-book-card" data-book-id="@related.BookId">
-                        <div class="available-book-cover">
-                            <a asp-controller="Books" asp-action="Details" asp-route-id="@related.BookId"
-                               class="available-book-cover-link"
-                               aria-label="@($"{Localizer["lbViewDetails"].Value}: {related.Title}")">
-                                <img src="@relatedCoverUrl" alt="@Localizer["lbCoverImage"]" loading="lazy" />
-                            </a>
-                            <span class="available-book-badge">
-                                <i class="fas fa-check-circle" aria-hidden="true"></i>
-                                @Localizer["lbAvailable"]
-                            </span>
-                        </div>
-                        <div class="available-book-body">
-                            <h3 class="available-book-title">
-                                <a asp-controller="Books" asp-action="Details" asp-route-id="@related.BookId">@related.Title</a>
-                            </h3>
-                            <dl class="available-book-meta">
-                                <div>
-                                    <dt>@Localizer["lbAuthor"]</dt>
-                                    <dd>@(string.IsNullOrWhiteSpace(related.AuthorName) ? "—" : related.AuthorName)</dd>
-                                </div>
-                                <div>
-                                    <dt>@Localizer["lbCategory"]</dt>
-                                    <dd>@(string.IsNullOrWhiteSpace(related.CategoryName) ? "—" : related.CategoryName)</dd>
-                                </div>
-                            </dl>
-                            <div class="available-book-actions">
-                                <a asp-controller="Books" asp-action="Details" asp-route-id="@related.BookId"
-                                   class="btn btn-outline-primary available-book-action">
-                                    <i class="fas fa-info-circle" aria-hidden="true"></i>
-                                    @Localizer["lbViewDetails"]
-                                </a>
-                            </div>
-                        </div>
-                    </article>
+                    <partial name="_BookCard" model="@(new BookCardModel
+                    {
+                        Book = related,
+                        ActionMode = BookCardActionMode.DetailsOnly,
+                        ForceAvailableBadge = true
+                    })" />
                 }
             </div>
         </div>

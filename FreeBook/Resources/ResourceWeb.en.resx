@@ -1883,4 +1883,13 @@ Bookify Library</value>
   <data name="msgMembershipInvalidRequestData" xml:space="preserve">
     <value>The membership request data is incomplete or invalid. Reject the request and ask the member to submit a new one.</value>
   </data>
+  <data name="lbPasswordRulesHint" xml:space="preserve">
+    <value>Use at least 8 characters with uppercase, lowercase, a number, and a symbol.</value>
+  </data>
+  <data name="lbShowPassword" xml:space="preserve">
+    <value>Show password</value>
+  </data>
+  <data name="lbHidePassword" xml:space="preserve">
+    <value>Hide password</value>
+  </data>
 </root>

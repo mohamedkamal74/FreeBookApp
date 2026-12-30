@@ -316,7 +316,8 @@ public class AuthorizationMatrixTests : IClassFixture<CustomWebApplicationFactor
         var html = await client.GetStringAsync("/?culture=en");
 
         AssertPublicAdminLinks(html, expected: false);
-        Assert.Equal(7, CountFeatureCards(html));
+        Assert.Equal(3, CountFeatureCards(html));
+        Assert.Equal(4, CountStatCards(html));
         Assert.Contains("My Summary", html);
         Assert.DoesNotContain("href=\"/Admin\"", ExtractFooter(html));
         Assert.Contains("/Admin/Accounts/ChangePassword", html);
@@ -378,6 +379,8 @@ public class AuthorizationMatrixTests : IClassFixture<CustomWebApplicationFactor
     }
 
     private static int CountFeatureCards(string html) => Regex.Matches(html, "class=\"feature-card").Count;
+
+    private static int CountStatCards(string html) => Regex.Matches(html, "class=\"stat-card\"").Count;
 
     private static void AssertPublicAdminLinks(string html, bool expected)
     {

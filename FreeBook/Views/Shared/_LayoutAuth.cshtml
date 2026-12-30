@@ -1,0 +1,115 @@
+@using Infrastructure.Common.Interfaces
+@inject IStringLocalizer<ResourceWeb> Localizer
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@inject IFlashMessageService Flash
+@{
+    var pageTitle = ViewData["Title"] as string;
+    var documentTitle = string.IsNullOrWhiteSpace(pageTitle)
+        ? Localizer["lbAppTitle"].Value
+        : $"{pageTitle} | {Localizer["lbAppTitle"].Value}";
+    var authTitle = ViewData["AuthTitle"] as string ?? pageTitle ?? Localizer["lbLogin"].Value;
+    var authSubtitle = ViewData["AuthSubtitle"] as string;
+    var message = Flash.Consume();
+}
+<!DOCTYPE html>
+<html lang="@CultureInfo.CurrentUICulture.Name" dir="@CultureUi.Direction">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="@Localizer["lbWelcomeDesc"]">
+    <title>@documentTitle</title>
+    <meta name="request-verification-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken">
+    @* Apply the saved theme before first paint so there is no flash of the wrong theme. *@
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('bookify-theme');
+                document.documentElement.setAttribute('data-theme', saved === 'dark' ? 'dark' : 'light');
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+    <!-- Fonts: Inter (EN) + Cairo (AR) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 (RTL build when the active UI culture is right-to-left) -->
+    @if (CultureUi.IsRightToLeft)
+    {
+        <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.rtl.min.css" asp-append-version="true">
+    }
+    else
+    {
+        <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" asp-append-version="true">
+    }
+    <!-- Font Awesome -->
+    <link href="~/web/plugins/fontawesome-free-5.0.1/css/fontawesome-all.css" rel="stylesheet" type="text/css">
+    <!-- Bookify Design Tokens (shared with public and admin) -->
+    <link rel="stylesheet" type="text/css" href="~/web/styles/tokens.css" asp-append-version="true">
+    <!-- Bookify Public Theme (shared primitives) -->
+    <link rel="stylesheet" type="text/css" href="~/web/styles/public-theme.css" asp-append-version="true">
+    <!-- Bookify Auth Theme -->
+    <link rel="stylesheet" type="text/css" href="~/web/styles/auth.css" asp-append-version="true">
+</head>
+<body class="auth-page">
+
+<a class="skip-link" href="#main-content">@Localizer["lbSkipToContent"]</a>
+
+<main id="main-content" class="auth-shell" tabindex="-1">
+    <div class="auth-toolbar">
+        <button type="button" class="theme-toggle" id="themeToggle"
+                aria-label="@Localizer["lbToggleTheme"]"
+                aria-pressed="false"
+                title="@Localizer["lbToggleTheme"]">
+            <i class="fas fa-moon" aria-hidden="true"></i>
+        </button>
+        @await Html.PartialAsync("_LanguageSwitcher")
+    </div>
+
+    <div class="auth-card">
+        <a class="auth-brand" href="@Url.Action("Index", "Home")">
+            <img src="~/web/images/logo.png" alt="" width="40" height="40">
+            <span>@Localizer["lbAppTitle"]</span>
+        </a>
+
+        <header class="auth-header">
+            <h1 class="auth-title">@authTitle</h1>
+            @if (!string.IsNullOrWhiteSpace(authSubtitle))
+            {
+                <p class="auth-subtitle">@authSubtitle</p>
+            }
+        </header>
+
+        @if (message is not null)
+        {
+            var cssClass = message.Type == FlashMessageDto.SuccessType ? "alert-success" : "alert-danger";
+            var icon = message.Type == FlashMessageDto.SuccessType ? "fa-check-circle" : "fa-exclamation-circle";
+            <div class="alert @cssClass member-flash auth-flash" role="status" aria-live="polite">
+                <i class="fas @icon" aria-hidden="true"></i>
+                <div>
+                    <strong>@message.Title</strong>
+                    <span>@message.Text</span>
+                </div>
+            </div>
+        }
+
+        @RenderBody()
+    </div>
+
+    <p class="auth-footer">&copy; @DateTime.Now.Year @Localizer["lbAppTitle"]</p>
+</main>
+
+@await Html.PartialAsync("_ToastRegion")
+
+<script src="~/lib/jquery/dist/jquery.min.js" asp-append-version="true"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
+<script src="~/Admin/plugins/sweetalert2/sweetalert2.all.min.js" asp-append-version="true"></script>
+<script src="~/web/js/app.js" asp-append-version="true"></script>
+@await Html.PartialAsync("_ValidationScriptsPartial")
+
+@await RenderSectionAsync("Scripts", required: false)
+
+</body>
+</html>

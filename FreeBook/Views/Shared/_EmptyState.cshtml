@@ -1,0 +1,10 @@
+@model EmptyStateModel
+
+<div class="@Model.CssClass" role="status">
+    <i class="@Model.Icon" aria-hidden="true"></i>
+    <p>@Model.Message</p>
+    @if (!string.IsNullOrWhiteSpace(Model.Hint))
+    {
+        <p class="text-muted mb-0">@Model.Hint</p>
+    }
+</div>

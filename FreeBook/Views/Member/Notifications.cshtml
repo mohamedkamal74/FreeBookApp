@@ -43,16 +43,16 @@
 
     string Badge(MemberNotificationDto n) => n.Kind switch
     {
-        MemberNotificationKindDto.Welcome => "text-bg-success",
-        MemberNotificationKindDto.RentalApproved => "text-bg-success",
-        MemberNotificationKindDto.RentalCreated => "text-bg-primary",
-        MemberNotificationKindDto.SubscriptionRenewed => "text-bg-primary",
-        MemberNotificationKindDto.SubscriptionExpiring => "text-bg-info",
-        MemberNotificationKindDto.RentalOverdue => "text-bg-warning",
-        MemberNotificationKindDto.FineApplied => "text-bg-danger",
-        MemberNotificationKindDto.RentalRejected => "text-bg-danger",
-        MemberNotificationKindDto.RentalCancelled => "text-bg-secondary",
-        _ => "text-bg-secondary"
+        MemberNotificationKindDto.Welcome => "success",
+        MemberNotificationKindDto.RentalApproved => "success",
+        MemberNotificationKindDto.RentalCreated => "primary",
+        MemberNotificationKindDto.SubscriptionRenewed => "primary",
+        MemberNotificationKindDto.SubscriptionExpiring => "info",
+        MemberNotificationKindDto.RentalOverdue => "warning",
+        MemberNotificationKindDto.FineApplied => "danger",
+        MemberNotificationKindDto.RentalRejected => "danger",
+        MemberNotificationKindDto.RentalCancelled => "secondary",
+        _ => "secondary"
     };
 }
 
@@ -93,11 +93,12 @@
 
         @if (Model.Notifications.Count == 0)
         {
-            <div class="available-books-empty" role="status">
-                <i class="fas fa-bell" aria-hidden="true"></i>
-                <p>@Localizer["lbNotificationEmpty"]</p>
-                <p class="text-muted mb-0">@Localizer["lbNotificationEmptyHint"]</p>
-            </div>
+            <partial name="_EmptyState" model="@(new EmptyStateModel
+            {
+                Icon = "fas fa-bell",
+                Message = Localizer["lbNotificationEmpty"].Value,
+                Hint = Localizer["lbNotificationEmptyHint"].Value
+            })" />
         }
         else
         {
@@ -116,10 +117,12 @@
                         {
                             <tr class="@(item.IsRead ? "" : "table-primary")">
                                 <td>
-                                    <span class="badge @Badge(item)">
-                                        <i class="@Icon(item)" aria-hidden="true"></i>
-                                        @Title(item)
-                                    </span>
+                                    <partial name="_StatusBadge" model="@(new StatusBadgeModel
+                                    {
+                                        Variant = Badge(item),
+                                        Icon = Icon(item),
+                                        Text = Title(item)
+                                    })" />
                                 </td>
                                 <td>
                                     @if (item.BookTitle is not null &&
@@ -129,7 +132,12 @@
                                     }
                                     @if (!item.IsRead)
                                     {
-                                        <span class="badge text-bg-info ms-1">@Localizer["lbNotificationUnread"]</span>
+                                        <partial name="_StatusBadge" model="@(new StatusBadgeModel
+                                        {
+                                            Variant = "info",
+                                            Text = Localizer["lbNotificationUnread"].Value,
+                                            CssClass = "text-bg-info ms-1"
+                                        })" />
                                     }
                                     @if (!string.IsNullOrWhiteSpace(item.TargetUrl))
                                     {
@@ -163,4 +171,3 @@
         }
     </section>
 </div>
- 5.3.x.

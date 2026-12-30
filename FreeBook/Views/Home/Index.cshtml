@@ -22,6 +22,14 @@
         Action = "Index",
         Fragment = "availableBooks"
     };
+    var filterChipsModel = new FilterChipsModel
+    {
+        Query = Model.Query,
+        Categories = Model.Catalog.Categories,
+        Controller = "Home",
+        Action = "Index",
+        Fragment = "availableBooks"
+    };
 }
 
 <!-- ============================================================
@@ -175,6 +183,7 @@
         </header>
 
         <partial name="_CatalogFilters" model="catalogFilterModel" />
+        <partial name="_FilterChips" model="filterChipsModel" />
 
         @{
             var hasCatalogFilters = !string.IsNullOrWhiteSpace(Model.Query.Q)
@@ -191,73 +200,26 @@
         }
         else if (Model.Catalog.TotalCount == 0)
         {
-            <div class="available-books-empty" role="status">
-                <i class="fas fa-book" aria-hidden="true"></i>
-                <p>@(hasCatalogFilters ? Localizer["lbNoMatchingBooks"].Value : Localizer["lbNoBooksAvailable"].Value)</p>
-            </div>
+            <partial name="_EmptyState" model="@(new EmptyStateModel
+            {
+                Icon = "fas fa-book",
+                Message = hasCatalogFilters
+                    ? Localizer["lbNoMatchingBooks"].Value
+                    : Localizer["lbNoBooksAvailable"].Value
+            })" />
         }
         else
         {
             <div class="available-books-grid">
                 @foreach (var book in Model.Catalog.Items)
                 {
-                    var coverUrl = BookCoverHelper.Resolve(
-                        book.ImageUrl,
-                        book.ImageThumbnailUrl,
-                        book.BookId);
-                    <article class="available-book-card animate-fade-in-up" data-book-id="@book.BookId">
-                        <div class="available-book-cover">
-                            <a asp-controller="Books" asp-action="Details" asp-route-id="@book.BookId"
-                               class="available-book-cover-link"
-                               aria-label="@($"{Localizer["lbViewDetails"].Value}: {book.Title}")">
-                                <img src="@coverUrl" alt="@Localizer["lbCoverImage"]" loading="lazy" />
-                            </a>
-                            @if (book.IsAvailableForRental)
-                            {
-                                <span class="available-book-badge">
-                                    <i class="fas fa-check-circle" aria-hidden="true"></i>
-                                    @Localizer["lbAvailable"]
-                                </span>
-                            }
-                            else
-                            {
-                                <span class="available-book-badge is-unavailable">
-                                    <i class="fas fa-times-circle" aria-hidden="true"></i>
-                                    @Localizer["lbUnavailable"]
-                                </span>
-                            }
-                        </div>
-                        <div class="available-book-body">
-                            <h3 class="available-book-title">
-                                <a asp-controller="Books" asp-action="Details" asp-route-id="@book.BookId">@book.Title</a>
-                            </h3>
-                            <dl class="available-book-meta">
-                                <div>
-                                    <dt>@Localizer["lbAuthor"]</dt>
-                                    <dd>@(string.IsNullOrWhiteSpace(book.AuthorName) ? "—" : book.AuthorName)</dd>
-                                </div>
-                                <div>
-                                    <dt>@Localizer["lbCategory"]</dt>
-                                    <dd>@(string.IsNullOrWhiteSpace(book.CategoryName) ? "—" : book.CategoryName)</dd>
-                                </div>
-                            </dl>
-                            <div class="available-book-actions">
-                                <a asp-controller="Books" asp-action="Details" asp-route-id="@book.BookId"
-                                   class="btn btn-outline-primary available-book-action">
-                                    <i class="fas fa-info-circle" aria-hidden="true"></i>
-                                    @Localizer["lbViewDetails"]
-                                </a>
-                                @if ((!isSignedIn || isMember) && book.IsAvailableForRental)
-                                {
-                                    <a asp-controller="Member" asp-action="Orders" asp-route-bookId="@book.BookId"
-                                       class="btn btn-primary available-book-action">
-                                        <i class="fas fa-plus" aria-hidden="true"></i>
-                                        @Localizer["lbOrderBook"]
-                                    </a>
-                                }
-                            </div>
-                        </div>
-                    </article>
+                    <partial name="_BookCard" model="@(new BookCardModel
+                    {
+                        Book = book,
+                        ActionMode = BookCardActionMode.HomeOrderLink,
+                        ShowOrderLink = !isSignedIn || isMember,
+                        Animate = true
+                    })" />
                 }
             </div>
 
@@ -343,37 +305,42 @@
             <h2 id="member-summary-title" class="animate-fade-in-up">@Localizer["lbMySummary"]</h2>
             <p class="animate-fade-in-up animate-delay-1">@Localizer["lbMySummaryDesc"]</p>
         </header>
-        <div class="features-grid">
-            <article class="feature-card animate-fade-in-up animate-delay-1">
-                <div class="feature-icon"><i class="fas fa-clock"></i></div>
-                <h3 class="feature-title">@Model.MemberSummary.PendingRequestsCount</h3>
-                <p class="feature-description">@Localizer["lbPendingRequests"]</p>
-                <a asp-controller="Member" asp-action="Orders" class="feature-link">@Localizer["lbOrderBooks"] <i class="fas fa-arrow-right"></i></a>
-            </article>
-            <article class="feature-card animate-fade-in-up animate-delay-2">
-                <div class="feature-icon"><i class="fas fa-book-reader"></i></div>
-                <h3 class="feature-title">@Model.MemberSummary.ActiveRentalsCount</h3>
-                <p class="feature-description">@Localizer["lbActiveRentals"]</p>
-                <a asp-controller="Member" asp-action="MyRentals" class="feature-link">@Localizer["lbMyRentals"] <i class="fas fa-arrow-right"></i></a>
-            </article>
-            <article class="feature-card animate-fade-in-up animate-delay-3">
-                <div class="feature-icon"><i class="fas fa-exclamation-triangle"></i></div>
-                <h3 class="feature-title">@Model.MemberSummary.OverdueRentalsCount</h3>
-                <p class="feature-description">@Localizer["lbOverdueRentals"]</p>
-                <a asp-controller="Member" asp-action="MyRentals" class="feature-link">@Localizer["lbMyRentals"] <i class="fas fa-arrow-right"></i></a>
-            </article>
-            <article class="feature-card animate-fade-in-up animate-delay-3">
-                <div class="feature-icon"><i class="fas fa-id-card"></i></div>
-                <h3 class="feature-title">@(Model.MemberSummary.HasActiveSubscription ? Localizer["lbActive"].Value : Localizer["lbInactive"].Value)</h3>
-                <p class="feature-description">
-                    @Localizer["lbSubscriptionStatus"]
-                    @if (Model.MemberSummary.SubscriptionEndDate.HasValue)
-                    {
-                        <span> - @Model.MemberSummary.SubscriptionEndDate.Value.ToLocalTime().ToString("yyyy-MM-dd")</span>
-                    }
-                </p>
-                <a asp-controller="Member" asp-action="Subscriptions" class="feature-link">@Localizer["lbSubscriptions"] <i class="fas fa-arrow-right"></i></a>
-            </article>
+        <div class="stats-grid">
+            <partial name="_StatCard" model="@(new StatCardModel
+            {
+                Icon = "fas fa-clock",
+                Value = Model.MemberSummary.PendingRequestsCount.ToString(),
+                Label = Localizer["lbPendingRequests"].Value,
+                LinkUrl = Url.Action("Orders", "Member"),
+                LinkText = Localizer["lbOrderBooks"].Value
+            })" />
+            <partial name="_StatCard" model="@(new StatCardModel
+            {
+                Icon = "fas fa-book-reader",
+                Value = Model.MemberSummary.ActiveRentalsCount.ToString(),
+                Label = Localizer["lbActiveRentals"].Value,
+                LinkUrl = Url.Action("MyRentals", "Member"),
+                LinkText = Localizer["lbMyRentals"].Value
+            })" />
+            <partial name="_StatCard" model="@(new StatCardModel
+            {
+                Icon = "fas fa-exclamation-triangle",
+                Value = Model.MemberSummary.OverdueRentalsCount.ToString(),
+                Label = Localizer["lbOverdueRentals"].Value,
+                LinkUrl = Url.Action("MyRentals", "Member"),
+                LinkText = Localizer["lbMyRentals"].Value
+            })" />
+            <partial name="_StatCard" model="@(new StatCardModel
+            {
+                Icon = "fas fa-id-card",
+                Value = Model.MemberSummary.HasActiveSubscription ? Localizer["lbActive"].Value : Localizer["lbInactive"].Value,
+                Label = Localizer["lbSubscriptionStatus"].Value,
+                Hint = Model.MemberSummary.SubscriptionEndDate.HasValue
+                    ? Model.MemberSummary.SubscriptionEndDate.Value.ToLocalTime().ToString("yyyy-MM-dd")
+                    : null,
+                LinkUrl = Url.Action("Subscriptions", "Member"),
+                LinkText = Localizer["lbSubscriptions"].Value
+            })" />
         </div>
     </div>
 </section>
