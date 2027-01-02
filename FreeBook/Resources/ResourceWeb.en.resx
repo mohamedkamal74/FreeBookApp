@@ -1958,4 +1958,25 @@ Bookify Library</value>
   <data name="lbFinesReportDesc" xml:space="preserve">
     <value>View and analyze overdue and collected fines from late-returning members</value>
   </data>
+  <data name="lbPopularBooksReport" xml:space="preserve">
+    <value>Popular Books Report</value>
+  </data>
+  <data name="lbViewPopularBooksReport" xml:space="preserve">
+    <value>View Popular Books Report</value>
+  </data>
+  <data name="lbTotalRentals" xml:space="preserve">
+    <value>Total Rentals</value>
+  </data>
+  <data name="lbPopularByCategory" xml:space="preserve">
+    <value>Popular by Category</value>
+  </data>
+  <data name="lbPopularTrend" xml:space="preserve">
+    <value>Popularity Trend</value>
+  </data>
+  <data name="lbCategoryFilter" xml:space="preserve">
+    <value>Category Filter</value>
+  </data>
+  <data name="lbAuthorFilter" xml:space="preserve">
+    <value>Author Filter</value>
+  </data>
 </root>

@@ -32,12 +32,13 @@ public class ReportAdminServiceTests
     {
         var (service, reports) = Create();
         var rows = new List<PopularBookReport> { new() };
-        reports.Setup(x => x.GetPopularBooksAsync())
-            .ReturnsAsync(Result.Success(rows));
+        var filter = new PopularBooksReportFilter();
+        reports.Setup(x => x.GetPopularBooksAsync(filter))
+            .ReturnsAsync(Result.Success(new PopularBooksReportData { Rows = rows }));
 
-        var model = await service.GetPopularBooksAsync();
+        var model = await service.GetPopularBooksAsync(filter);
 
-        Assert.Same(rows, model);
+        Assert.Equal(rows, model.Rows);
     }
 
     [Fact]

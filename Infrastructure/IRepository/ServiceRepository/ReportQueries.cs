@@ -30,26 +30,62 @@ namespace Infrastructure.IRepository.ServiceRepository
                 PenaltyPaid = rental.PenaltyPaid
             };
 
-        internal static IQueryable<PopularBookReport> PopularBooks(FreeBookDbContext context) =>
-            from rentalCopy in context.RentalCopies.AsNoTracking()
-            join bookCopy in context.BookCopies.AsNoTracking() on rentalCopy.BookCopyId equals bookCopy.Id
-            join book in context.books.AsNoTracking() on bookCopy.BookId equals book.Id
-            group book by new
+        internal static IQueryable<PopularBookReport> PopularBooks(
+            FreeBookDbContext context,
+            DateTime? dateFrom = null,
+            DateTime? dateTo = null,
+            Guid? categoryId = null,
+            Guid? authorId = null)
+        {
+            var query = from rentalCopy in context.RentalCopies.AsNoTracking()
+                        join bookCopy in context.BookCopies.AsNoTracking() on rentalCopy.BookCopyId equals bookCopy.Id
+                        join book in context.books.AsNoTracking() on bookCopy.BookId equals book.Id
+                        join rental in context.Rentals.AsNoTracking() on rentalCopy.RentalId equals rental.Id
+                        select new { rentalCopy, bookCopy, book, rental };
+
+            if (dateFrom.HasValue)
             {
-                book.Id,
-                book.Name,
-                AuthorName = book.Author != null ? book.Author.Name : null,
-                CategoryName = book.Category != null ? book.Category.Name : null
+                var fromUtc = DateTime.SpecifyKind(dateFrom.Value.Date, DateTimeKind.Utc);
+                query = query.Where(x => x.rental.StartDate >= fromUtc);
             }
-            into grouped
-            select new PopularBookReport
+
+            if (dateTo.HasValue)
             {
-                BookId = grouped.Key.Id,
-                BookName = grouped.Key.Name,
-                AuthorName = grouped.Key.AuthorName,
-                CategoryName = grouped.Key.CategoryName,
-                RentalCount = grouped.Count()
-            };
+                var toUtc = DateTime.SpecifyKind(dateTo.Value.Date.AddDays(1).AddTicks(-1), DateTimeKind.Utc);
+                query = query.Where(x => x.rental.StartDate <= toUtc);
+            }
+
+            if (categoryId.HasValue)
+            {
+                query = query.Where(x => x.book.CategoryId == categoryId.Value);
+            }
+
+            if (authorId.HasValue)
+            {
+                query = query.Where(x => x.book.AuthorId == authorId.Value);
+            }
+
+            return from x in query
+                   group x by new
+                   {
+                       x.book.Id,
+                       x.book.Name,
+                       AuthorName = x.book.Author != null ? x.book.Author.Name : null,
+                       CategoryName = x.book.Category != null ? x.book.Category.Name : null
+                   }
+                   into grouped
+                   select new PopularBookReport
+                   {
+                       BookId = grouped.Key.Id,
+                       BookName = grouped.Key.Name,
+                       AuthorName = grouped.Key.AuthorName,
+                       CategoryName = grouped.Key.CategoryName,
+                       RentalCount = grouped.Count()
+                   };
+        }
+
+        internal static IQueryable<PopularBookReport> PopularBooks(FreeBookDbContext context) =>
+            PopularBooks(context, null, null, null, null);
 
         internal static IQueryable<ActiveSubscriberReport> ActiveSubscribers(FreeBookDbContext context, DateTime now) =>
             from subscriber in context.Subscribers.AsNoTracking()
@@ -336,6 +372,32 @@ namespace Infrastructure.IRepository.ServiceRepository
             {
                 Id = subscriber.Id,
                 Name = subscriber.FirstName + " " + subscriber.LastName
+            };
+
+        /// <summary>
+        /// Category options for popular books report filter dropdown.
+        /// </summary>
+        internal static IQueryable<ReportFilterOption> PopularBooksCategoryOptions(FreeBookDbContext context) =>
+            from category in context.categories.AsNoTracking()
+            where category.Currentstste > 0
+            orderby category.Name
+            select new ReportFilterOption
+            {
+                Id = category.Id,
+                Name = category.Name
+            };
+
+        /// <summary>
+        /// Author options for popular books report filter dropdown.
+        /// </summary>
+        internal static IQueryable<ReportFilterOption> PopularBooksAuthorOptions(FreeBookDbContext context) =>
+            from author in context.Authors.AsNoTracking()
+            where !author.IsDeleted
+            orderby author.Name
+            select new ReportFilterOption
+            {
+                Id = author.Id,
+                Name = author.Name
             };
     }
 }

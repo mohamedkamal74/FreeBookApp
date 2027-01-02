@@ -1,10 +1,25 @@
-@model List<PopularBookReport>
+@model PopularBooksReportData
 @inject IStringLocalizer<ResourceWeb> Localizer
+@using System.Text.Json
 @{
     ViewData["Title"] = Localizer["lbPopularBooks"];
-}
-@{
     Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+
+    // Chart data computation
+    var popularByCategoryData = Model.Rows
+        .Where(r => !string.IsNullOrEmpty(r.CategoryName))
+        .GroupBy(r => r.CategoryName)
+        .Select(g => new { Category = g.Key, Total = g.Sum(r => r.RentalCount) })
+        .OrderByDescending(x => x.Total)
+        .Take(10)
+        .ToList();
+
+    var popularTrendData = Model.Rows
+        .GroupBy(r => r.BookName)
+        .Select(g => new { Book = g.Key, Total = g.Sum(r => r.RentalCount) })
+        .OrderByDescending(x => x.Total)
+        .Take(10)
+        .ToList();
 }
 
 <div class="content-wrapper">
@@ -24,43 +39,192 @@
         </div>
     </div>
 
-    <div class="card">
-        <div class="card-body">
-            <table id="tablePopular" class="table table-bordered table-hover table-striped">
-                <thead>
-                    <tr>
-                        <th scope="col">@Localizer["lbRank"]</th>
-                        <th scope="col">@Localizer["lbBookName"]</th>
-                        <th scope="col">@Localizer["lbAuthor"]</th>
-                        <th scope="col">@Localizer["lbCategory"]</th>
-                        <th scope="col">@Localizer["lbRentalCount"]</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @{
-                        int rank = 1;
-                        foreach (var item in Model)
-                        {
-                            <tr>
-                                <td>@rank</td>
-                                <td>@item.BookName</td>
-                                <td>@item.AuthorName</td>
-                                <td>@item.CategoryName</td>
-                                <td>@item.RentalCount</td>
-                            </tr>
-                            rank++;
-                        }
-                    }
-                </tbody>
-            </table>
+    <!-- Summary Cards -->
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card card-primary card-outline">
+                <div class="card-body text-center">
+                    <h4>@Localizer["lbPopularBooks"]</h4>
+                    <h2 class="text-primary">@Model.Rows.Count</h2>
+                    <small class="text-muted">@Localizer["lbTotalRentals"]: @Model.TotalRentals</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card card-success card-outline">
+                <div class="card-body text-center">
+                    <h4>@Localizer["lbRentalCount"]</h4>
+                    <h2 class="text-success">@Model.TotalRentals</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card card-info card-outline">
+                <div class="card-body text-center">
+                    <h4>@Localizer["lbTotalRentals"]</h4>
+                    <h2 class="text-info">@Model.TotalRentals</h2>
+                </div>
+            </div>
         </div>
     </div>
 
-    @section Script{
-        <script>
-            $(function () {
-                initReportTable('#tablePopular');
-            });
-        </script>
-    }
+    <!-- Charts Row -->
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">@Localizer["lbPopularByCategory"]</h3>
+                </div>
+                <div class="card-body">
+                    <canvas id="popularByCategoryChart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">@Localizer["lbPopularTrend"]</h3>
+                </div>
+                <div class="card-body">
+                    <canvas id="popularTrendChart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters and Table -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h3 class="card-title mb-0">@Localizer["lbPopularBooks"]</h3>
+                    <form method="get" class="form-inline">
+                        <div class="form-group mr-2">
+                            <label class="mr-2">@Localizer["lbDateFrom"]</label>
+                            <input type="date" name="dateFrom" class="form-control" value="@(Model.Filter.DateFrom?.ToString("yyyy-MM-dd"))" />
+                        </div>
+                        <div class="form-group mr-2">
+                            <label class="mr-2">@Localizer["lbDateTo"]</label>
+                            <input type="date" name="dateTo" class="form-control" value="@(Model.Filter.DateTo?.ToString("yyyy-MM-dd"))" />
+                        </div>
+                        <div class="form-group mr-2">
+                            <label class="mr-2">@Localizer["lbCategoryFilter"]</label>
+                            <select name="categoryId" class="form-control" onchange="this.form.submit()">
+                                <option value="">@Localizer["lbAll"]</option>
+                                @foreach (var cat in Model.Filter.Categories)
+                                {
+                                    var isSelected = Model.Filter.CategoryId == cat.Id;
+                                    <option value="@cat.Id" selected="@isSelected">@cat.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="form-group mr-2">
+                            <label class="mr-2">@Localizer["lbAuthorFilter"]</label>
+                            <select name="authorId" class="form-control" onchange="this.form.submit()">
+                                <option value="">@Localizer["lbAll"]</option>
+                                @foreach (var auth in Model.Filter.Authors)
+                                {
+                                    var isSelected = Model.Filter.AuthorId == auth.Id;
+                                    <option value="@auth.Id" selected="@isSelected">@auth.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary">@Localizer["lbFilter"]</button>
+                        <a asp-action="PopularBooks" class="btn btn-outline-secondary ml-2">@Localizer["lbResetFilter"]</a>
+                    </form>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table id="tablePopular" class="table table-bordered table-hover table-striped">
+                            <thead>
+                                <tr>
+                                    <th scope="col">@Localizer["lbRank"]</th>
+                                    <th scope="col">@Localizer["lbBookName"]</th>
+                                    <th scope="col">@Localizer["lbAuthor"]</th>
+                                    <th scope="col">@Localizer["lbCategory"]</th>
+                                    <th scope="col">@Localizer["lbRentalCount"]</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @{
+                                    int rank = 1;
+                                    foreach (var item in Model.Rows)
+                                    {
+                                        <tr>
+                                            <td>@rank</td>
+                                            <td>@item.BookName</td>
+                                            <td>@item.AuthorName</td>
+                                            <td>@item.CategoryName</td>
+                                            <td>@item.RentalCount</td>
+                                        </tr>
+                                        rank++;
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
+
+@section Scripts {
+    <script src="~/Admin/plugins/chart.js/Chart.min.js"></script>
+    <script>
+        $(function () {
+            initReportTable('#tablePopular');
+
+            // Popular by Category Chart (Pie)
+            var popularByCategoryData = {
+                labels: @Json.Serialize(popularByCategoryData.Select(x => x.Category)),
+                values: @Json.Serialize(popularByCategoryData.Select(x => x.Total))
+            };
+            new Chart(document.getElementById('popularByCategoryChart'), {
+                type: 'pie',
+                data: {
+                    labels: popularByCategoryData.labels,
+                    datasets: [{
+                        label: @Json.Serialize(Localizer["lbPopularByCategory"].Value),
+                        data: popularByCategoryData.values,
+                        backgroundColor: [
+                            '#007bff', '#28a745', '#dc3545', '#ffc107', '#17a2b8',
+                            '#6f42c1', '#fd7e14', '#20c997', '#6c757d', '#343a40'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    title: { display: true, text: @Json.Serialize(Localizer["lbPopularByCategory"].Value), fontSize: 16 }
+                }
+            });
+
+            // Popular Trend Chart (Bar - top 10 books)
+            var popularTrendData = {
+                labels: @Json.Serialize(popularTrendData.Select(x => x.Book)),
+                values: @Json.Serialize(popularTrendData.Select(x => x.Total))
+            };
+            new Chart(document.getElementById('popularTrendChart'), {
+                type: 'bar',
+                data: {
+                    labels: popularTrendData.labels,
+                    datasets: [{
+                        label: @Json.Serialize(Localizer["lbRentalCount"].Value),
+                        data: popularTrendData.values,
+                        backgroundColor: '#007bff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    title: { display: true, text: @Json.Serialize(Localizer["lbPopularTrend"].Value), fontSize: 16 },
+                    scales: {
+                        x: { beginAtZero: true }
+                    }
+                }
+            });
+        });
+    </script>
+}

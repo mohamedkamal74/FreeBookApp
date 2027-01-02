@@ -237,5 +237,74 @@ namespace Infrastructure.IRepository.ServiceRepository
                 return Result.Failure<List<ReportFilterOption>>(ErrorCodes.ReportError, "Failed to load fine subscribers", ex.Message);
             }
         }
+
+        public async Task<Result<PopularBooksReportData>> GetPopularBooksAsync(PopularBooksReportFilter filter)
+        {
+            try
+            {
+                var rows = await ReportQueries.PopularBooks(
+                        _context,
+                        filter.DateFrom,
+                        filter.DateTo,
+                        filter.CategoryId,
+                        filter.AuthorId)
+                    .OrderByDescending(r => r.RentalCount)
+                    .Take(20)
+                    .ToListAsync();
+
+                var categories = await ReportQueries.PopularBooksCategoryOptions(_context).ToListAsync();
+                var authors = await ReportQueries.PopularBooksAuthorOptions(_context).ToListAsync();
+
+                var data = new PopularBooksReportData
+                {
+                    Rows = rows,
+                    Filter = new PopularBooksReportFilter
+                    {
+                        DateFrom = filter.DateFrom,
+                        DateTo = filter.DateTo,
+                        CategoryId = filter.CategoryId,
+                        AuthorId = filter.AuthorId,
+                        Categories = categories,
+                        Authors = authors
+                    },
+                    TotalRentals = rows.Sum(r => r.RentalCount)
+                };
+
+                return Result.Success(data);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error building the popular books report");
+                return Result.Failure<PopularBooksReportData>(ErrorCodes.ReportError, "Failed to build the popular books report", ex.Message);
+            }
+        }
+
+        public async Task<Result<List<ReportFilterOption>>> GetPopularBooksCategoriesAsync()
+        {
+            try
+            {
+                var rows = await ReportQueries.PopularBooksCategoryOptions(_context).ToListAsync();
+                return Result.Success(rows);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading popular books categories");
+                return Result.Failure<List<ReportFilterOption>>(ErrorCodes.ReportError, "Failed to load popular books categories", ex.Message);
+            }
+        }
+
+        public async Task<Result<List<ReportFilterOption>>> GetPopularBooksAuthorsAsync()
+        {
+            try
+            {
+                var rows = await ReportQueries.PopularBooksAuthorOptions(_context).ToListAsync();
+                return Result.Success(rows);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading popular books authors");
+                return Result.Failure<List<ReportFilterOption>>(ErrorCodes.ReportError, "Failed to load popular books authors", ex.Message);
+            }
+        }
     }
 }

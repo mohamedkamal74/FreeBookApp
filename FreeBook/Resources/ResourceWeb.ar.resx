@@ -1958,4 +1958,25 @@
   <data name="lbFinesReportDesc" xml:space="preserve">
     <value>عرض وتحليل الغرامات المستحقة والمحصلة من الأعضاء المتأخرين</value>
   </data>
+  <data name="lbPopularBooksReport" xml:space="preserve">
+    <value>تقرير الكتب الأكثر استعارة</value>
+  </data>
+  <data name="lbViewPopularBooksReport" xml:space="preserve">
+    <value>عرض تقرير الكتب الأكثر استعارة</value>
+  </data>
+  <data name="lbTotalRentals" xml:space="preserve">
+    <value>إجمالي الاستعارات</value>
+  </data>
+  <data name="lbPopularByCategory" xml:space="preserve">
+    <value>الأكثر استعارة حسب الفئة</value>
+  </data>
+  <data name="lbPopularTrend" xml:space="preserve">
+    <value>اتجاه الاستعارات</value>
+  </data>
+  <data name="lbCategoryFilter" xml:space="preserve">
+    <value>فلتر الفئة</value>
+  </data>
+  <data name="lbAuthorFilter" xml:space="preserve">
+    <value>فلتر المؤلف</value>
+  </data>
 </root>

@@ -211,4 +211,37 @@ namespace Infrastructure.ViewModel
         public List<string> Labels { get; set; } = new();
         public List<decimal> Values { get; set; } = new();
     }
+
+    /// <summary>Filter options for the popular books report.</summary>
+    public sealed class PopularBooksReportFilter
+    {
+        public DateTime? DateFrom { get; set; }
+        public DateTime? DateTo { get; set; }
+        public Guid? CategoryId { get; set; }
+        public Guid? AuthorId { get; set; }
+        public List<ReportFilterOption> Categories { get; set; } = new();
+        public List<ReportFilterOption> Authors { get; set; } = new();
+    }
+
+    /// <summary>Popular books report result including rows, filter options, and summary.</summary>
+    public sealed class PopularBooksReportData
+    {
+        public List<PopularBookReport> Rows { get; set; } = new();
+        public PopularBooksReportFilter Filter { get; set; } = new();
+        public int TotalRentals { get; set; }
+    }
+
+    /// <summary>Chart data for popular books by category.</summary>
+    public sealed class PopularBooksCategoryChartData
+    {
+        public List<string> Labels { get; set; } = new();
+        public List<int> Values { get; set; } = new();
+    }
+
+    /// <summary>Chart data for popular books trend over time.</summary>
+    public sealed class PopularBooksTrendChartData
+    {
+        public List<string> Labels { get; set; } = new();
+        public List<int> Values { get; set; } = new();
+    }
 }

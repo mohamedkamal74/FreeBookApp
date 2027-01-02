@@ -23,8 +23,26 @@ namespace FreeBook.Areas.Admin.Controllers
         public async Task<IActionResult> OverdueBooks() =>
             View(await _reports.GetOverdueBooksAsync());
 
-        public async Task<IActionResult> PopularBooks() =>
-            View(await _reports.GetPopularBooksAsync());
+        public async Task<IActionResult> PopularBooks(
+            DateTime? dateFrom = null,
+            DateTime? dateTo = null,
+            Guid? categoryId = null,
+            Guid? authorId = null)
+        {
+            var filter = new PopularBooksReportFilter
+            {
+                DateFrom = dateFrom,
+                DateTo = dateTo,
+                CategoryId = categoryId,
+                AuthorId = authorId
+            };
+
+            var data = await _reports.GetPopularBooksAsync(filter);
+            data.Filter.Categories = await _reports.GetPopularBooksCategoriesAsync();
+            data.Filter.Authors = await _reports.GetPopularBooksAuthorsAsync();
+            return View(data);
+        }
+
 
         public async Task<IActionResult> ActiveSubscribers() =>
             View(await _reports.GetActiveSubscribersAsync());

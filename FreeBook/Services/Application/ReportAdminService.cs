@@ -27,10 +27,10 @@ namespace FreeBook.Services.Application
             return result.ValueOr(new List<OverdueBookReport>());
         }
 
-        public async Task<List<PopularBookReport>> GetPopularBooksAsync()
+        public async Task<PopularBooksReportData> GetPopularBooksAsync(PopularBooksReportFilter filter)
         {
-            var result = await _reports.GetPopularBooksAsync();
-            return result.ValueOr(new List<PopularBookReport>());
+            var result = await _reports.GetPopularBooksAsync(filter);
+            return result.ValueOr(new PopularBooksReportData { Filter = filter });
         }
 
         public async Task<List<ActiveSubscriberReport>> GetActiveSubscribersAsync()
@@ -78,6 +78,18 @@ namespace FreeBook.Services.Application
         public async Task<List<ReportFilterOption>> GetFineSubscribersAsync()
         {
             var result = await _reports.GetFineSubscribersAsync();
+            return result.ValueOr(new List<ReportFilterOption>());
+        }
+
+        public async Task<List<ReportFilterOption>> GetPopularBooksCategoriesAsync()
+        {
+            var result = await _reports.GetPopularBooksCategoriesAsync();
+            return result.ValueOr(new List<ReportFilterOption>());
+        }
+
+        public async Task<List<ReportFilterOption>> GetPopularBooksAuthorsAsync()
+        {
+            var result = await _reports.GetPopularBooksAuthorsAsync();
             return result.ValueOr(new List<ReportFilterOption>());
         }
     }

@@ -6,7 +6,7 @@ namespace Infrastructure.IRepository
     public interface IReportRepository
     {
         Task<Result<List<OverdueBookReport>>> GetOverdueBooksAsync();
-        Task<Result<List<PopularBookReport>>> GetPopularBooksAsync();
+        Task<Result<PopularBooksReportData>> GetPopularBooksAsync(PopularBooksReportFilter filter);
         Task<Result<List<ActiveSubscriberReport>>> GetActiveSubscribersAsync();
         Task<Result<ExpiringSubscriptionsData>> GetExpiringSubscriptionsAsync(int days);
         Task<Result<RentalHistoryData>> GetRentalHistoryAsync(Guid? subscriberId);
@@ -15,5 +15,7 @@ namespace Infrastructure.IRepository
         Task<Result<BookInventoryReportData>> GetBooksAsync(BookInventoryQuery query);
         Task<Result<FinesReportData>> GetFinesAsync(FineReportFilter filter);
         Task<Result<List<ReportFilterOption>>> GetFineSubscribersAsync();
+        Task<Result<List<ReportFilterOption>>> GetPopularBooksCategoriesAsync();
+        Task<Result<List<ReportFilterOption>>> GetPopularBooksAuthorsAsync();
     }
 }
