@@ -13,5 +13,7 @@ namespace Infrastructure.IRepository
         Task<Result<List<BooksByCategoryReport>>> GetBooksByCategoryAsync();
         Task<Result<List<BooksByAuthorReport>>> GetBooksByAuthorAsync();
         Task<Result<BookInventoryReportData>> GetBooksAsync(BookInventoryQuery query);
+        Task<Result<FinesReportData>> GetFinesAsync(FineReportFilter filter);
+        Task<Result<List<ReportFilterOption>>> GetFineSubscribersAsync();
     }
 }

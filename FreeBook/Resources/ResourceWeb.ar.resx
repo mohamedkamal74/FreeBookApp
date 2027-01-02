@@ -1907,4 +1907,55 @@
   <data name="msgNotificationActionFailed" xml:space="preserve">
     <value>تعذر تحديث الإشعارات. يرجى المحاولة مرة أخرى.</value>
   </data>
+  <data name="lbFinesReport" xml:space="preserve">
+    <value>تقرير الغرامات</value>
+  </data>
+  <data name="lbViewFinesReport" xml:space="preserve">
+    <value>عرض تقرير الغرامات</value>
+  </data>
+  <data name="lbTotalFines" xml:space="preserve">
+    <value>إجمالي الغرامات</value>
+  </data>
+  <data name="lbCollectedFines" xml:space="preserve">
+    <value>الغرامات المحصلة</value>
+  </data>
+  <data name="lbPendingFines" xml:space="preserve">
+    <value>الغرامات المستحقة</value>
+  </data>
+  <data name="lbOverdueCount" xml:space="preserve">
+    <value>عدد المتأخرات</value>
+  </data>
+  <data name="lbFineAmount" xml:space="preserve">
+    <value>قيمة الغرامة</value>
+  </data>
+  <data name="lbFineAppliedOn" xml:space="preserve">
+    <value>تاريخ تطبيق الغرامة</value>
+  </data>
+  <data name="lbPenaltyPaidOn" xml:space="preserve">
+    <value>تاريخ سداد الغرامة</value>
+  </data>
+  <data name="lbPaymentStatus" xml:space="preserve">
+    <value>حالة الدفع</value>
+  </data>
+  <data name="lbExport" xml:space="preserve">
+    <value>تصدير</value>
+  </data>
+  <data name="lbDateFrom" xml:space="preserve">
+    <value>من تاريخ</value>
+  </data>
+  <data name="lbDateTo" xml:space="preserve">
+    <value>إلى تاريخ</value>
+  </data>
+  <data name="lbFinesOverTime" xml:space="preserve">
+    <value>الغرامات عبر الزمن</value>
+  </data>
+  <data name="lbFinesByCategory" xml:space="preserve">
+    <value>الغرامات حسب الفئة</value>
+  </data>
+  <data name="lbTopSubscribersByFines" xml:space="preserve">
+    <value>أكثر المستفيدين غرامات</value>
+  </data>
+  <data name="lbFinesReportDesc" xml:space="preserve">
+    <value>عرض وتحليل الغرامات المستحقة والمحصلة من الأعضاء المتأخرين</value>
+  </data>
 </root>

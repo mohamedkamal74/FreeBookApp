@@ -1907,4 +1907,55 @@ Bookify Library</value>
   <data name="msgNotificationActionFailed" xml:space="preserve">
     <value>The notification could not be updated. Please try again.</value>
   </data>
+  <data name="lbFinesReport" xml:space="preserve">
+    <value>Fines Report</value>
+  </data>
+  <data name="lbViewFinesReport" xml:space="preserve">
+    <value>View Fines Report</value>
+  </data>
+  <data name="lbTotalFines" xml:space="preserve">
+    <value>Total Fines</value>
+  </data>
+  <data name="lbCollectedFines" xml:space="preserve">
+    <value>Collected Fines</value>
+  </data>
+  <data name="lbPendingFines" xml:space="preserve">
+    <value>Pending Fines</value>
+  </data>
+  <data name="lbOverdueCount" xml:space="preserve">
+    <value>Overdue Count</value>
+  </data>
+  <data name="lbFineAmount" xml:space="preserve">
+    <value>Fine Amount</value>
+  </data>
+  <data name="lbFineAppliedOn" xml:space="preserve">
+    <value>Fine Applied On</value>
+  </data>
+  <data name="lbPenaltyPaidOn" xml:space="preserve">
+    <value>Penalty Paid On</value>
+  </data>
+  <data name="lbPaymentStatus" xml:space="preserve">
+    <value>Payment Status</value>
+  </data>
+  <data name="lbExport" xml:space="preserve">
+    <value>Export</value>
+  </data>
+  <data name="lbDateFrom" xml:space="preserve">
+    <value>Date From</value>
+  </data>
+  <data name="lbDateTo" xml:space="preserve">
+    <value>Date To</value>
+  </data>
+  <data name="lbFinesOverTime" xml:space="preserve">
+    <value>Fines Over Time</value>
+  </data>
+  <data name="lbFinesByCategory" xml:space="preserve">
+    <value>Fines by Category</value>
+  </data>
+  <data name="lbTopSubscribersByFines" xml:space="preserve">
+    <value>Top Subscribers by Fines</value>
+  </data>
+  <data name="lbFinesReportDesc" xml:space="preserve">
+    <value>View and analyze overdue and collected fines from late-returning members</value>
+  </data>
 </root>

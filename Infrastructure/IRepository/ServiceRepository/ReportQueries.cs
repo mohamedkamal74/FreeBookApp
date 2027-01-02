@@ -1,3 +1,4 @@
+using System;
 using Domin.Entity;
 using Infrastructure.Data;
 using Infrastructure.ViewModel;
@@ -245,5 +246,96 @@ namespace Infrastructure.IRepository.ServiceRepository
 
         internal static IQueryable<ReportFilterOption> CategoryOptions(FreeBookDbContext context) =>
             ReportFilterQueries.CategoryOptions(context);
+
+        /// <summary>
+        /// Fines report rows with full details per rental.
+        /// </summary>
+        internal static IQueryable<FineReportRow> FineReportRows(
+            FreeBookDbContext context,
+            DateTime? dateFrom,
+            DateTime? dateTo,
+            Guid? subscriberId,
+            FinePaymentStatus? paymentStatus)
+        {
+            var query = from rental in context.Rentals.AsNoTracking()
+                        where rental.TotalFine.HasValue && rental.TotalFine.Value > 0
+                        select rental;
+
+            if (dateFrom.HasValue)
+            {
+                var fromUtc = DateTime.SpecifyKind(dateFrom.Value.Date, DateTimeKind.Utc);
+                query = query.Where(r => r.StartDate >= fromUtc);
+            }
+
+            if (dateTo.HasValue)
+            {
+                var toUtc = DateTime.SpecifyKind(dateTo.Value.Date.AddDays(1).AddTicks(-1), DateTimeKind.Utc);
+                query = query.Where(r => r.StartDate <= toUtc);
+            }
+
+            if (subscriberId.HasValue)
+            {
+                query = query.Where(r => r.SubscriberId == subscriberId.Value);
+            }
+
+            if (paymentStatus.HasValue)
+            {
+                if (paymentStatus == FinePaymentStatus.Paid)
+                    query = query.Where(r => r.PenaltyPaid);
+                else if (paymentStatus == FinePaymentStatus.Pending)
+                    query = query.Where(r => !r.PenaltyPaid);
+            }
+
+            return from rental in query
+                   join subscriber in context.Subscribers.AsNoTracking()
+                       on rental.SubscriberId equals subscriber.Id
+                   from copy in rental.RentalCopies.DefaultIfEmpty()
+                   join bookCopy in context.BookCopies.AsNoTracking()
+                       on copy.BookCopyId equals bookCopy.Id into bookCopyGroup
+                   from bookCopy in bookCopyGroup.DefaultIfEmpty()
+                   join book in context.books.AsNoTracking()
+                       on bookCopy.BookId equals book.Id into bookGroup
+                   from book in bookGroup.DefaultIfEmpty()
+                   join author in context.Authors.AsNoTracking()
+                       on book.AuthorId equals author.Id into authorGroup
+                   from author in authorGroup.DefaultIfEmpty()
+                   join category in context.categories.AsNoTracking()
+                       on book.CategoryId equals category.Id into categoryGroup
+                   from category in categoryGroup.DefaultIfEmpty()
+                   orderby rental.StartDate descending
+                   select new FineReportRow
+                   {
+                       RentalId = rental.Id,
+                       SubscriberName = subscriber.FirstName + " " + subscriber.LastName,
+                       SubscriberNationalId = subscriber.NationalId,
+                       SubscriberMobile = subscriber.MobileNumber,
+                       BookName = book != null ? book.Name : null,
+                       AuthorName = author != null ? author.Name : null,
+                       CategoryName = category != null ? category.Name : null,
+                       RentalDate = rental.StartDate,
+                       EndDate = copy.EndDate,
+                       ReturnDate = copy.ReturnDate,
+                       DaysOverdue = copy.ReturnDate.HasValue
+                           ? (int)(copy.ReturnDate.Value - copy.EndDate).TotalDays
+                           : (int)(DateTime.UtcNow - copy.EndDate).TotalDays,
+                       FineAmount = rental.TotalFine.Value,
+                       PenaltyPaid = rental.PenaltyPaid,
+                       FineAppliedOn = rental.FineAppliedOn,
+                       PenaltyPaidOn = rental.PenaltyPaidOn
+                   };
+        }
+
+        /// <summary>
+        /// Subscriber options for fines report filter dropdown.
+        /// </summary>
+        internal static IQueryable<ReportFilterOption> FineSubscriberOptions(FreeBookDbContext context) =>
+            from subscriber in context.Subscribers.AsNoTracking()
+            where subscriber.Subscriptions.Any()
+            orderby subscriber.FirstName, subscriber.LastName
+            select new ReportFilterOption
+            {
+                Id = subscriber.Id,
+                Name = subscriber.FirstName + " " + subscriber.LastName
+            };
     }
 }

@@ -1,0 +1,282 @@
+@model FinesReportData
+@inject IStringLocalizer<ResourceWeb> Localizer
+@using System.Text.Json
+@{
+    ViewData["Title"] = Localizer["lbFinesReport"];
+    Layout = "~/Areas/Admin/Views/Shared/_LayoutAdmin.cshtml";
+
+    // Chart data computation
+    var finesOverTimeData = Model.Rows
+        .GroupBy(r => r.FineAppliedOn?.Date ?? r.RentalDate.Date)
+        .Select(g => new { Date = g.Key, Total = g.Sum(r => r.FineAmount) })
+        .OrderBy(x => x.Date)
+        .ToList();
+
+    var finesByCategoryData = Model.Rows
+        .GroupBy(r => r.CategoryName ?? "Unknown")
+        .Select(g => new { Category = g.Key, Total = g.Sum(r => r.FineAmount) })
+        .OrderByDescending(x => x.Total)
+        .ToList();
+
+    var topSubscribersData = Model.Rows
+        .GroupBy(r => r.SubscriberName ?? "Unknown")
+        .Select(g => new { Subscriber = g.Key, Total = g.Sum(r => r.FineAmount) })
+        .OrderByDescending(x => x.Total)
+        .Take(10)
+        .ToList();
+}
+
+<div class="content-wrapper">
+    <div class="content-header">
+        <div class="container-fluid">
+            <div class="row mb-2">
+                <div class="col-sm-6">
+                    <h1 class="m-0 text-dark">@Localizer["lbFinesReport"]</h1>
+                </div>
+                <div class="col-sm-6">
+                    <ol class="breadcrumb float-sm-right">
+                        <li class="breadcrumb-item"><a href="/Admin/Reports">@Localizer["lbReports"]</a></li>
+                        <li class="breadcrumb-item active">@Localizer["lbFinesReport"]</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row">
+        <div class="col-md-3">
+            <div class="card card-danger card-outline">
+                <div class="card-body text-center">
+                    <h4>@Localizer["lbOverdueCount"]</h4>
+                    <h2 class="text-danger">@Model.Summary.TotalOverdueRentals</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card card-dark card-outline">
+                <div class="card-body text-center">
+                    <h4>@Localizer["lbTotalFines"]</h4>
+                    <h2 class="text-dark">@Model.Summary.TotalFines.ToString("0.00")</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card card-success card-outline">
+                <div class="card-body text-center">
+                    <h4>@Localizer["lbCollectedFines"]</h4>
+                    <h2 class="text-success">@Model.Summary.CollectedFines.ToString("0.00")</h2>
+                    <small class="text-muted">@Model.Summary.PaidCount @Localizer["lbPaid"]</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card card-warning card-outline">
+                <div class="card-body text-center">
+                    <h4>@Localizer["lbPendingFines"]</h4>
+                    <h2 class="text-warning">@Model.Summary.PendingFines.ToString("0.00")</h2>
+                    <small class="text-muted">@Model.Summary.PendingCount @Localizer["lbPending"]</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">@Localizer["lbFinesOverTime"]</h3>
+                </div>
+                <div class="card-body">
+                    <canvas id="finesOverTimeChart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">@Localizer["lbFinesByCategory"]</h3>
+                </div>
+                <div class="card-body">
+                    <canvas id="finesByCategoryChart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">@Localizer["lbTopSubscribersByFines"]</h3>
+                </div>
+                <div class="card-body">
+                    <canvas id="topSubscribersFinesChart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters and Table -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h3 class="card-title mb-0">@Localizer["lbFinesReport"]</h3>
+                    <form method="get" class="form-inline">
+                        <div class="form-group mr-2">
+                            <label class="mr-2">@Localizer["lbDateFrom"]</label>
+                            <input type="date" name="dateFrom" class="form-control" value="@(Model.Filter.DateFrom?.ToString("yyyy-MM-dd"))" />
+                        </div>
+                        <div class="form-group mr-2">
+                            <label class="mr-2">@Localizer["lbDateTo"]</label>
+                            <input type="date" name="dateTo" class="form-control" value="@(Model.Filter.DateTo?.ToString("yyyy-MM-dd"))" />
+                        </div>
+                        <div class="form-group mr-2">
+                            <label class="mr-2">@Localizer["lbSubscriber"]</label>
+                            <select name="subscriberId" class="form-control" onchange="this.form.submit()">
+                                <option value="">@Localizer["lbAllSubscribers"]</option>
+                                @foreach (var sub in Model.Filter.Subscribers)
+                                {
+                                    var isSelected = Model.Filter.SubscriberId == sub.Id;
+                                    <option value="@sub.Id" selected="@isSelected">@sub.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="form-group mr-2">
+                            <label class="mr-2">@Localizer["lbPaymentStatus"]</label>
+                            <select name="paymentStatus" class="form-control" onchange="this.form.submit()">
+                                <option value="" selected="@(!Model.Filter.PaymentStatus.HasValue)">@Localizer["lbAll"]</option>
+                                <option value="1" selected="@((int?)Model.Filter.PaymentStatus == 1)">@Localizer["lbPaid"]</option>
+                                <option value="2" selected="@((int?)Model.Filter.PaymentStatus == 2)">@Localizer["lbPending"]</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary">@Localizer["lbFilter"]</button>
+                        <a asp-action="Fines" class="btn btn-outline-secondary ml-2">@Localizer["lbResetFilter"]</a>
+                    </form>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table id="tableFines" class="table table-bordered table-hover table-striped">
+                            <thead>
+                                <tr>
+                                    <th scope="col">@Localizer["lbSubscriber"]</th>
+                                    <th scope="col">@Localizer["lbBookName"]</th>
+                                    <th scope="col">@Localizer["lbRentalDate"]</th>
+                                    <th scope="col">@Localizer["lbEndDate"]</th>
+                                    <th scope="col">@Localizer["lbReturnDate"]</th>
+                                    <th scope="col">@Localizer["lbDaysOverdue"]</th>
+                                    <th scope="col">@Localizer["lbFineAmount"]</th>
+                                    <th scope="col">@Localizer["lbPenaltyPaid"]</th>
+                                    <th scope="col">@Localizer["lbFineAppliedOn"]</th>
+                                    <th scope="col">@Localizer["lbPenaltyPaidOn"]</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var fine in Model.Rows)
+                                {
+                                    var statusClass = fine.PenaltyPaid ? "badge-success" : "badge-warning";
+                                    var statusText = fine.PenaltyPaid ? Localizer["lbPaid"] : Localizer["lbPending"];
+                                    <tr>
+                                        <td>@fine.SubscriberName</td>
+                                        <td>@fine.BookName</td>
+                                        <td>@fine.RentalDate.ToString("yyyy-MM-dd")</td>
+                                        <td>@fine.EndDate.ToString("yyyy-MM-dd")</td>
+                                        <td>@(fine.ReturnDate?.ToString("yyyy-MM-dd") ?? "-")</td>
+                                        <td>@fine.DaysOverdue</td>
+                                        <td>@fine.FineAmount.ToString("0.00")</td>
+                                        <td><span class="badge @statusClass">@statusText</span></td>
+                                        <td>@(fine.FineAppliedOn?.ToString("yyyy-MM-dd") ?? "-")</td>
+                                        <td>@(fine.PenaltyPaidOn?.ToString("yyyy-MM-dd") ?? "-")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/Admin/plugins/chart.js/Chart.min.js"></script>
+    <script>
+        $(function () {
+            initReportTable('#tableFines');
+
+            // Fines Over Time Chart (Line)
+            var finesOverTimeData = {
+                labels: @Json.Serialize(finesOverTimeData.Select(x => x.Date.ToString("yyyy-MM-dd"))),
+                values: @Json.Serialize(finesOverTimeData.Select(x => Math.Round(x.Total, 2)))
+            };
+            new Chart(document.getElementById('finesOverTimeChart'), {
+                type: 'line',
+                data: {
+                    labels: finesOverTimeData.labels,
+                    datasets: [{
+                        label: '@Localizer["lbTotalFines"]',
+                        data: finesOverTimeData.values,
+                        borderColor: '#dc3545',
+                        backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, ticks: { callback: function(v) { return v.toFixed(2); } } }
+                    }
+                }
+            });
+
+            // Fines by Category Chart (Pie)
+            var finesByCategoryData = {
+                labels: @Json.Serialize(finesByCategoryData.Select(x => x.Category)),
+                values: @Json.Serialize(finesByCategoryData.Select(x => Math.Round(x.Total, 2)))
+            };
+            new Chart(document.getElementById('finesByCategoryChart'), {
+                type: 'pie',
+                data: {
+                    labels: finesByCategoryData.labels,
+                    datasets: [{
+                        data: finesByCategoryData.values,
+                        backgroundColor: [
+                            '#dc3545', '#ffc107', '#28a745', '#17a2b8', '#6f42c1',
+                            '#fd7e14', '#20c997', '#6c757d', '#343a40', '#e83e8c'
+                        ]
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            // Top Subscribers by Fines Chart (Bar)
+            var topSubscribersData = {
+                labels: @Json.Serialize(topSubscribersData.Select(x => x.Subscriber)),
+                values: @Json.Serialize(topSubscribersData.Select(x => Math.Round(x.Total, 2)))
+            };
+            new Chart(document.getElementById('topSubscribersFinesChart'), {
+                type: 'bar',
+                data: {
+                    labels: topSubscribersData.labels,
+                    datasets: [{
+                        label: '@Localizer["lbTotalFines"]',
+                        data: topSubscribersData.values,
+                        backgroundColor: '#dc3545'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    scales: {
+                        x: { beginAtZero: true, ticks: { callback: function(v) { return v.toFixed(2); } } }
+                    }
+                }
+            });
+        });
+    </script>
+}

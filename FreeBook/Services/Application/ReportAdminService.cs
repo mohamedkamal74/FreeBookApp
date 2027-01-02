@@ -68,5 +68,17 @@ namespace FreeBook.Services.Application
             var result = await _reports.GetBooksAsync(query);
             return result.ValueOr(new BookInventoryReportData());
         }
+
+        public async Task<FinesReportData> GetFinesAsync(FineReportFilter filter)
+        {
+            var result = await _reports.GetFinesAsync(filter);
+            return result.ValueOr(new FinesReportData { Filter = filter });
+        }
+
+        public async Task<List<ReportFilterOption>> GetFineSubscribersAsync()
+        {
+            var result = await _reports.GetFineSubscribersAsync();
+            return result.ValueOr(new List<ReportFilterOption>());
+        }
     }
 }

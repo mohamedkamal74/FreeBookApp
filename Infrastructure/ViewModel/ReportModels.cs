@@ -133,4 +133,82 @@ namespace Infrastructure.ViewModel
         public List<ExpiringSubscriptionReport> Subscriptions { get; set; } = new();
         public int Days { get; set; }
     }
+
+    /// <summary>Filter options for the fines report.</summary>
+    public sealed class FineReportFilter
+    {
+        public DateTime? DateFrom { get; set; }
+        public DateTime? DateTo { get; set; }
+        public Guid? SubscriberId { get; set; }
+        public FinePaymentStatus? PaymentStatus { get; set; }
+        public List<ReportFilterOption> Subscribers { get; set; } = new();
+    }
+
+    /// <summary>Payment status filter for fines report.</summary>
+    public enum FinePaymentStatus
+    {
+        All = 0,
+        Paid = 1,
+        Pending = 2
+    }
+
+    /// <summary>Flattened row of the fines report (one row per rental with fine).</summary>
+    public sealed class FineReportRow
+    {
+        public Guid RentalId { get; set; }
+        public string? SubscriberName { get; set; }
+        public string? SubscriberNationalId { get; set; }
+        public string? SubscriberMobile { get; set; }
+        public string? BookName { get; set; }
+        public string? AuthorName { get; set; }
+        public string? CategoryName { get; set; }
+        public DateTime RentalDate { get; set; }
+        public DateTime EndDate { get; set; }
+        public DateTime? ReturnDate { get; set; }
+        public int DaysOverdue { get; set; }
+        public decimal FineAmount { get; set; }
+        public bool PenaltyPaid { get; set; }
+        public DateTime? FineAppliedOn { get; set; }
+        public DateTime? PenaltyPaidOn { get; set; }
+    }
+
+    /// <summary>Summary statistics for the fines report.</summary>
+    public sealed class FineSummary
+    {
+        public int TotalOverdueRentals { get; set; }
+        public decimal TotalFines { get; set; }
+        public decimal CollectedFines { get; set; }
+        public decimal PendingFines { get; set; }
+        public int PaidCount { get; set; }
+        public int PendingCount { get; set; }
+    }
+
+    /// <summary>Fines report result including rows, filter options, and summary.</summary>
+    public sealed class FinesReportData
+    {
+        public List<FineReportRow> Rows { get; set; } = new();
+        public FineReportFilter Filter { get; set; } = new();
+        public FineSummary Summary { get; set; } = new();
+    }
+
+    /// <summary>Chart data point for fines over time.</summary>
+    public sealed class FineChartDataPoint
+    {
+        public string Label { get; set; } = string.Empty;
+        public decimal Value { get; set; }
+    }
+
+    /// <summary>Chart data for fines by category.</summary>
+    public sealed class FineCategoryChartData
+    {
+        public List<string> Labels { get; set; } = new();
+        public List<decimal> Values { get; set; } = new();
+    }
+
+    /// <summary>Chart data for top subscribers by fines.</summary>
+    public sealed class FineSubscriberChartData
+    {
+        public List<string> Labels { get; set; } = new();
+        public List<decimal> Values { get; set; } = new();
+    }
 }

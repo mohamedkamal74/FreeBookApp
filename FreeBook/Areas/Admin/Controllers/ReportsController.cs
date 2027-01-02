@@ -52,5 +52,24 @@ namespace FreeBook.Areas.Admin.Controllers
                 CategoryId = categoryId,
                 AvailableOnly = availableOnly
             }));
+
+        public async Task<IActionResult> Fines(
+            DateTime? dateFrom = null,
+            DateTime? dateTo = null,
+            Guid? subscriberId = null,
+            FinePaymentStatus? paymentStatus = null)
+        {
+            var filter = new FineReportFilter
+            {
+                DateFrom = dateFrom,
+                DateTo = dateTo,
+                SubscriberId = subscriberId,
+                PaymentStatus = paymentStatus
+            };
+
+            var data = await _reports.GetFinesAsync(filter);
+            data.Filter.Subscribers = await _reports.GetFineSubscribersAsync();
+            return View(data);
+        }
     }
 }

@@ -1,3 +1,4 @@
+using System;
 using Infrastructure.Common;
 using Infrastructure.Data;
 using Infrastructure.IRepository;
@@ -173,6 +174,67 @@ namespace Infrastructure.IRepository.ServiceRepository
             {
                 _logger.LogError(ex, "Error building the books report");
                 return Result.Failure<BookInventoryReportData>(ErrorCodes.ReportError, "Failed to build the books report", ex.Message);
+            }
+        }
+
+        public async Task<Result<FinesReportData>> GetFinesAsync(FineReportFilter filter)
+        {
+            try
+            {
+                var rows = await ReportQueries.FineReportRows(
+                        _context,
+                        filter.DateFrom,
+                        filter.DateTo,
+                        filter.SubscriberId,
+                        filter.PaymentStatus)
+                    .ToListAsync();
+
+                var subscribers = await ReportQueries.FineSubscriberOptions(_context).ToListAsync();
+
+                var summary = new FineSummary
+                {
+                    TotalOverdueRentals = rows.Count,
+                    TotalFines = rows.Sum(r => r.FineAmount),
+                    CollectedFines = rows.Where(r => r.PenaltyPaid).Sum(r => r.FineAmount),
+                    PendingFines = rows.Where(r => !r.PenaltyPaid).Sum(r => r.FineAmount),
+                    PaidCount = rows.Count(r => r.PenaltyPaid),
+                    PendingCount = rows.Count(r => !r.PenaltyPaid)
+                };
+
+                var data = new FinesReportData
+                {
+                    Rows = rows,
+                    Filter = new FineReportFilter
+                    {
+                        DateFrom = filter.DateFrom,
+                        DateTo = filter.DateTo,
+                        SubscriberId = filter.SubscriberId,
+                        PaymentStatus = filter.PaymentStatus,
+                        Subscribers = subscribers
+                    },
+                    Summary = summary
+                };
+
+                return Result.Success(data);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error building the fines report");
+                return Result.Failure<FinesReportData>(ErrorCodes.ReportError, "Failed to build the fines report", ex.Message);
+            }
+        }
+
+        public async Task<Result<List<ReportFilterOption>>> GetFineSubscribersAsync()
+        {
+            try
+            {
+                var rows = await ReportQueries.FineSubscriberOptions(_context).ToListAsync();
+                return Result.Success(rows);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading fine subscribers");
+                return Result.Failure<List<ReportFilterOption>>(ErrorCodes.ReportError, "Failed to load fine subscribers", ex.Message);
             }
         }
     }
