@@ -16,7 +16,7 @@
                 </div>
                 <div class="col-sm-6">
                     <ol class="breadcrumb float-sm-right">
-                        <li class="breadcrumb-item"><a href="/Admin/Reports">@Localizer["lbReports"]</a></li>
+                        <li class="breadcrumb-item"><a asp-area="Admin" asp-controller="Reports" asp-action="Index">@Localizer["lbReports"]</a></li>
                         <li class="breadcrumb-item active">@Localizer["lbBooksByAuthor"]</li>
                     </ol>
                 </div>
@@ -49,7 +49,7 @@
     @section Script{
         <script>
             $(function () {
-                initReportTable('#tableByAuthor');
+                initReportTable('#tableByAuthor', { pdfReport: 'BooksByAuthor' });
             });
         </script>
     }

@@ -351,10 +351,8 @@ namespace Infrastructure.IRepository.ServiceRepository
                        RentalDate = rental.StartDate,
                        EndDate = copy.EndDate,
                        ReturnDate = copy.ReturnDate,
-                       DaysOverdue = copy.ReturnDate.HasValue
-                           ? (int)(copy.ReturnDate.Value - copy.EndDate).TotalDays
-                           : (int)(DateTime.UtcNow - copy.EndDate).TotalDays,
-                       FineAmount = rental.TotalFine.Value,
+                       DaysOverdue = (int)((copy.ReturnDate ?? DateTime.UtcNow) - copy.EndDate).TotalDays,
+                       FineAmount = rental.TotalFine ?? 0m,
                        PenaltyPaid = rental.PenaltyPaid,
                        FineAppliedOn = rental.FineAppliedOn,
                        PenaltyPaidOn = rental.PenaltyPaidOn

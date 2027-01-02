@@ -5,10 +5,9 @@
 //         mark, so Excel guesses a legacy ANSI code page and turns every
 //         Arabic word into mojibake. `bom: true` adds EF BB BF.
 //   PDF - the bundled pdfmake only ships Roboto, which has no Arabic glyphs,
-//         and pdfmake does no bidi or letter shaping, so Arabic can never
-//         render correctly there. The PDF button reuses the print view
-//         instead: the browser print dialog uses system fonts (correct
-//         shaping and order) and offers "Save as PDF".
+//         and pdfmake does no bidi or letter shaping. PDF now downloads from
+//         the server-side QuestPDF endpoint, which shapes Arabic and RTL
+//         correctly. The Print button still uses the browser print view.
 //
 // Excel (.xlsx) writes UTF-8 XML and is already safe.
 //
@@ -38,12 +37,29 @@ function customizeReportPrint(win) {
     win.document.head.appendChild(style);
 }
 
+function currentReportSlug() {
+    var segments = window.location.pathname.split('/').filter(Boolean);
+    return segments.length ? segments[segments.length - 1] : '';
+}
+
+function buildReportPdfUrl(report) {
+    var url = new URL('/Admin/Reports/ExportPdf', window.location.origin);
+    new URLSearchParams(window.location.search).forEach(function (value, key) {
+        url.searchParams.set(key, value);
+    });
+    url.searchParams.set('report', report);
+    return url.toString();
+}
+
 // selector must be an id selector, e.g. '#tableRentalHistory'.
 function initReportTable(selector, options) {
-    // Reports can opt columns out of exports (for example, thumbnail cells).
+    // Reports can opt columns out of exports (for example, thumbnail cells),
+    // and pass the server-side PDF report slug explicitly.
     var exportOptions = options && options.exportOptions;
+    var pdfReport = options && options.pdfReport;
     var settings = $.extend(true, {}, options || {});
     delete settings.exportOptions;
+    delete settings.pdfReport;
 
     function withExport(button) {
         if (exportOptions) {
@@ -59,14 +75,13 @@ function initReportTable(selector, options) {
         buttons: [
             withExport({ extend: 'csv', bom: true }),
             withExport({ extend: 'excel' }),
-            withExport({
-                // Same print view as the print button, labelled the way users
-                // look for it: their browser saves the dialog as a PDF.
-                extend: 'print',
+            {
                 text: '<i class="fas fa-file-pdf"></i> PDF',
-                className: 'buttons-print buttons-pdf',
-                customize: customizeReportPrint
-            }),
+                className: 'buttons-pdf',
+                action: function () {
+                    window.location.href = buildReportPdfUrl(pdfReport || currentReportSlug());
+                }
+            },
             withExport({ extend: 'print', customize: customizeReportPrint })
         ]
     }, settings));

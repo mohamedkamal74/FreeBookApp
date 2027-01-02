@@ -206,6 +206,7 @@ try
     builder.Services.AddScoped<FreeBook.Services.Application.AreaAdminService>();
     builder.Services.AddScoped<FreeBook.Services.Application.NotificationAdminService>();
     builder.Services.AddScoped<FreeBook.Services.Application.ReportAdminService>();
+    builder.Services.AddScoped<FreeBook.Services.Application.ReportPdfService>();
     builder.Services.AddScoped<IAccountQueryService, ServicesAccount>();
     builder.Services.AddScoped<IDashboardRepository, ServicesDashboard>();
     builder.Services.AddScoped<IReportRepository, ServicesReports>();

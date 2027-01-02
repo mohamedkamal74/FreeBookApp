@@ -1979,4 +1979,10 @@
   <data name="lbAuthorFilter" xml:space="preserve">
     <value>فلتر المؤلف</value>
   </data>
+  <data name="lbGeneratedOn" xml:space="preserve">
+    <value>تم الإنشاء في</value>
+  </data>
+  <data name="lbYes" xml:space="preserve">
+    <value>نعم</value>
+  </data>
 </root>

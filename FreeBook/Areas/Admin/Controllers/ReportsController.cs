@@ -12,10 +12,12 @@ namespace FreeBook.Areas.Admin.Controllers
     public class ReportsController : Controller
     {
         private readonly ReportAdminService _reports;
+        private readonly ReportPdfService _pdf;
 
-        public ReportsController(ReportAdminService reports)
+        public ReportsController(ReportAdminService reports, ReportPdfService pdf)
         {
             _reports = reports;
+            _pdf = pdf;
         }
 
         public IActionResult Index() => View();
@@ -88,6 +90,38 @@ namespace FreeBook.Areas.Admin.Controllers
             var data = await _reports.GetFinesAsync(filter);
             data.Filter.Subscribers = await _reports.GetFineSubscribersAsync();
             return View(data);
+        }
+
+        public async Task<IActionResult> ExportPdf(
+            string report,
+            DateTime? dateFrom = null,
+            DateTime? dateTo = null,
+            Guid? categoryId = null,
+            Guid? authorId = null,
+            Guid? subscriberId = null,
+            FinePaymentStatus? paymentStatus = null,
+            bool availableOnly = false,
+            int days = Domin.Entity.Helper.ExpiringSubscriptionWindowDays)
+        {
+            var result = await _pdf.ExportAsync(new ReportPdfRequest
+            {
+                Report = report,
+                DateFrom = dateFrom,
+                DateTo = dateTo,
+                CategoryId = categoryId,
+                AuthorId = authorId,
+                SubscriberId = subscriberId,
+                PaymentStatus = paymentStatus,
+                AvailableOnly = availableOnly,
+                Days = days
+            });
+
+            if (result == null)
+            {
+                return NotFound();
+            }
+
+            return File(result.Content, "application/pdf", result.FileName);
         }
     }
 }

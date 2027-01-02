@@ -1979,4 +1979,10 @@ Bookify Library</value>
   <data name="lbAuthorFilter" xml:space="preserve">
     <value>Author Filter</value>
   </data>
+  <data name="lbGeneratedOn" xml:space="preserve">
+    <value>Generated on</value>
+  </data>
+  <data name="lbYes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
 </root>
